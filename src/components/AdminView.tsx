@@ -68,6 +68,8 @@ export function AdminView({
     if (data.db) {
       onDbUpdated(data.db);
       showToast(successToast);
+    } else {
+      showToast(data.error || "Chưa lưu được, vui lòng thử lại.");
     }
   };
 
