@@ -6,11 +6,12 @@ import { stripDiacritics } from "@/lib/indic";
 import { docXmlCbeta } from "@/lib/cbeta-xml";
 import type { MucKinh } from "@/lib/daitang";
 
-async function goi(method: string, body: unknown) {
+async function goi(method: string, body: unknown, nen = false) {
+  const json = JSON.stringify(body);
   const res = await fetch("/api/dai-tang", {
     method,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    headers: { "Content-Type": nen ? "application/gzip" : "application/json" },
+    body: nen ? await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"))).blob() : json,
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `Máy chủ báo lỗi ${res.status}.`);
@@ -75,14 +76,14 @@ export function DaiTangAdmin() {
           for (const x of k.quyen) {
             const nang = new Blob([JSON.stringify(x)]).size;
             if (lo.length && co + nang > 3_000_000) {
-              await goi("POST", { id: k.id, cac: lo });
+              await goi("POST", { id: k.id, cac: lo }, true);
               lo = [];
               co = 0;
             }
             lo.push(x);
             co += nang;
           }
-          if (lo.length) await goi("POST", { id: k.id, cac: lo });
+          if (lo.length) await goi("POST", { id: k.id, cac: lo }, true);
           cho.push({ id: k.id, canon: k.canon, vol: k.vol, han: k.han, vn: "", tacGia: k.tacGia, bo: k.bo, juans: k.quyen.map((x) => x.n), tep: [k.tep], ngay: k.ngay });
           xong++;
           if (cho.length >= 20) await ghiMucLuc();
