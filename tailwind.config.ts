@@ -9,7 +9,7 @@ const config: Config = {
   theme: {
     extend: {
       // Mọi nền "trắng" dùng màu nâu kem; chữ trắng trên nền đậm giữ nguyên.
-      backgroundColor: { white: "#F3E5CA" },
+      backgroundColor: { white: "#351E10" },
       colors: {
         // Pure 3-Color Ceremonial Buddhist Monastic Palette (Maroon-Brown · Crimson · Lotus Gold)
         dharma: {
@@ -23,8 +23,8 @@ const config: Config = {
           goldLight: "#FFE7A8",
           saffron: "#C47F17",
           saffronDark: "#9A600D",
-          parchment: "#E8D4B0",
-          paper: "#EDDDBF",
+          parchment: "#3A2415",
+          paper: "#2A170D",
         },
       },
       fontFamily: {
