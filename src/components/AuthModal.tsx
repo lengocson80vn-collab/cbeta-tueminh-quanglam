@@ -14,8 +14,8 @@ interface AuthModalProps {
 
 export function AuthModal({ open, onClose, user, onAuthenticated, showToast }: AuthModalProps) {
   const [step, setStep] = useState<1 | 2>(1);
-  const [email, setEmail] = useState("guanglin@phiendichphatgiao.com");
-  const [phone, setPhone] = useState("0909 123 678");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [sandboxOtp, setSandboxOtp] = useState<string | null>(null);
   const [channelInfo, setChannelInfo] = useState("");
