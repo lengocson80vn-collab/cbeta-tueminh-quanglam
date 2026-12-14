@@ -156,7 +156,7 @@ export function ScholarLibraryView({
   return (
     <div className="max-w-[1340px] w-full mx-auto px-4 py-5 space-y-4 text-xs">
       {/* Top Bar */}
-      <div className="rounded-xl bg-white border border-[#E6DDD2] p-4 sm:p-5 flex flex-wrap justify-between items-center gap-3 shadow-xs">
+      <div className="rounded-xl bg-white border border-[#CBAE84] p-4 sm:p-5 flex flex-wrap justify-between items-center gap-3 shadow-xs">
         <div>
           <span className="px-2 py-0.5 rounded bg-[#8E1B22] text-white font-bold uppercase text-[10px]">
             Không gian Học giả Nghiên cứu &amp; Thư viện Số
@@ -166,12 +166,12 @@ export function ScholarLibraryView({
           </h1>
         </div>
 
-        <div className="inline-flex rounded-lg border border-[#E6DDD2] bg-[#FAF7F2] p-1 overflow-x-auto max-w-full">
+        <div className="inline-flex rounded-lg border border-[#CBAE84] bg-[#EDDDBF] p-1 overflow-x-auto max-w-full">
           <button
             type="button"
             onClick={() => setTab("finder")}
             className={`px-3 py-1.5 rounded-md font-bold cursor-pointer whitespace-nowrap ${
-              tab === "finder" ? "bg-[#8E1B22] text-white" : "text-[#6E5A4F]"
+              tab === "finder" ? "bg-[#8E1B22] text-white" : "text-[#553C2E]"
             }`}
           >
             1. Truy tìm Xuất xứ Đoạn kinh
@@ -183,7 +183,7 @@ export function ScholarLibraryView({
               setActiveBookId(null);
             }}
             className={`px-3 py-1.5 rounded-md font-bold cursor-pointer whitespace-nowrap ${
-              tab === "library" ? "bg-[#8E1B22] text-white" : "text-[#6E5A4F]"
+              tab === "library" ? "bg-[#8E1B22] text-white" : "text-[#553C2E]"
             }`}
           >
             2. Thư viện Sách Online ({db.books.length})
@@ -192,7 +192,7 @@ export function ScholarLibraryView({
             type="button"
             onClick={() => setTab("addbook")}
             className={`px-3 py-1.5 rounded-md font-bold cursor-pointer whitespace-nowrap ${
-              tab === "addbook" ? "bg-[#8E1B22] text-white" : "text-[#6E5A4F]"
+              tab === "addbook" ? "bg-[#8E1B22] text-white" : "text-[#553C2E]"
             }`}
           >
             3. Đưa Sách mới vào Kho (Admin)
@@ -203,7 +203,7 @@ export function ScholarLibraryView({
       {/* TAB 1: PASSAGE VERIFIER */}
       {tab === "finder" && (
         <div className="space-y-4">
-          <div className="rounded-xl bg-white border border-[#E6DDD2] p-5 space-y-3 shadow-xs">
+          <div className="rounded-xl bg-white border border-[#CBAE84] p-5 space-y-3 shadow-xs">
             <div className="flex flex-wrap justify-between items-center gap-2">
               <strong className="text-sm text-[#8E1B22]">
                 Dán một đoạn kinh hoặc câu trích dẫn bất kỳ (Việt · Hán–Việt · Hán · Pāli):
@@ -211,7 +211,7 @@ export function ScholarLibraryView({
               <select
                 value={pfScope}
                 onChange={(e) => setPfScope(e.target.value as typeof pfScope)}
-                className="px-2.5 py-1.5 rounded border border-[#E6DDD2] bg-[#FAF7F2]"
+                className="px-2.5 py-1.5 rounded border border-[#CBAE84] bg-[#EDDDBF]"
               >
                 <option value="all">Quét cả Đại Tạng Kinh CBETA + Thư viện Sách</option>
                 <option value="canon">Chỉ quét Kho Đại Tạng Kinh</option>
@@ -224,12 +224,12 @@ export function ScholarLibraryView({
               value={pfQuery}
               onChange={(e) => setPfQuery(e.target.value)}
               placeholder="Ví dụ: không trụ vào bất cứ đâu mà sanh tâm ấy / 應無所住而生其心 / tánh không không phải là hư vô đoạn diệt..."
-              className="w-full p-3 rounded-lg border border-[#E6DDD2] bg-[#FAF7F2] sutra-serif text-sm focus:outline-none focus:ring-2 focus:ring-[#8E1B22]"
+              className="w-full p-3 rounded-lg border border-[#CBAE84] bg-[#EDDDBF] sutra-serif text-sm focus:outline-none focus:ring-2 focus:ring-[#8E1B22]"
             />
 
             <div className="flex flex-wrap justify-between items-center gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[#6E5A4F] font-semibold">Thử dán mẫu:</span>
+                <span className="text-[#553C2E] font-semibold">Thử dán mẫu:</span>
                 {[
                   { lbl: "Kinh Kim Cang (Việt)", txt: "chẳng nên trụ vào sắc mà sanh tâm, hãy không trụ vào bất cứ đâu mà sanh tâm ấy" },
                   { lbl: "Tâm Kinh (Hán)", txt: "照見五蘊皆空，度一切苦厄" },
@@ -243,7 +243,7 @@ export function ScholarLibraryView({
                       setPfQuery(sm.txt);
                       runVerify(sm.txt);
                     }}
-                    className="px-2.5 py-1 rounded-full bg-[#FAF7F2] border border-[#E6DDD2] hover:border-[#8E1B22] cursor-pointer"
+                    className="px-2.5 py-1 rounded-full bg-[#EDDDBF] border border-[#CBAE84] hover:border-[#8E1B22] cursor-pointer"
                   >
                     {sm.lbl}
                   </button>
@@ -263,18 +263,18 @@ export function ScholarLibraryView({
           </div>
 
           {pfMatches === null ? (
-            <div className="rounded-xl bg-white border border-[#E6DDD2] p-6 text-center text-[#6E5A4F]">
+            <div className="rounded-xl bg-white border border-[#CBAE84] p-6 text-center text-[#553C2E]">
               Dán đoạn văn vào khung trên hoặc nhấn một <strong>nút mẫu</strong> để kiểm tra chính xác số trang, dòng, tác giả, nhà xuất bản, năm xuất bản và xuất trích dẫn <strong>CBETA / APA / Chicago / BibTeX</strong>.
             </div>
           ) : !pfMatches.length ? (
-            <div className="rounded-xl bg-white border border-[#E6DDD2] p-6 text-center text-[#8E1B22] font-semibold">
+            <div className="rounded-xl bg-white border border-[#CBAE84] p-6 text-center text-[#8E1B22] font-semibold">
               Không tìm thấy đoạn văn khớp trong kho dữ liệu hiện có.
             </div>
           ) : (
             <div className="space-y-3">
               {pfMatches.map((m, idx) => (
-                <div key={idx} className="rounded-xl bg-white border border-[#E6DDD2] p-4 sm:p-5 space-y-3 shadow-xs">
-                  <div className="flex flex-wrap justify-between items-start gap-2 pb-2.5 border-b border-[#EFE8DF]">
+                <div key={idx} className="rounded-xl bg-white border border-[#CBAE84] p-4 sm:p-5 space-y-3 shadow-xs">
+                  <div className="flex flex-wrap justify-between items-start gap-2 pb-2.5 border-b border-[#CBAE84]">
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
                         <span
@@ -284,12 +284,12 @@ export function ScholarLibraryView({
                         >
                           {m.sourceType === "canon" ? "Đại Tạng Kinh CBETA" : "Thư viện Sách Phật học"}
                         </span>
-                        <span className="px-2 py-0.5 rounded bg-[#FAF3E3] text-[#8E1B22] font-bold">
+                        <span className="px-2 py-0.5 rounded bg-[#E5CFA9] text-[#8E1B22] font-bold">
                           Độ khớp {m.score}% ({m.matchedField})
                         </span>
                       </div>
                       <h3 className="text-base font-extrabold sutra-serif text-[#261913] mt-1">{m.title}</h3>
-                      <div className="text-[#6E5A4F]">{m.subtitle}</div>
+                      <div className="text-[#553C2E]">{m.subtitle}</div>
                     </div>
 
                     <button
@@ -309,34 +309,34 @@ export function ScholarLibraryView({
 
                   {/* Scholarly Bibliographic Grid */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                    <div className="p-2.5 rounded-lg bg-[#FAF3E3]/60 border border-[#8E1B22]/25">
-                      <div className="text-[#6E5A4F]">Vị trí chính xác (Số trang / Cột / Dòng)</div>
+                    <div className="p-2.5 rounded-lg bg-[#E5CFA9]/60 border border-[#8E1B22]/25">
+                      <div className="text-[#553C2E]">Vị trí chính xác (Số trang / Cột / Dòng)</div>
                       <div className="font-bold text-[#8E1B22] mt-0.5">{m.location}</div>
                     </div>
-                    <div className="p-2.5 rounded-lg bg-[#FAF7F2] border border-[#E6DDD2]">
-                      <div className="text-[#6E5A4F]">Tác giả / Dịch giả</div>
+                    <div className="p-2.5 rounded-lg bg-[#EDDDBF] border border-[#CBAE84]">
+                      <div className="text-[#553C2E]">Tác giả / Dịch giả</div>
                       <div className="font-bold mt-0.5">{m.author}</div>
                     </div>
-                    <div className="p-2.5 rounded-lg bg-[#FAF7F2] border border-[#E6DDD2]">
-                      <div className="text-[#6E5A4F]">Nhà xuất bản / Nguồn tạng</div>
+                    <div className="p-2.5 rounded-lg bg-[#EDDDBF] border border-[#CBAE84]">
+                      <div className="text-[#553C2E]">Nhà xuất bản / Nguồn tạng</div>
                       <div className="font-bold mt-0.5">{m.publisher}</div>
                     </div>
-                    <div className="p-2.5 rounded-lg bg-[#FAF7F2] border border-[#E6DDD2]">
-                      <div className="text-[#6E5A4F]">Năm xuất bản / Niên đại</div>
+                    <div className="p-2.5 rounded-lg bg-[#EDDDBF] border border-[#CBAE84]">
+                      <div className="text-[#553C2E]">Năm xuất bản / Niên đại</div>
                       <div className="font-bold mt-0.5">{m.year}</div>
                     </div>
-                    <div className="p-2.5 rounded-lg bg-[#FAF7F2] border border-[#E6DDD2] sm:col-span-2">
-                      <div className="text-[#6E5A4F]">Mã định danh chuẩn / ISBN</div>
+                    <div className="p-2.5 rounded-lg bg-[#EDDDBF] border border-[#CBAE84] sm:col-span-2">
+                      <div className="text-[#553C2E]">Mã định danh chuẩn / ISBN</div>
                       <div className="font-mono font-semibold mt-0.5">{m.isbn}</div>
                     </div>
                   </div>
 
-                  <div className="p-3 rounded-lg bg-[#FAF7F2] border-l-4 border-[#8E1B22] sutra-serif text-sm leading-relaxed">
+                  <div className="p-3 rounded-lg bg-[#EDDDBF] border-l-4 border-[#8E1B22] sutra-serif text-sm leading-relaxed">
                     “{m.snippet}”
                   </div>
 
                   <div className="flex flex-wrap justify-between items-center gap-2 pt-1">
-                    <span className="font-bold text-[#6E5A4F]">Sao chép trích dẫn học thuật cho bài nghiên cứu:</span>
+                    <span className="font-bold text-[#553C2E]">Sao chép trích dẫn học thuật cho bài nghiên cứu:</span>
                     <div className="flex flex-wrap gap-1.5">
                       {(["cbeta", "apa", "chicago"] as const).map((fmt) => (
                         <button
@@ -346,7 +346,7 @@ export function ScholarLibraryView({
                             navigator.clipboard?.writeText(m.cites[fmt]).catch(() => {});
                             showToast(`Đã sao chép trích dẫn chuẩn ${fmt.toUpperCase()}!`);
                           }}
-                          className="px-2.5 py-1 rounded border border-[#E6DDD2] bg-[#FAF7F2] hover:border-[#8E1B22] font-bold uppercase cursor-pointer"
+                          className="px-2.5 py-1 rounded border border-[#CBAE84] bg-[#EDDDBF] hover:border-[#8E1B22] font-bold uppercase cursor-pointer"
                         >
                           {fmt}
                         </button>
@@ -371,17 +371,17 @@ export function ScholarLibraryView({
       {tab === "library" &&
         (!activeBook ? (
           <div className="space-y-4">
-            <div className="rounded-xl bg-white border border-[#E6DDD2] p-4 flex flex-wrap gap-2">
+            <div className="rounded-xl bg-white border border-[#CBAE84] p-4 flex flex-wrap gap-2">
               <input
                 value={libSearch}
                 onChange={(e) => setLibSearch(e.target.value)}
                 placeholder="Tìm theo tên sách, tác giả, NXB, ISBN hoặc nội dung trang sách..."
-                className="flex-1 min-w-[220px] px-3 py-2 rounded-lg border border-[#E6DDD2] bg-[#FAF7F2]"
+                className="flex-1 min-w-[220px] px-3 py-2 rounded-lg border border-[#CBAE84] bg-[#EDDDBF]"
               />
               <select
                 value={libTopic}
                 onChange={(e) => setLibTopic(e.target.value)}
-                className="px-3 py-2 rounded-lg border border-[#E6DDD2] bg-[#FAF7F2]"
+                className="px-3 py-2 rounded-lg border border-[#CBAE84] bg-[#EDDDBF]"
               >
                 <option value="all">Tất cả Chủ đề</option>
                 <option value="Nghiên cứu Kinh điển">Nghiên cứu Kinh điển</option>
@@ -395,7 +395,7 @@ export function ScholarLibraryView({
               {filteredBooks.map((bk) => (
                 <div
                   key={bk.id}
-                  className="rounded-xl bg-white border border-[#E6DDD2] hover:border-[#8E1B22] p-4 flex flex-col justify-between gap-3 shadow-xs"
+                  className="rounded-xl bg-white border border-[#CBAE84] hover:border-[#8E1B22] p-4 flex flex-col justify-between gap-3 shadow-xs"
                 >
                   <div className="space-y-2">
                     <div className="flex items-start gap-3">
@@ -406,19 +406,19 @@ export function ScholarLibraryView({
                         </span>
                       </div>
                       <div className="min-w-0 space-y-0.5">
-                        <span className="px-2 py-0.5 rounded-full bg-[#FAF3E3] text-[#8E1B22] font-bold text-[10px]">
+                        <span className="px-2 py-0.5 rounded-full bg-[#E5CFA9] text-[#8E1B22] font-bold text-[10px]">
                           {bk.topic}
                         </span>
                         <h3 className="text-sm font-extrabold sutra-serif text-[#261913] leading-snug pt-0.5">
                           {bk.title}
                         </h3>
-                        <div className="text-[#6E5A4F]">
+                        <div className="text-[#553C2E]">
                           Tác giả: <strong>{bk.author}</strong>
                         </div>
                       </div>
                     </div>
-                    <p className="text-[#6E5A4F] leading-relaxed">{bk.summary}</p>
-                    <div className="pt-1.5 border-t border-[#EFE8DF] text-[#6E5A4F] space-y-0.5">
+                    <p className="text-[#553C2E] leading-relaxed">{bk.summary}</p>
+                    <div className="pt-1.5 border-t border-[#CBAE84] text-[#553C2E] space-y-0.5">
                       <div>
                         NXB: <strong>{bk.publisher}</strong> ({bk.place}, {bk.year}) · {bk.totalPages} trang
                       </div>
@@ -426,7 +426,7 @@ export function ScholarLibraryView({
                     </div>
                   </div>
 
-                  <div className="flex gap-1.5 pt-2 border-t border-[#EFE8DF]">
+                  <div className="flex gap-1.5 pt-2 border-t border-[#CBAE84]">
                     <button
                       type="button"
                       onClick={() => setActiveBookId(bk.id)}
@@ -447,7 +447,7 @@ export function ScholarLibraryView({
                     <button
                       type="button"
                       onClick={() => setCiteBookModal({ book: bk })}
-                      className="px-2.5 py-1.5 rounded-lg border border-[#E6DDD2] bg-[#FAF7F2] font-semibold cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-lg border border-[#CBAE84] bg-[#EDDDBF] font-semibold cursor-pointer"
                     >
                       Chi tiết
                     </button>
@@ -458,18 +458,18 @@ export function ScholarLibraryView({
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="rounded-xl bg-white border border-[#E6DDD2] px-4 py-3 flex flex-wrap justify-between items-center gap-2">
+            <div className="rounded-xl bg-white border border-[#CBAE84] px-4 py-3 flex flex-wrap justify-between items-center gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 <button
                   type="button"
                   onClick={() => setActiveBookId(null)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#E6DDD2] bg-[#FAF7F2] hover:border-[#8E1B22] font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#CBAE84] bg-[#EDDDBF] hover:border-[#8E1B22] font-semibold cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" /> Kệ sách
                 </button>
                 <div className="min-w-0">
                   <div className="font-extrabold text-sm sutra-serif truncate">{activeBook.title}</div>
-                  <div className="text-[#6E5A4F] truncate">
+                  <div className="text-[#553C2E] truncate">
                     {activeBook.author} · {activeBook.publisher} ({activeBook.year}) · ISBN {activeBook.isbn}
                   </div>
                 </div>
@@ -480,13 +480,13 @@ export function ScholarLibraryView({
                   value={bookSearch}
                   onChange={(e) => setBookSearch(e.target.value)}
                   placeholder="Tìm trang trong sách..."
-                  className="w-40 px-2.5 py-1 rounded border border-[#E6DDD2] bg-[#FAF7F2]"
+                  className="w-40 px-2.5 py-1 rounded border border-[#CBAE84] bg-[#EDDDBF]"
                 />
                 <button
                   type="button"
                   onClick={() => setBookEyeCare((v) => !v)}
                   className={`inline-flex items-center gap-1 px-2.5 py-1 rounded border cursor-pointer ${
-                    bookEyeCare ? "bg-[#F6EFE0] border-[#D97706] font-bold" : "bg-[#FAF7F2] border-[#E6DDD2]"
+                    bookEyeCare ? "bg-[#E8D4B0] border-[#D97706] font-bold" : "bg-[#EDDDBF] border-[#CBAE84]"
                   }`}
                 >
                   <Eye className="w-3.5 h-3.5" /> Giấy cổ
@@ -510,8 +510,8 @@ export function ScholarLibraryView({
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
               <aside className="lg:col-span-3 space-y-3">
-                <div className="rounded-xl bg-white border border-[#E6DDD2] p-3.5 space-y-1.5">
-                  <div className="font-extrabold text-[#8E1B22] uppercase pb-1.5 border-b border-[#EFE8DF]">
+                <div className="rounded-xl bg-white border border-[#CBAE84] p-3.5 space-y-1.5">
+                  <div className="font-extrabold text-[#8E1B22] uppercase pb-1.5 border-b border-[#CBAE84]">
                     Mục lục Sách
                   </div>
                   {activeBook.pages.map((pg) => (
@@ -522,7 +522,7 @@ export function ScholarLibraryView({
                         const el = document.querySelector(`[data-book-page="${pg.page}"]`);
                         el?.scrollIntoView({ behavior: "smooth", block: "center" });
                       }}
-                      className="w-full text-left px-2 py-1.5 rounded hover:bg-[#FAF3E3] flex justify-between gap-2 cursor-pointer"
+                      className="w-full text-left px-2 py-1.5 rounded hover:bg-[#E5CFA9] flex justify-between gap-2 cursor-pointer"
                     >
                       <span className="truncate">{pg.chapter}</span>
                       <span className="font-mono font-bold text-[#8E1B22] shrink-0">tr.{pg.page}</span>
@@ -530,20 +530,20 @@ export function ScholarLibraryView({
                   ))}
                 </div>
 
-                <div className="rounded-xl bg-white border border-[#E6DDD2] p-3.5 space-y-1.5">
-                  <div className="font-extrabold text-[#8E1B22] uppercase pb-1.5 border-b border-[#EFE8DF]">
+                <div className="rounded-xl bg-white border border-[#CBAE84] p-3.5 space-y-1.5">
+                  <div className="font-extrabold text-[#8E1B22] uppercase pb-1.5 border-b border-[#CBAE84]">
                     Hồ sơ Thư mục
                   </div>
                   <div><strong>Tác giả:</strong> {activeBook.author}</div>
                   <div><strong>NXB:</strong> {activeBook.publisher} ({activeBook.place})</div>
                   <div><strong>Năm XB:</strong> {activeBook.year} · {activeBook.edition}</div>
                   <div><strong>Số trang:</strong> {activeBook.totalPages} trang</div>
-                  <div className="font-mono text-[#6E5A4F]">ISBN: {activeBook.isbn}</div>
+                  <div className="font-mono text-[#553C2E]">ISBN: {activeBook.isbn}</div>
                 </div>
               </aside>
 
               <div
-                className={`lg:col-span-9 rounded-xl border border-[#E6DDD2] p-5 sm:p-7 space-y-5 ${
+                className={`lg:col-span-9 rounded-xl border border-[#CBAE84] p-5 sm:p-7 space-y-5 ${
                   bookEyeCare ? "eye-care-surface" : "bg-white"
                 }`}
               >
@@ -557,12 +557,12 @@ export function ScholarLibraryView({
                     <article
                       key={pg.page}
                       data-book-page={pg.page}
-                      className="rounded-xl p-5 border border-[#E6DDD2] bg-[#FAF7F2]/70 space-y-2.5"
+                      className="rounded-xl p-5 border border-[#CBAE84] bg-[#EDDDBF]/70 space-y-2.5"
                     >
-                      <div className="flex flex-wrap justify-between items-center gap-2 pb-2 border-b border-[#EFE8DF]">
+                      <div className="flex flex-wrap justify-between items-center gap-2 pb-2 border-b border-[#CBAE84]">
                         <strong className="text-[#8E1B22]">{pg.chapter}</strong>
                         <div className="flex items-center gap-2">
-                          <span className="font-mono px-2 py-0.5 rounded bg-white border border-[#E6DDD2]">
+                          <span className="font-mono px-2 py-0.5 rounded bg-white border border-[#CBAE84]">
                             Trang {pg.page} / {activeBook.totalPages}
                           </span>
                           <button
@@ -584,24 +584,24 @@ export function ScholarLibraryView({
 
       {/* TAB 3: ADMIN UPLOAD NEW BOOK */}
       {tab === "addbook" && (
-        <form onSubmit={handlePublishBook} className="rounded-xl bg-white border border-[#E6DDD2] p-5 space-y-3.5 shadow-xs">
+        <form onSubmit={handlePublishBook} className="rounded-xl bg-white border border-[#CBAE84] p-5 space-y-3.5 shadow-xs">
           <div>
             <h2 className="text-base font-extrabold text-[#8E1B22]">
               Đưa Sách Phật Học Mới Lên Thư Viện Online &amp; Tự Động Lập Chỉ Mục Học Giả
             </h2>
-            <p className="text-[#6E5A4F]">
+            <p className="text-[#553C2E]">
               Sau khi lưu, sách lập tức đọc được online, nghe được Sách nói 5 ngôn ngữ và học giả có thể dán đoạn văn để truy xuất chính xác số trang.
             </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            <label className="space-y-1"><span className="font-semibold">Tên sách *</span><input required value={abTitle} onChange={(e) => setAbTitle(e.target.value)} className="w-full px-3 py-1.5 rounded border border-[#E6DDD2]" /></label>
-            <label className="space-y-1"><span className="font-semibold">Tác giả / Dịch giả *</span><input required value={abAuthor} onChange={(e) => setAbAuthor(e.target.value)} className="w-full px-3 py-1.5 rounded border border-[#E6DDD2]" /></label>
-            <label className="space-y-1"><span className="font-semibold">Nhà xuất bản *</span><input required value={abPub} onChange={(e) => setAbPub(e.target.value)} className="w-full px-3 py-1.5 rounded border border-[#E6DDD2]" /></label>
-            <label className="space-y-1"><span className="font-semibold">Năm xuất bản *</span><input type="number" required value={abYear} onChange={(e) => setAbYear(Number(e.target.value))} className="w-full px-3 py-1.5 rounded border border-[#E6DDD2] font-mono" /></label>
-            <label className="space-y-1"><span className="font-semibold">ISBN</span><input value={abIsbn} onChange={(e) => setAbIsbn(e.target.value)} className="w-full px-3 py-1.5 rounded border border-[#E6DDD2] font-mono" /></label>
+            <label className="space-y-1"><span className="font-semibold">Tên sách *</span><input required value={abTitle} onChange={(e) => setAbTitle(e.target.value)} className="w-full px-3 py-1.5 rounded border border-[#CBAE84]" /></label>
+            <label className="space-y-1"><span className="font-semibold">Tác giả / Dịch giả *</span><input required value={abAuthor} onChange={(e) => setAbAuthor(e.target.value)} className="w-full px-3 py-1.5 rounded border border-[#CBAE84]" /></label>
+            <label className="space-y-1"><span className="font-semibold">Nhà xuất bản *</span><input required value={abPub} onChange={(e) => setAbPub(e.target.value)} className="w-full px-3 py-1.5 rounded border border-[#CBAE84]" /></label>
+            <label className="space-y-1"><span className="font-semibold">Năm xuất bản *</span><input type="number" required value={abYear} onChange={(e) => setAbYear(Number(e.target.value))} className="w-full px-3 py-1.5 rounded border border-[#CBAE84] font-mono" /></label>
+            <label className="space-y-1"><span className="font-semibold">ISBN</span><input value={abIsbn} onChange={(e) => setAbIsbn(e.target.value)} className="w-full px-3 py-1.5 rounded border border-[#CBAE84] font-mono" /></label>
             <label className="space-y-1">
               <span className="font-semibold">Chủ đề</span>
-              <select value={abTopic} onChange={(e) => setAbTopic(e.target.value)} className="w-full px-3 py-1.5 rounded border border-[#E6DDD2]">
+              <select value={abTopic} onChange={(e) => setAbTopic(e.target.value)} className="w-full px-3 py-1.5 rounded border border-[#CBAE84]">
                 <option>Đối chiếu Pāli – Hán</option>
                 <option>Nghiên cứu Kinh điển</option>
                 <option>Thiền học &amp; Thực hành</option>
@@ -609,18 +609,18 @@ export function ScholarLibraryView({
               </select>
             </label>
           </div>
-          <label className="block space-y-1"><span className="font-semibold">Tóm tắt nội dung sách</span><input value={abSummary} onChange={(e) => setAbSummary(e.target.value)} className="w-full px-3 py-1.5 rounded border border-[#E6DDD2]" /></label>
+          <label className="block space-y-1"><span className="font-semibold">Tóm tắt nội dung sách</span><input value={abSummary} onChange={(e) => setAbSummary(e.target.value)} className="w-full px-3 py-1.5 rounded border border-[#CBAE84]" /></label>
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-            <label className="sm:col-span-5 space-y-1"><span className="font-semibold">Tên Chương</span><input required value={abChap} onChange={(e) => setAbChap(e.target.value)} className="w-full px-3 py-1.5 rounded border border-[#E6DDD2]" /></label>
-            <label className="sm:col-span-2 space-y-1"><span className="font-semibold">Trang bắt đầu</span><input type="number" required value={abPage} onChange={(e) => setAbPage(Number(e.target.value))} className="w-full px-3 py-1.5 rounded border border-[#E6DDD2] font-mono" /></label>
+            <label className="sm:col-span-5 space-y-1"><span className="font-semibold">Tên Chương</span><input required value={abChap} onChange={(e) => setAbChap(e.target.value)} className="w-full px-3 py-1.5 rounded border border-[#CBAE84]" /></label>
+            <label className="sm:col-span-2 space-y-1"><span className="font-semibold">Trang bắt đầu</span><input type="number" required value={abPage} onChange={(e) => setAbPage(Number(e.target.value))} className="w-full px-3 py-1.5 rounded border border-[#CBAE84] font-mono" /></label>
             <label className="sm:col-span-5 space-y-1">
               <span className="font-semibold flex items-center gap-1"><Upload className="w-3.5 h-3.5 text-[#8E1B22]" /> Nạp nội dung từ file Word (.docx / .txt)</span>
-              <input type="file" accept=".docx,.txt" onChange={handleBookDocx} className="w-full px-2 py-1 rounded border border-[#E6DDD2] bg-[#FAF7F2]" />
+              <input type="file" accept=".docx,.txt" onChange={handleBookDocx} className="w-full px-2 py-1 rounded border border-[#CBAE84] bg-[#EDDDBF]" />
             </label>
           </div>
           <label className="block space-y-1">
             <span className="font-semibold">Nội dung văn bản sách (mỗi dòng tương ứng 1 trang) *</span>
-            <textarea rows={4} required value={abContent} onChange={(e) => setAbContent(e.target.value)} className="w-full p-3 rounded border border-[#E6DDD2] sutra-serif" />
+            <textarea rows={4} required value={abContent} onChange={(e) => setAbContent(e.target.value)} className="w-full p-3 rounded border border-[#CBAE84] sutra-serif" />
           </label>
           <button type="submit" className="px-5 py-2.5 rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold cursor-pointer">
             Xuất bản Sách lên Thư viện Online &amp; Lập chỉ mục Học giả
@@ -631,7 +631,7 @@ export function ScholarLibraryView({
       {/* Book Citation Modal */}
       {citeBookModal && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => setCiteBookModal(null)}>
-          <div className="max-w-xl w-full rounded-xl bg-white border border-[#E6DDD2] shadow-2xl overflow-hidden text-xs" onClick={(e) => e.stopPropagation()}>
+          <div className="max-w-xl w-full rounded-xl bg-white border border-[#CBAE84] shadow-2xl overflow-hidden text-xs" onClick={(e) => e.stopPropagation()}>
             <div className="px-4 py-3 bg-[#8E1B22] text-white font-bold flex justify-between">
               <span>Hồ sơ Thư mục &amp; Trích dẫn — {citeBookModal.book.title}</span>
               <button type="button" onClick={() => setCiteBookModal(null)} className="cursor-pointer">×</button>
@@ -647,11 +647,11 @@ export function ScholarLibraryView({
                   <>
                     <div className="space-y-1">
                       <div className="font-bold text-[#8E1B22]">Chuẩn APA (7th):</div>
-                      <div className="p-2.5 rounded bg-[#FAF7F2] font-mono">{apa}</div>
+                      <div className="p-2.5 rounded bg-[#EDDDBF] font-mono">{apa}</div>
                     </div>
                     <div className="space-y-1">
                       <div className="font-bold text-[#8E1B22]">Chuẩn Chicago:</div>
-                      <div className="p-2.5 rounded bg-[#FAF7F2] font-mono">{chi}</div>
+                      <div className="p-2.5 rounded bg-[#EDDDBF] font-mono">{chi}</div>
                     </div>
                     <div className="flex gap-2">
                       <button
@@ -671,7 +671,7 @@ export function ScholarLibraryView({
                           downloadBib(`${bk.id}.bib`, bib);
                           setCiteBookModal(null);
                         }}
-                        className="px-4 py-2 rounded border border-[#E6DDD2] bg-[#FAF7F2] font-mono font-bold cursor-pointer"
+                        className="px-4 py-2 rounded border border-[#CBAE84] bg-[#EDDDBF] font-mono font-bold cursor-pointer"
                       >
                         Tải .BibTeX
                       </button>

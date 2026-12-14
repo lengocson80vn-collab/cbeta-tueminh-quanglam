@@ -49,12 +49,12 @@ export function SelectorDrawer({
         {items.map((s) => (
           <div
             key={s.id}
-            className="p-2.5 rounded-lg border border-[#E6DDD2] bg-[#FAF7F2] flex justify-between items-center gap-2"
+            className="p-2.5 rounded-lg border border-[#CBAE84] bg-[#EDDDBF] flex justify-between items-center gap-2"
           >
             <div>
               <span className="font-mono font-bold text-[#8E1B22]">{s.id}</span>{" "}
               <strong className="text-[#261913]">{s.titleVn}</strong>{" "}
-              <span className="han-text text-[#6E5A4F]">{s.titleHan}</span>
+              <span className="han-text text-[#553C2E]">{s.titleHan}</span>
             </div>
             <button
               type="button"
@@ -70,7 +70,7 @@ export function SelectorDrawer({
         ))}
       </div>
     ) : (
-      <div className="p-4 text-[#6E5A4F]">Chưa có bộ kinh mẫu trong mục này.</div>
+      <div className="p-4 text-[#553C2E]">Chưa có bộ kinh mẫu trong mục này.</div>
     );
 
   const handleGotoSubmit = (e: React.FormEvent) => {
@@ -121,7 +121,7 @@ export function SelectorDrawer({
         </div>
 
         <div className="flex-1 flex flex-col sm:flex-row min-h-0">
-          <div className="sm:w-56 shrink-0 bg-[#FAF7F2] border-b sm:border-b-0 sm:border-r border-[#E6DDD2] p-2 flex sm:flex-col gap-1 overflow-x-auto whitespace-nowrap text-xs">
+          <div className="sm:w-56 shrink-0 bg-[#EDDDBF] border-b sm:border-b-0 sm:border-r border-[#CBAE84] p-2 flex sm:flex-col gap-1 overflow-x-auto whitespace-nowrap text-xs">
             {modes.map((m) => (
               <button
                 key={m.id}
@@ -133,7 +133,7 @@ export function SelectorDrawer({
                   setSelectedDynasty(null);
                 }}
                 className={`text-left px-3 py-2 rounded-lg font-semibold transition cursor-pointer ${
-                  mode === m.id ? "bg-[#8E1B22] text-white shadow-sm" : "text-[#261913] hover:bg-[#FAF3E3]"
+                  mode === m.id ? "bg-[#8E1B22] text-white shadow-sm" : "text-[#261913] hover:bg-[#E5CFA9]"
                 }`}
               >
                 {m.label}
@@ -152,11 +152,11 @@ export function SelectorDrawer({
                         key={c.id}
                         type="button"
                         onClick={() => setSelectedCat(c.id)}
-                        className="text-left p-2.5 rounded-lg border border-[#E6DDD2] bg-[#FAF7F2] hover:border-[#8E1B22] flex justify-between items-center cursor-pointer"
+                        className="text-left p-2.5 rounded-lg border border-[#CBAE84] bg-[#EDDDBF] hover:border-[#8E1B22] flex justify-between items-center cursor-pointer"
                       >
                         <div>
                           <div className="font-semibold text-[#261913]">{c.name}</div>
-                          <div className="han-text text-[#6E5A4F]">{c.han}</div>
+                          <div className="han-text text-[#553C2E]">{c.han}</div>
                         </div>
                         <span className="font-semibold text-[#8E1B22]">{count ? `${count} bộ` : "Mở sẵn"}</span>
                       </button>
@@ -165,7 +165,7 @@ export function SelectorDrawer({
                 </div>
               ) : (
                 <div className="space-y-2.5">
-                  <div className="pb-2 border-b border-[#E6DDD2]">
+                  <div className="pb-2 border-b border-[#CBAE84]">
                     <button type="button" onClick={() => setSelectedCat(null)} className="text-[#8E1B22] font-semibold cursor-pointer">
                       ← Tất cả 22 Bộ loại
                     </button>{" "}
@@ -183,17 +183,17 @@ export function SelectorDrawer({
                       key={c.code}
                       type="button"
                       onClick={() => setSelectedCanon(c.code)}
-                      className="text-left p-3 rounded-lg border border-[#E6DDD2] bg-[#FAF7F2] hover:border-[#8E1B22] cursor-pointer"
+                      className="text-left p-3 rounded-lg border border-[#CBAE84] bg-[#EDDDBF] hover:border-[#8E1B22] cursor-pointer"
                     >
                       <div className="font-mono font-bold text-[#8E1B22]">{c.code} · {c.vols}</div>
                       <div className="font-semibold text-[#261913]">{c.name}</div>
-                      <div className="han-text text-[#6E5A4F]">{c.han}</div>
+                      <div className="han-text text-[#553C2E]">{c.han}</div>
                     </button>
                   ))}
                 </div>
               ) : (
                 <div className="space-y-2.5">
-                  <div className="pb-2 border-b border-[#E6DDD2]">
+                  <div className="pb-2 border-b border-[#CBAE84]">
                     <button type="button" onClick={() => setSelectedCanon(null)} className="text-[#8E1B22] font-semibold cursor-pointer">
                       ← Tất cả Tạng mở Nhóm A
                     </button>{" "}
@@ -210,21 +210,21 @@ export function SelectorDrawer({
                     value={catQuery}
                     onChange={(e) => setCatQuery(e.target.value)}
                     placeholder="Lọc theo tên kinh hoặc mã CBETA..."
-                    className="sm:col-span-6 px-2.5 py-1.5 rounded border border-[#E6DDD2]"
+                    className="sm:col-span-6 px-2.5 py-1.5 rounded border border-[#CBAE84]"
                   />
                   <input
                     type="number"
                     value={volFrom}
                     onChange={(e) => setVolFrom(e.target.value)}
                     placeholder="Tập từ"
-                    className="sm:col-span-3 px-2.5 py-1.5 rounded border border-[#E6DDD2] font-mono"
+                    className="sm:col-span-3 px-2.5 py-1.5 rounded border border-[#CBAE84] font-mono"
                   />
                   <input
                     type="number"
                     value={volTo}
                     onChange={(e) => setVolTo(e.target.value)}
                     placeholder="Đến tập"
-                    className="sm:col-span-3 px-2.5 py-1.5 rounded border border-[#E6DDD2] font-mono"
+                    className="sm:col-span-3 px-2.5 py-1.5 rounded border border-[#CBAE84] font-mono"
                   />
                 </div>
                 {renderSutraRows(filteredCatalog)}
@@ -233,13 +233,13 @@ export function SelectorDrawer({
 
             {mode === "goto" && (
               <div className="space-y-3">
-                <form onSubmit={handleGotoSubmit} className="p-3.5 rounded-lg border border-[#8E1B22]/40 bg-[#FAF3E3] space-y-2">
+                <form onSubmit={handleGotoSubmit} className="p-3.5 rounded-lg border border-[#8E1B22]/40 bg-[#E5CFA9] space-y-2">
                   <div className="font-bold text-[#8E1B22]">Kiểu 1: Dán trực tiếp mã dòng hoặc câu trích dẫn CBETA</div>
                   <div className="flex gap-2">
                     <input
                       value={gotoPaste}
                       onChange={(e) => setGotoPaste(e.target.value)}
-                      className="flex-1 px-2.5 py-1.5 rounded bg-white border border-[#E6DDD2] font-mono"
+                      className="flex-1 px-2.5 py-1.5 rounded bg-white border border-[#CBAE84] font-mono"
                     />
                     <button type="submit" className="px-4 py-1.5 rounded bg-[#8E1B22] text-white font-semibold cursor-pointer">
                       Đi tới
@@ -253,7 +253,7 @@ export function SelectorDrawer({
                       onSelectSutra("T0235", "p-235-6");
                       onClose();
                     }}
-                    className="p-3 text-left rounded-lg bg-[#FAF7F2] border border-[#E6DDD2] hover:border-[#8E1B22] cursor-pointer"
+                    className="p-3 text-left rounded-lg bg-[#EDDDBF] border border-[#CBAE84] hover:border-[#8E1B22] cursor-pointer"
                   >
                     <div className="font-mono font-bold text-[#8E1B22]">T08, no. 235, p. 749c20</div>
                     <div className="font-semibold">Kinh Kim Cang · Ưng vô sở trụ nhi sanh kỳ tâm</div>
@@ -264,7 +264,7 @@ export function SelectorDrawer({
                       onSelectSutra("T0001", "p-001-2");
                       onClose();
                     }}
-                    className="p-3 text-left rounded-lg bg-[#FAF7F2] border border-[#E6DDD2] hover:border-[#8E1B22] cursor-pointer"
+                    className="p-3 text-left rounded-lg bg-[#EDDDBF] border border-[#CBAE84] hover:border-[#8E1B22] cursor-pointer"
                   >
                     <div className="font-mono font-bold text-[#8E1B22]">T01, no. 1, p. 0001b03</div>
                     <div className="font-semibold">Kinh Trường A-hàm Q.1 · Đối chiếu DN 14</div>
@@ -276,7 +276,7 @@ export function SelectorDrawer({
             {mode === "author" && (
               <div className="space-y-2">
                 {Object.entries(authorMap).map(([name, list]) => (
-                  <div key={name} className="p-3 rounded-lg bg-[#FAF7F2] border border-[#E6DDD2] space-y-1.5">
+                  <div key={name} className="p-3 rounded-lg bg-[#EDDDBF] border border-[#CBAE84] space-y-1.5">
                     <div className="font-bold text-[#8E1B22]">{name}</div>
                     <div className="flex flex-wrap gap-1.5">
                       {list.map((s) => (
@@ -287,7 +287,7 @@ export function SelectorDrawer({
                             onSelectSutra(s.id);
                             onClose();
                           }}
-                          className="px-2.5 py-1 rounded bg-white border border-[#E6DDD2] hover:border-[#8E1B22] cursor-pointer"
+                          className="px-2.5 py-1 rounded bg-white border border-[#CBAE84] hover:border-[#8E1B22] cursor-pointer"
                         >
                           {s.id} · {s.titleVn}
                         </button>
@@ -308,8 +308,8 @@ export function SelectorDrawer({
                       onClick={() => setSelectedDynasty(d.id)}
                       className={`p-2.5 text-left rounded-lg border cursor-pointer ${
                         selectedDynasty === d.id
-                          ? "bg-[#FAF3E3] border-[#8E1B22] font-bold"
-                          : "bg-[#FAF7F2] border-[#E6DDD2]"
+                          ? "bg-[#E5CFA9] border-[#8E1B22] font-bold"
+                          : "bg-[#EDDDBF] border-[#CBAE84]"
                       }`}
                     >
                       <strong>{d.name}</strong> ({d.start}–{d.end} CN)

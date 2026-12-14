@@ -113,7 +113,7 @@ export function AdminView({
   return (
     <div className="max-w-[1340px] w-full mx-auto px-4 py-5 flex flex-col lg:flex-row gap-5 text-xs">
       {/* Left Admin Sidebar */}
-      <aside className="lg:w-64 shrink-0 rounded-xl overflow-hidden bg-white border border-[#E6DDD2] h-fit shadow-xs">
+      <aside className="lg:w-64 shrink-0 rounded-xl overflow-hidden bg-white border border-[#CBAE84] h-fit shadow-xs">
         <div className="bg-[#8E1B22] text-white px-4 py-3">
           <div className="font-extrabold text-sm uppercase">Bảng Điều Khiển Admin</div>
           <div className="text-[11px] text-white/85">Trung tâm Phật giáo Tuệ Minh</div>
@@ -125,7 +125,7 @@ export function AdminView({
               type="button"
               onClick={() => setTab(item.id)}
               className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg font-bold text-left cursor-pointer ${
-                tab === item.id ? "bg-[#8E1B22] text-white" : "text-[#261913] hover:bg-[#FAF3E3]"
+                tab === item.id ? "bg-[#8E1B22] text-white" : "text-[#261913] hover:bg-[#E5CFA9]"
               }`}
             >
               {item.icon}
@@ -140,30 +140,30 @@ export function AdminView({
         {tab === "overview" && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="rounded-xl bg-white border border-[#E6DDD2] p-4">
-                <div className="text-[#6E5A4F]">Kinh trong Kho</div>
+              <div className="rounded-xl bg-white border border-[#CBAE84] p-4">
+                <div className="text-[#553C2E]">Kinh trong Kho</div>
                 <div className="text-xl font-extrabold font-mono text-[#8E1B22] mt-1">{sutras.length} bộ</div>
               </div>
-              <div className="rounded-xl bg-white border border-[#E6DDD2] p-4">
-                <div className="text-[#6E5A4F]">Đầu sách Thư viện</div>
+              <div className="rounded-xl bg-white border border-[#CBAE84] p-4">
+                <div className="text-[#553C2E]">Đầu sách Thư viện</div>
                 <div className="text-xl font-extrabold font-mono text-[#8E1B22] mt-1">{db.books.length} cuốn</div>
               </div>
-              <div className="rounded-xl bg-white border border-[#E6DDD2] p-4">
-                <div className="text-[#6E5A4F]">Hội viên xác thực OTP</div>
+              <div className="rounded-xl bg-white border border-[#CBAE84] p-4">
+                <div className="text-[#553C2E]">Hội viên xác thực OTP</div>
                 <div className="text-xl font-extrabold font-mono text-[#8E1B22] mt-1">{db.members.length} tài khoản</div>
               </div>
-              <div className="rounded-xl bg-white border border-[#E6DDD2] p-4">
-                <div className="text-[#6E5A4F]">Hàng đợi MXH 3 ngữ</div>
+              <div className="rounded-xl bg-white border border-[#CBAE84] p-4">
+                <div className="text-[#553C2E]">Hàng đợi MXH 3 ngữ</div>
                 <div className="text-xl font-extrabold font-mono text-[#D97706] mt-1">{db.socialQueue.length} bài</div>
               </div>
             </div>
 
-            <div className="rounded-xl bg-white border border-[#E6DDD2] p-4 space-y-2">
-              <div className="font-extrabold text-sm text-[#8E1B22] pb-2 border-b border-[#EFE8DF]">
+            <div className="rounded-xl bg-white border border-[#CBAE84] p-4 space-y-2">
+              <div className="font-extrabold text-sm text-[#8E1B22] pb-2 border-b border-[#CBAE84]">
                 Nhật ký Hoạt động Hệ thống (Audit Logs)
               </div>
               {db.adminLogs.slice(0, 10).map((log, i) => (
-                <div key={i} className="p-2.5 rounded-lg bg-[#FAF7F2] border border-[#EFE8DF] font-mono text-[11px]">
+                <div key={i} className="p-2.5 rounded-lg bg-[#EDDDBF] border border-[#CBAE84] font-mono text-[11px]">
                   {log}
                 </div>
               ))}
@@ -173,13 +173,13 @@ export function AdminView({
 
         {tab === "social" && (
           <div className="space-y-4">
-            <div className="rounded-xl bg-white border border-[#E6DDD2] p-4 sm:p-5 space-y-4">
-              <div className="flex flex-wrap justify-between items-center gap-2 pb-2.5 border-b border-[#EFE8DF]">
+            <div className="rounded-xl bg-white border border-[#CBAE84] p-4 sm:p-5 space-y-4">
+              <div className="flex flex-wrap justify-between items-center gap-2 pb-2.5 border-b border-[#CBAE84]">
                 <div>
                   <h2 className="text-base font-extrabold sutra-serif text-[#8E1B22]">
                     Trạm Soạn &amp; Đăng Bài Tự Động 3 Ngôn Ngữ (VI · 繁中 · EN)
                   </h2>
-                  <p className="text-[#6E5A4F]">Facebook · TikTok · YouTube Shorts · Threads · Zalo OA</p>
+                  <p className="text-[#553C2E]">Facebook · TikTok · YouTube Shorts · Threads · Zalo OA</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <select
@@ -188,7 +188,7 @@ export function AdminView({
                       setSocSutraId(e.target.value);
                       setCustomDrafts(null);
                     }}
-                    className="px-2.5 py-1.5 rounded border border-[#E6DDD2] bg-[#FAF7F2]"
+                    className="px-2.5 py-1.5 rounded border border-[#CBAE84] bg-[#EDDDBF]"
                   >
                     {sutras.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -224,7 +224,7 @@ export function AdminView({
                         type="button"
                         onClick={() => setSocLang(k)}
                         className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer ${
-                          socLang === k ? "bg-[#8E1B22] text-white" : "bg-[#FAF7F2] border border-[#E6DDD2]"
+                          socLang === k ? "bg-[#8E1B22] text-white" : "bg-[#EDDDBF] border border-[#CBAE84]"
                         }`}
                       >
                         {lbl}
@@ -240,7 +240,7 @@ export function AdminView({
                         [socLang]: { ...drafts[socLang], title: e.target.value },
                       })
                     }
-                    className="w-full px-3 py-2 rounded-lg border border-[#E6DDD2] font-bold"
+                    className="w-full px-3 py-2 rounded-lg border border-[#CBAE84] font-bold"
                   />
                   <textarea
                     rows={6}
@@ -251,7 +251,7 @@ export function AdminView({
                         [socLang]: { ...drafts[socLang], body: e.target.value },
                       })
                     }
-                    className="w-full p-3 rounded-lg border border-[#E6DDD2] bg-[#FAF7F2] leading-relaxed"
+                    className="w-full p-3 rounded-lg border border-[#CBAE84] bg-[#EDDDBF] leading-relaxed"
                   />
 
                   <div className="flex flex-wrap gap-3 pt-1">
@@ -280,11 +280,11 @@ export function AdminView({
                   </div>
 
                   <div className="flex flex-wrap gap-2 pt-2">
-                    <select value={socMode} onChange={(e) => setSocMode(e.target.value as typeof socMode)} className="px-2.5 py-2 rounded border border-[#E6DDD2]">
+                    <select value={socMode} onChange={(e) => setSocMode(e.target.value as typeof socMode)} className="px-2.5 py-2 rounded border border-[#CBAE84]">
                       <option value="schedule">Hẹn giờ đăng tự động</option>
                       <option value="now">Đăng ngay lập tức</option>
                     </select>
-                    <input value={socTime} onChange={(e) => setSocTime(e.target.value)} className="px-2.5 py-2 rounded border border-[#E6DDD2] font-mono" />
+                    <input value={socTime} onChange={(e) => setSocTime(e.target.value)} className="px-2.5 py-2 rounded border border-[#CBAE84] font-mono" />
                     <button type="button" onClick={dispatchSocial} className="px-5 py-2 rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold cursor-pointer">
                       Kích hoạt Đăng Tự Động
                     </button>
@@ -312,19 +312,19 @@ export function AdminView({
             </div>
 
             {/* Social Queue */}
-            <div className="rounded-xl bg-white border border-[#E6DDD2] p-4 space-y-2">
-              <div className="font-extrabold text-sm text-[#8E1B22] pb-2 border-b border-[#EFE8DF]">
+            <div className="rounded-xl bg-white border border-[#CBAE84] p-4 space-y-2">
+              <div className="font-extrabold text-sm text-[#8E1B22] pb-2 border-b border-[#CBAE84]">
                 Hàng đợi &amp; Lịch sử Đăng bài Tự động ({db.socialQueue.length})
               </div>
               {db.socialQueue.map((item) => (
-                <div key={item.id} className="p-3 rounded-lg bg-[#FAF7F2] border border-[#E6DDD2] flex flex-wrap justify-between items-center gap-2">
+                <div key={item.id} className="p-3 rounded-lg bg-[#EDDDBF] border border-[#CBAE84] flex flex-wrap justify-between items-center gap-2">
                   <div>
                     <strong>{item.id} · {item.title}</strong>
-                    <div className="text-[#6E5A4F]">
+                    <div className="text-[#553C2E]">
                       Nền tảng: <strong>{item.platforms.join(", ")}</strong> · Ngôn ngữ: <strong>{item.langs.join("/")}</strong> · {item.time}
                     </div>
                   </div>
-                  <span className={`px-2.5 py-0.5 rounded-full font-bold ${item.status === "Đã đăng tự động" ? "bg-[#FAF3E3] text-[#8E1B22]" : "bg-[#FEF3C7] text-[#B45309]"}`}>
+                  <span className={`px-2.5 py-0.5 rounded-full font-bold ${item.status === "Đã đăng tự động" ? "bg-[#E5CFA9] text-[#8E1B22]" : "bg-[#FEF3C7] text-[#B45309]"}`}>
                     {item.status}
                   </span>
                 </div>
@@ -335,13 +335,13 @@ export function AdminView({
 
         {tab === "members" && (
           <div className="space-y-4">
-            <div className="rounded-xl bg-white border border-[#E6DDD2] p-4 overflow-x-auto">
-              <div className="font-extrabold text-sm text-[#8E1B22] pb-2 mb-2 border-b border-[#EFE8DF]">
+            <div className="rounded-xl bg-white border border-[#CBAE84] p-4 overflow-x-auto">
+              <div className="font-extrabold text-sm text-[#8E1B22] pb-2 mb-2 border-b border-[#CBAE84]">
                 Danh sách Hội viên &amp; Phân quyền RBAC
               </div>
               <table className="w-full border-collapse">
                 <thead>
-                  <tr className="border-b border-[#EFE8DF] text-left text-[#6E5A4F]">
+                  <tr className="border-b border-[#CBAE84] text-left text-[#553C2E]">
                     <th className="py-1.5">Họ tên</th>
                     <th>Email</th>
                     <th>SĐT OTP</th>
@@ -351,11 +351,11 @@ export function AdminView({
                 </thead>
                 <tbody>
                   {db.members.map((m) => (
-                    <tr key={m.id} className="border-b border-[#F2ECE3]">
+                    <tr key={m.id} className="border-b border-[#CBAE84]">
                       <td className="py-2 font-bold">{m.name}</td>
                       <td>{m.email}</td>
                       <td className="font-mono">{m.phone}</td>
-                      <td><span className="px-2 py-0.5 rounded bg-[#FAF3E3] text-[#8E1B22] font-bold uppercase text-[10px]">{m.role}</span></td>
+                      <td><span className="px-2 py-0.5 rounded bg-[#E5CFA9] text-[#8E1B22] font-bold uppercase text-[10px]">{m.role}</span></td>
                       <td className="text-[#8E1B22] font-semibold">{m.status}</td>
                     </tr>
                   ))}
@@ -363,12 +363,12 @@ export function AdminView({
               </table>
             </div>
 
-            <div className="rounded-xl bg-white border border-[#E6DDD2] p-4 space-y-2">
-              <div className="font-extrabold text-sm text-[#8E1B22] pb-2 border-b border-[#EFE8DF]">
+            <div className="rounded-xl bg-white border border-[#CBAE84] p-4 space-y-2">
+              <div className="font-extrabold text-sm text-[#8E1B22] pb-2 border-b border-[#CBAE84]">
                 Nhật ký Gửi Mã OTP gần nhất (Zalo ZNS / SMS)
               </div>
               {db.otpLogs.slice(0, 8).map((l, i) => (
-                <div key={i} className="p-2.5 rounded-lg bg-[#FAF7F2] border border-[#EFE8DF] flex flex-wrap justify-between gap-2">
+                <div key={i} className="p-2.5 rounded-lg bg-[#EDDDBF] border border-[#CBAE84] flex flex-wrap justify-between gap-2">
                   <span><strong>{l.email}</strong> → <span className="font-mono">{l.phone}</span> ({l.channel})</span>
                   <span className="text-[#8E1B22] font-semibold">{l.result} · {l.time}</span>
                 </div>
@@ -378,14 +378,14 @@ export function AdminView({
         )}
 
         {tab === "canons" && (
-          <div className="rounded-xl bg-white border border-[#E6DDD2] p-4 space-y-3">
-            <div className="flex flex-wrap justify-between items-center gap-2 pb-2 border-b border-[#EFE8DF]">
+          <div className="rounded-xl bg-white border border-[#CBAE84] p-4 space-y-3">
+            <div className="flex flex-wrap justify-between items-center gap-2 pb-2 border-b border-[#CBAE84]">
               <h2 className="text-sm font-extrabold text-[#8E1B22]">Quản lý Kho Tạng Mở CBETA (Nhóm A) &amp; Chỉ mục Tìm kiếm</h2>
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => callAdmin({ action: "sync_cbeta" }, "Đã kiểm tra đồng bộ CBETA 2026.R3!")}
-                  className="px-3 py-1.5 rounded border border-[#E6DDD2] bg-[#FAF7F2] font-semibold cursor-pointer"
+                  className="px-3 py-1.5 rounded border border-[#CBAE84] bg-[#EDDDBF] font-semibold cursor-pointer"
                 >
                   Kiểm tra CBETA GitHub
                 </button>
@@ -399,12 +399,12 @@ export function AdminView({
               </div>
             </div>
             {CANONS_GROUP_A.map((c) => (
-              <div key={c.code} className="p-2.5 rounded-lg bg-[#FAF7F2] border border-[#EFE8DF] flex flex-wrap justify-between items-center gap-2">
+              <div key={c.code} className="p-2.5 rounded-lg bg-[#EDDDBF] border border-[#CBAE84] flex flex-wrap justify-between items-center gap-2">
                 <div>
                   <strong className="font-mono text-[#8E1B22]">{c.code}</strong> · {c.name}{" "}
-                  <span className="han-text text-[#6E5A4F]">({c.han})</span>
+                  <span className="han-text text-[#553C2E]">({c.han})</span>
                 </div>
-                <span className={`px-2.5 py-0.5 rounded-full font-bold ${c.enabled ? "bg-[#FAF3E3] text-[#8E1B22]" : "bg-[#FEE2E2] text-[#8E1B22]"}`}>
+                <span className={`px-2.5 py-0.5 rounded-full font-bold ${c.enabled ? "bg-[#E5CFA9] text-[#8E1B22]" : "bg-[#FEE2E2] text-[#8E1B22]"}`}>
                   Nhóm {c.group} · {c.enabled ? "Đang bật mở (CC BY-NC-SA)" : "Tự động chặn bản quyền"}
                 </span>
               </div>
@@ -415,21 +415,21 @@ export function AdminView({
         {tab === "revisions" && (
           <div className="space-y-2.5">
             {db.errorReports.map((rep) => (
-              <div key={rep.id} className="rounded-xl bg-white border border-[#E6DDD2] p-4 flex flex-wrap justify-between items-center gap-2">
+              <div key={rep.id} className="rounded-xl bg-white border border-[#CBAE84] p-4 flex flex-wrap justify-between items-center gap-2">
                 <div>
                   <strong>{rep.id} · {rep.sutraId} <span className="line-anchor">[{rep.anchor}]</span> · {rep.type}</strong>
                   <div className="mt-0.5">{rep.desc}</div>
-                  <div className="text-[#6E5A4F]">Người báo: {rep.email} · {rep.time}</div>
+                  <div className="text-[#553C2E]">Người báo: {rep.email} · {rep.time}</div>
                 </div>
                 <div className="flex gap-2">
-                  <button type="button" onClick={() => onOpenSutra(rep.sutraId)} className="px-3 py-1 rounded border border-[#E6DDD2] bg-[#FAF7F2] font-semibold cursor-pointer">
+                  <button type="button" onClick={() => onOpenSutra(rep.sutraId)} className="px-3 py-1 rounded border border-[#CBAE84] bg-[#EDDDBF] font-semibold cursor-pointer">
                     Mở dòng kinh
                   </button>
                   <button
                     type="button"
                     onClick={() => callAdmin({ action: "resolve_error", id: rep.id }, `Đã đánh dấu hiệu đính xong ${rep.id}!`)}
                     className={`px-3 py-1 rounded font-bold cursor-pointer ${
-                      rep.status === "Đã sửa" ? "bg-[#FAF3E3] text-[#8E1B22]" : "bg-[#8E1B22] text-white"
+                      rep.status === "Đã sửa" ? "bg-[#E5CFA9] text-[#8E1B22]" : "bg-[#8E1B22] text-white"
                     }`}
                   >
                     {rep.status === "Đã sửa" ? "✔ Đã hiệu đính" : "Đánh dấu Đã sửa"}
@@ -442,16 +442,16 @@ export function AdminView({
 
         {tab === "settings" && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="rounded-xl bg-white border border-[#E6DDD2] p-4 space-y-2.5">
-              <div className="font-extrabold text-sm text-[#8E1B22] pb-1.5 border-b border-[#EFE8DF]">
+            <div className="rounded-xl bg-white border border-[#CBAE84] p-4 space-y-2.5">
+              <div className="font-extrabold text-sm text-[#8E1B22] pb-1.5 border-b border-[#CBAE84]">
                 Cổng gửi OTP Điện thoại (Việt Nam)
               </div>
               <div>Kênh chính: <strong>{db.settings.otpPrimaryChannel}</strong></div>
               <div>Kênh dự phòng: <strong>{db.settings.otpFallbackChannel}</strong></div>
               <div>Thời hạn OTP: <strong>{db.settings.otpTtlSeconds} giây</strong></div>
             </div>
-            <div className="rounded-xl bg-white border border-[#E6DDD2] p-4 space-y-2.5">
-              <div className="font-extrabold text-sm text-[#8E1B22] pb-1.5 border-b border-[#EFE8DF]">
+            <div className="rounded-xl bg-white border border-[#CBAE84] p-4 space-y-2.5">
+              <div className="font-extrabold text-sm text-[#8E1B22] pb-1.5 border-b border-[#CBAE84]">
                 Bảo vệ Bản quyền CBETA (CC BY-NC-SA 4.0)
               </div>
               <label className="flex justify-between items-center">

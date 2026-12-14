@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Search, BookOpen, Library, BookMarked, PenTool, ShieldCheck, Layers, UserCheck, LogIn } from "lucide-react";
+import { ScrollText, Search, BookOpen, Library, BookMarked, PenTool, ShieldCheck, Layers, UserCheck, LogIn } from "lucide-react";
 import { I18N } from "@/lib/constants";
 import type { MemberAccount, UILang } from "@/types/tueminh";
 
@@ -18,6 +18,7 @@ interface HeaderBannerProps {
   onOpenAuth: () => void;
   repoBadge: string;
   socialQueueCount: number;
+  adminArea?: boolean;
 }
 
 export function HeaderBanner({
@@ -31,6 +32,7 @@ export function HeaderBanner({
   onOpenAuth,
   repoBadge,
   socialQueueCount,
+  adminArea = false,
 }: HeaderBannerProps) {
   const [headerQuery, setHeaderQuery] = useState("");
   const t = I18N[uiLang] || I18N.vi;
@@ -40,15 +42,19 @@ export function HeaderBanner({
     onQuickSearch(headerQuery.trim() || "Tứ Thánh đế");
   };
 
-  const navItems: { id: ActiveView; label: string; icon: React.ReactNode; badge?: string }[] = [
+  type NavItem = { id: ActiveView; label: string; icon: React.ReactNode; badge?: string };
+  const publicItems: NavItem[] = [
     { id: "home", label: t.nav_home, icon: null },
     { id: "reader", label: t.nav_reader, icon: <BookOpen className="w-3.5 h-3.5" /> },
     { id: "search", label: t.nav_search, icon: <Search className="w-3.5 h-3.5" /> },
     { id: "dict", label: t.nav_dict, icon: <BookMarked className="w-3.5 h-3.5" /> },
     { id: "scholar", label: t.nav_scholar, icon: <Library className="w-3.5 h-3.5" /> },
+  ];
+  const adminItems: NavItem[] = [
     { id: "studio", label: t.nav_studio, icon: <PenTool className="w-3.5 h-3.5" />, badge: repoBadge },
     { id: "admin", label: t.nav_admin, icon: <ShieldCheck className="w-3.5 h-3.5" />, badge: String(socialQueueCount) },
   ];
+  const navItems = adminArea ? adminItems : publicItems;
 
   return (
     <header className="w-full shadow-md z-30">
@@ -140,7 +146,7 @@ export function HeaderBanner({
 
       {/* PRIMARY CEREMONIAL CRIMSON NAVIGATION BAR (Maroon + Crimson + Lotus Gold — Zero Green) */}
       <nav className="bg-[#8E1B22] text-white border-b-2 border-[#5E1116]">
-        <div className="max-w-[1340px] mx-auto px-3 sm:px-4 flex items-center gap-0.5 overflow-x-auto no-scrollbar whitespace-nowrap py-1">
+        <div className="max-w-[1340px] mx-auto px-3 sm:px-4 flex items-center lg:justify-center gap-0.5 overflow-x-auto no-scrollbar whitespace-nowrap py-1">
           <button
             type="button"
             onClick={onOpenSelector}
@@ -150,6 +156,11 @@ export function HeaderBanner({
             <span>{t.nav_selector}</span>
           </button>
 
+          {adminArea && (
+            <a href="/" className="px-2.5 py-2 rounded text-xs font-bold uppercase tracking-wide text-[#FFE7A8] hover:bg-[#70141A]">
+              ← Về trang chính
+            </a>
+          )}
           {navItems.map((item) => {
             const active = activeView === item.id;
             return (
@@ -159,7 +170,7 @@ export function HeaderBanner({
                 onClick={() => onNavigate(item.id)}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-2 rounded text-xs font-bold uppercase tracking-wide transition cursor-pointer ${
                   active
-                    ? "bg-[#FAF7F2] text-[#8E1B22] shadow-sm"
+                    ? "bg-[#EDDDBF] text-[#8E1B22] shadow-sm"
                     : "text-white hover:bg-[#70141A]"
                 }`}
               >
@@ -177,6 +188,12 @@ export function HeaderBanner({
               </button>
             );
           })}
+          {!adminArea && (
+            <a href="/kinh-thu" className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded text-xs font-bold uppercase tracking-wide text-white hover:bg-[#70141A] transition">
+              <ScrollText className="w-3.5 h-3.5" />
+              <span>{t.nav_source}</span>
+            </a>
+          )}
         </div>
       </nav>
     </header>

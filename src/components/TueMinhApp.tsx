@@ -18,13 +18,15 @@ import type { LibraryBook, MemberAccount, SutraWork, TueMinhDatabase, UILang } f
 interface TueMinhAppProps {
   initialDb: TueMinhDatabase;
   initialUser: MemberAccount | null;
+  /** Khu quản trị /quan-tri: Kho & Dịch và Quản trị Admin. */
+  adminArea?: boolean;
 }
 
-export function TueMinhApp({ initialDb, initialUser }: TueMinhAppProps) {
+export function TueMinhApp({ initialDb, initialUser, adminArea = false }: TueMinhAppProps) {
   const [db, setDb] = useState<TueMinhDatabase>(initialDb);
   const [user, setUser] = useState<MemberAccount | null>(initialUser);
   const [uiLang, setUiLang] = useState<UILang>("vi");
-  const [view, setView] = useState<ActiveView>("home");
+  const [view, setView] = useState<ActiveView>(adminArea ? "studio" : "home");
 
   const [selectorOpen, setSelectorOpen] = useState(false);
   const [selectorMode, setSelectorMode] = useState<SelectorMode>("category");
@@ -114,6 +116,7 @@ export function TueMinhApp({ initialDb, initialUser }: TueMinhAppProps) {
   return (
     <div className={`min-h-screen flex flex-col ${audioTrack ? "pb-24" : ""}`}>
       <HeaderBanner
+        adminArea={adminArea}
         uiLang={uiLang}
         setUiLang={setUiLang}
         activeView={view}
@@ -135,6 +138,7 @@ export function TueMinhApp({ initialDb, initialUser }: TueMinhAppProps) {
       <main className="flex-1 flex flex-col">
         {view === "home" && (
           <HomeView
+            adminArea={adminArea}
             db={db}
             user={user}
             onOpenSutra={openSutra}
@@ -170,6 +174,7 @@ export function TueMinhApp({ initialDb, initialUser }: TueMinhAppProps) {
 
         {view === "reader" && (
           <ReaderView
+            adminArea={adminArea}
             key={activeSutraId}
             db={db}
             sutraId={activeSutraId}
@@ -229,7 +234,7 @@ export function TueMinhApp({ initialDb, initialUser }: TueMinhAppProps) {
           />
         )}
 
-        {view === "studio" && (
+        {adminArea && view === "studio" && (
           <StudioView
             key={`${studioSutraId}-${studioTab}`}
             db={db}
@@ -243,7 +248,7 @@ export function TueMinhApp({ initialDb, initialUser }: TueMinhAppProps) {
           />
         )}
 
-        {view === "admin" && (
+        {adminArea && view === "admin" && (
           <AdminView
             key={`${adminTab}-${adminSocialSutraId}`}
             db={db}

@@ -134,10 +134,10 @@ export function DictionaryView({
   return (
     <div className="max-w-[1340px] w-full mx-auto px-4 py-5 space-y-5 text-xs">
       {/* Header & Search Bar */}
-      <div className="rounded-xl bg-white border border-[#E6DDD2] p-4 sm:p-5 space-y-3.5 shadow-xs">
-        <div className="flex flex-wrap justify-between items-center gap-3 pb-3 border-b border-[#EFE8DF]">
+      <div className="rounded-xl bg-white border border-[#CBAE84] p-4 sm:p-5 space-y-3.5 shadow-xs">
+        <div className="flex flex-wrap justify-between items-center gap-3 pb-3 border-b border-[#CBAE84]">
           <div>
-            <span className="px-2 py-0.5 rounded bg-[#FAF3E3] text-[#8E1B22] font-bold uppercase text-[10px]">
+            <span className="px-2 py-0.5 rounded bg-[#E5CFA9] text-[#8E1B22] font-bold uppercase text-[10px]">
               Từ điển Đa ngữ 5 Ngôn ngữ · Kèm Đọc Âm Thanh
             </span>
             <h1 className="text-lg sm:text-xl font-extrabold sutra-serif text-[#261913] mt-1">
@@ -159,10 +159,10 @@ export function DictionaryView({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Tra thuật ngữ bằng Tiếng Anh, Pāli, Phạn (Sanskrit), Tiếng Trung (Phồn/Giản) hoặc Tiếng Việt..."
-              className="w-full px-3.5 py-2 rounded-lg border border-[#E6DDD2] bg-[#FAF7F2] text-sm focus:outline-none focus:ring-2 focus:ring-[#8E1B22]"
+              className="w-full px-3.5 py-2 rounded-lg border border-[#CBAE84] bg-[#EDDDBF] text-sm focus:outline-none focus:ring-2 focus:ring-[#8E1B22]"
             />
           </div>
-          <div className="inline-flex rounded-lg border border-[#E6DDD2] bg-[#FAF7F2] p-0.5">
+          <div className="inline-flex rounded-lg border border-[#CBAE84] bg-[#EDDDBF] p-0.5">
             {(
               [
                 ["all", "Tất cả"],
@@ -177,7 +177,7 @@ export function DictionaryView({
                 type="button"
                 onClick={() => setLangFilter(k)}
                 className={`px-2.5 py-1.5 rounded font-bold cursor-pointer ${
-                  langFilter === k ? "bg-[#8E1B22] text-white" : "text-[#6E5A4F]"
+                  langFilter === k ? "bg-[#8E1B22] text-white" : "text-[#553C2E]"
                 }`}
               >
                 {lbl}
@@ -187,7 +187,7 @@ export function DictionaryView({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[#6E5A4F] font-semibold">Tra nhanh:</span>
+          <span className="text-[#553C2E] font-semibold">Tra nhanh:</span>
           {["Emptiness", "Paññā", "Śūnyatā", "四聖諦", "Mindfulness", "Anattā", "Kullūpama"].map((c) => (
             <button
               key={c}
@@ -197,7 +197,7 @@ export function DictionaryView({
                 setTopicFilter("Tất cả");
                 setQuery(c);
               }}
-              className="px-2.5 py-0.5 rounded-full bg-[#FAF7F2] border border-[#E6DDD2] hover:border-[#8E1B22] cursor-pointer"
+              className="px-2.5 py-0.5 rounded-full bg-[#EDDDBF] border border-[#CBAE84] hover:border-[#8E1B22] cursor-pointer"
             >
               {c}
             </button>
@@ -206,23 +206,23 @@ export function DictionaryView({
 
         {/* Admin Add Entry Form */}
         {showAdd && (
-          <form onSubmit={handleAddEntry} className="pt-3 border-t border-[#EFE8DF] space-y-2.5">
+          <form onSubmit={handleAddEntry} className="pt-3 border-t border-[#CBAE84] space-y-2.5">
             <div className="font-bold text-[#8E1B22]">Biên soạn mục từ mới (Tự động lưu CSDL &amp; đồng bộ Trình đọc)</div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
-              <input required value={inVn} onChange={(e) => setInVn(e.target.value)} placeholder="Tiếng Việt / Hán–Việt *" className="px-2.5 py-1.5 rounded border border-[#E6DDD2]" />
-              <input required value={inEn} onChange={(e) => setInEn(e.target.value)} placeholder="Tiếng Anh *" className="px-2.5 py-1.5 rounded border border-[#E6DDD2]" />
-              <input value={inPali} onChange={(e) => setInPali(e.target.value)} placeholder="Tiếng Pāli" className="px-2.5 py-1.5 rounded border border-[#E6DDD2]" />
-              <input value={inSkt} onChange={(e) => setInSkt(e.target.value)} placeholder="Tiếng Phạn (Sanskrit)" className="px-2.5 py-1.5 rounded border border-[#E6DDD2]" />
-              <input required value={inHan} onChange={(e) => setInHan(e.target.value)} placeholder="Tiếng Trung *" className="px-2.5 py-1.5 rounded border border-[#E6DDD2] han-text" />
+              <input required value={inVn} onChange={(e) => setInVn(e.target.value)} placeholder="Tiếng Việt / Hán–Việt *" className="px-2.5 py-1.5 rounded border border-[#CBAE84]" />
+              <input required value={inEn} onChange={(e) => setInEn(e.target.value)} placeholder="Tiếng Anh *" className="px-2.5 py-1.5 rounded border border-[#CBAE84]" />
+              <input value={inPali} onChange={(e) => setInPali(e.target.value)} placeholder="Tiếng Pāli" className="px-2.5 py-1.5 rounded border border-[#CBAE84]" />
+              <input value={inSkt} onChange={(e) => setInSkt(e.target.value)} placeholder="Tiếng Phạn (Sanskrit)" className="px-2.5 py-1.5 rounded border border-[#CBAE84]" />
+              <input required value={inHan} onChange={(e) => setInHan(e.target.value)} placeholder="Tiếng Trung *" className="px-2.5 py-1.5 rounded border border-[#CBAE84] han-text" />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
-              <select value={inTopic} onChange={(e) => setInTopic(e.target.value)} className="sm:col-span-3 px-2.5 py-1.5 rounded border border-[#E6DDD2]">
+              <select value={inTopic} onChange={(e) => setInTopic(e.target.value)} className="sm:col-span-3 px-2.5 py-1.5 rounded border border-[#CBAE84]">
                 <option>Giáo lý Cốt lõi</option>
                 <option>Bát-nhã &amp; Trung Quán</option>
                 <option>Thực hành &amp; Thiền quán</option>
                 <option>Nhân danh &amp; Địa danh</option>
               </select>
-              <input required value={inDef} onChange={(e) => setInDef(e.target.value)} placeholder="Giải nghĩa Tiếng Việt học thuật *" className="sm:col-span-7 px-2.5 py-1.5 rounded border border-[#E6DDD2]" />
+              <input required value={inDef} onChange={(e) => setInDef(e.target.value)} placeholder="Giải nghĩa Tiếng Việt học thuật *" className="sm:col-span-7 px-2.5 py-1.5 rounded border border-[#CBAE84]" />
               <button type="submit" className="sm:col-span-2 py-1.5 rounded bg-[#8E1B22] text-white font-bold cursor-pointer">
                 Lưu mục từ
               </button>
@@ -232,9 +232,9 @@ export function DictionaryView({
       </div>
 
       {/* Topic Pills */}
-      <div className="flex flex-wrap justify-between items-center gap-2 bg-white px-4 py-2.5 rounded-xl border border-[#E6DDD2]">
+      <div className="flex flex-wrap justify-between items-center gap-2 bg-white px-4 py-2.5 rounded-xl border border-[#CBAE84]">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="font-bold text-[#6E5A4F]">Chủ đề:</span>
+          <span className="font-bold text-[#553C2E]">Chủ đề:</span>
           {topics.map((tp) => (
             <button
               key={tp}
@@ -243,22 +243,22 @@ export function DictionaryView({
               className={`px-2.5 py-1 rounded-full border cursor-pointer ${
                 topicFilter === tp
                   ? "bg-[#8E1B22] text-white border-[#8E1B22] font-bold"
-                  : "bg-[#FAF7F2] border-[#E6DDD2] hover:border-[#8E1B22]"
+                  : "bg-[#EDDDBF] border-[#CBAE84] hover:border-[#8E1B22]"
               }`}
             >
               {tp}
             </button>
           ))}
         </div>
-        <span className="text-[#6E5A4F] font-semibold">
+        <span className="text-[#553C2E] font-semibold">
           Hiển thị {filtered.length} / {db.dictionary.length} mục từ
         </span>
       </div>
 
       {/* Master-Detail Dictionary */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <aside className="lg:col-span-4 rounded-xl bg-white border border-[#E6DDD2] p-3 space-y-2 max-h-[560px] overflow-y-auto">
-          <div className="font-extrabold text-[#8E1B22] uppercase pb-1.5 border-b border-[#EFE8DF]">
+        <aside className="lg:col-span-4 rounded-xl bg-white border border-[#CBAE84] p-3 space-y-2 max-h-[560px] overflow-y-auto">
+          <div className="font-extrabold text-[#8E1B22] uppercase pb-1.5 border-b border-[#CBAE84]">
             Danh mục Thuật ngữ
           </div>
           {filtered.map((d) => (
@@ -268,28 +268,28 @@ export function DictionaryView({
               onClick={() => setSelectedId(d.id)}
               className={`w-full text-left p-2.5 rounded-lg border transition cursor-pointer ${
                 activeEntry?.id === d.id
-                  ? "border-[#8E1B22] bg-[#FAF3E3]"
-                  : "border-[#E6DDD2] bg-[#FAF7F2] hover:border-[#8E1B22]"
+                  ? "border-[#8E1B22] bg-[#E5CFA9]"
+                  : "border-[#CBAE84] bg-[#EDDDBF] hover:border-[#8E1B22]"
               }`}
             >
               <div className="flex justify-between items-baseline gap-2">
                 <strong className="text-sm text-[#8E1B22]">{d.hv}</strong>
                 <span className="han-text font-semibold">{d.han}</span>
               </div>
-              <div className="text-[#6E5A4F] truncate mt-0.5">
+              <div className="text-[#553C2E] truncate mt-0.5">
                 Pāli: {d.pali} · Phạn: {d.sanskrit}
               </div>
-              <div className="italic text-[#6E5A4F] truncate">EN: {d.en}</div>
+              <div className="italic text-[#553C2E] truncate">EN: {d.en}</div>
             </button>
           ))}
         </aside>
 
-        <div className="lg:col-span-8 rounded-xl bg-white border border-[#E6DDD2] p-5 space-y-4">
+        <div className="lg:col-span-8 rounded-xl bg-white border border-[#CBAE84] p-5 space-y-4">
           {activeEntry ? (
             <>
-              <div className="flex flex-wrap justify-between items-start gap-2 pb-3 border-b border-[#EFE8DF]">
+              <div className="flex flex-wrap justify-between items-start gap-2 pb-3 border-b border-[#CBAE84]">
                 <div>
-                  <span className="px-2 py-0.5 rounded-full bg-[#FAF3E3] text-[#8E1B22] font-bold">{activeEntry.topic}</span>
+                  <span className="px-2 py-0.5 rounded-full bg-[#E5CFA9] text-[#8E1B22] font-bold">{activeEntry.topic}</span>
                   <h2 className="text-xl sm:text-2xl font-extrabold sutra-serif text-[#261913] mt-1">{activeEntry.hv}</h2>
                 </div>
                 <div className="flex gap-1.5">
@@ -300,7 +300,7 @@ export function DictionaryView({
                       navigator.clipboard?.writeText(txt).catch(() => {});
                       showToast("Đã sao chép mục từ 5 ngôn ngữ!");
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#E6DDD2] bg-[#FAF7F2] hover:border-[#8E1B22] font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#CBAE84] bg-[#EDDDBF] hover:border-[#8E1B22] font-semibold cursor-pointer"
                   >
                     <Copy className="w-3.5 h-3.5" /> Sao chép
                   </button>
@@ -316,9 +316,9 @@ export function DictionaryView({
 
               {/* 4 Source Languages + 🔊 Pronunciation Buttons + Devanāgarī */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="p-3 rounded-lg bg-[#FAF7F2] border border-[#E6DDD2] space-y-1">
+                <div className="p-3 rounded-lg bg-[#EDDDBF] border border-[#CBAE84] space-y-1">
                   <div className="flex justify-between items-center">
-                    <span className="font-bold text-[#6E5A4F]">Tiếng Trung (Phồn · Giản)</span>
+                    <span className="font-bold text-[#553C2E]">Tiếng Trung (Phồn · Giản)</span>
                     <button
                       type="button"
                       onClick={() => speakTerm("zh", activeEntry.han.split("・")[0])}
@@ -330,9 +330,9 @@ export function DictionaryView({
                   <div className="han-text text-base font-bold text-[#8E1B22]">{activeEntry.han}</div>
                 </div>
 
-                <div className="p-3 rounded-lg bg-[#FAF7F2] border border-[#E6DDD2] space-y-1">
+                <div className="p-3 rounded-lg bg-[#EDDDBF] border border-[#CBAE84] space-y-1">
                   <div className="flex justify-between items-center">
-                    <span className="font-bold text-[#6E5A4F]">Tiếng Anh (English)</span>
+                    <span className="font-bold text-[#553C2E]">Tiếng Anh (English)</span>
                     <button
                       type="button"
                       onClick={() => speakTerm("en", activeEntry.en.split("·")[0].trim())}
@@ -344,9 +344,9 @@ export function DictionaryView({
                   <div className="text-sm font-bold">{activeEntry.en}</div>
                 </div>
 
-                <div className="p-3 rounded-lg bg-[#FAF7F2] border border-[#E6DDD2] space-y-1">
+                <div className="p-3 rounded-lg bg-[#EDDDBF] border border-[#CBAE84] space-y-1">
                   <div className="flex justify-between items-center">
-                    <span className="font-bold text-[#6E5A4F]">Tiếng Pāli (Nam truyền)</span>
+                    <span className="font-bold text-[#553C2E]">Tiếng Pāli (Nam truyền)</span>
                     {activeEntry.pali !== "—" && (
                       <button
                         type="button"
@@ -370,9 +370,9 @@ export function DictionaryView({
                   )}
                 </div>
 
-                <div className="p-3 rounded-lg bg-[#FAF7F2] border border-[#E6DDD2] space-y-1">
+                <div className="p-3 rounded-lg bg-[#EDDDBF] border border-[#CBAE84] space-y-1">
                   <div className="flex justify-between items-center">
-                    <span className="font-bold text-[#6E5A4F]">Tiếng Phạn (Sanskrit)</span>
+                    <span className="font-bold text-[#553C2E]">Tiếng Phạn (Sanskrit)</span>
                     {activeEntry.sanskrit !== "—" && (
                       <button
                         type="button"
@@ -405,13 +405,13 @@ export function DictionaryView({
               </div>
 
               {activeEntry.etymology && (
-                <div className="p-3.5 rounded-lg bg-[#FAF7F2] border border-[#E6DDD2] space-y-1">
+                <div className="p-3.5 rounded-lg bg-[#EDDDBF] border border-[#CBAE84] space-y-1">
                   <div className="font-bold text-[#261913]">Ngữ nguyên &amp; Đối chiếu Nam – Bắc truyền</div>
-                  <p className="text-[#6E5A4F] leading-relaxed">{activeEntry.etymology}</p>
+                  <p className="text-[#553C2E] leading-relaxed">{activeEntry.etymology}</p>
                 </div>
               )}
 
-              <div className="pt-2 border-t border-[#EFE8DF] space-y-2">
+              <div className="pt-2 border-t border-[#CBAE84] space-y-2">
                 <div className="font-bold">Kinh chứng liên kết trực tiếp trong Đại Tạng Kinh:</div>
                 <div className="flex flex-wrap gap-2">
                   {activeEntry.refs.length ? (
@@ -420,26 +420,26 @@ export function DictionaryView({
                         key={i}
                         type="button"
                         onClick={() => onJumpSutra(r.sutraId, r.paraId)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FAF3E3] text-[#8E1B22] border border-[#8E1B22]/30 font-semibold hover:bg-[#8E1B22] hover:text-white transition cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#E5CFA9] text-[#8E1B22] border border-[#8E1B22]/30 font-semibold hover:bg-[#8E1B22] hover:text-white transition cursor-pointer"
                       >
                         <BookOpen className="w-3.5 h-3.5" /> {r.label}
                       </button>
                     ))
                   ) : (
-                    <span className="text-[#6E5A4F]">Nhấn “Tìm trong Đại Tạng Kinh” để tra toàn bộ xuất hiện.</span>
+                    <span className="text-[#553C2E]">Nhấn “Tìm trong Đại Tạng Kinh” để tra toàn bộ xuất hiện.</span>
                   )}
                 </div>
               </div>
             </>
           ) : (
-            <div className="p-8 text-center text-[#6E5A4F]">Không tìm thấy mục từ phù hợp.</div>
+            <div className="p-8 text-center text-[#553C2E]">Không tìm thấy mục từ phù hợp.</div>
           )}
         </div>
       </div>
 
       {/* PĀLI & SANSKRIT AUDIO PRONUNCIATION & CHANTING STUDIO */}
       <div className="rounded-xl bg-white border-2 border-[#8E1B22]/40 p-5 space-y-3.5 shadow-xs">
-        <div className="flex flex-wrap justify-between items-center gap-2 pb-2.5 border-b border-[#EFE8DF]">
+        <div className="flex flex-wrap justify-between items-center gap-2 pb-2.5 border-b border-[#CBAE84]">
           <div>
             <span className="px-2 py-0.5 rounded bg-[#8E1B22] text-white font-bold uppercase text-[10px]">
               Phòng Tập Đọc &amp; Tụng Pāli · Phạn (IAST ↔ Devanāgarī)
@@ -448,12 +448,12 @@ export function DictionaryView({
               Công Cụ Đọc Âm Thanh Tiếng Pāli &amp; Tiếng Phạn (Sanskrit)
             </h2>
           </div>
-          <div className="inline-flex rounded-lg border border-[#E6DDD2] bg-[#FAF7F2] p-0.5">
+          <div className="inline-flex rounded-lg border border-[#CBAE84] bg-[#EDDDBF] p-0.5">
             <button
               type="button"
               onClick={() => setIndicLang("pali")}
               className={`px-3 py-1 rounded font-bold cursor-pointer ${
-                indicLang === "pali" ? "bg-[#8E1B22] text-white" : "text-[#6E5A4F]"
+                indicLang === "pali" ? "bg-[#8E1B22] text-white" : "text-[#553C2E]"
               }`}
             >
               ☸ Tiếng Pāli
@@ -462,7 +462,7 @@ export function DictionaryView({
               type="button"
               onClick={() => setIndicLang("sanskrit")}
               className={`px-3 py-1 rounded font-bold cursor-pointer ${
-                indicLang === "sanskrit" ? "bg-[#8E1B22] text-white" : "text-[#6E5A4F]"
+                indicLang === "sanskrit" ? "bg-[#8E1B22] text-white" : "text-[#553C2E]"
               }`}
             >
               🕉 Tiếng Phạn (Sanskrit)
@@ -476,7 +476,7 @@ export function DictionaryView({
               rows={3}
               value={indicText}
               onChange={(e) => setIndicText(e.target.value)}
-              className="w-full p-3 rounded-lg border border-[#E6DDD2] bg-[#FAF7F2] pali-text text-sm focus:outline-none focus:ring-2 focus:ring-[#8E1B22]"
+              className="w-full p-3 rounded-lg border border-[#CBAE84] bg-[#EDDDBF] pali-text text-sm focus:outline-none focus:ring-2 focus:ring-[#8E1B22]"
             />
             <div className="flex flex-wrap gap-1.5">
               {[
@@ -493,7 +493,7 @@ export function DictionaryView({
                     setIndicText(s.txt);
                     speakTerm(s.l, s.txt, 0.88);
                   }}
-                  className="px-2.5 py-1 rounded-full bg-[#FAF7F2] border border-[#E6DDD2] hover:border-[#8E1B22] cursor-pointer"
+                  className="px-2.5 py-1 rounded-full bg-[#EDDDBF] border border-[#CBAE84] hover:border-[#8E1B22] cursor-pointer"
                 >
                   {s.lbl}
                 </button>
@@ -517,7 +517,7 @@ export function DictionaryView({
               <button
                 type="button"
                 onClick={stopSpeech}
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-[#E6DDD2] bg-[#FAF7F2] cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-[#CBAE84] bg-[#EDDDBF] cursor-pointer"
               >
                 <Square className="w-3.5 h-3.5" /> Dừng
               </button>
@@ -525,11 +525,11 @@ export function DictionaryView({
           </div>
 
           <div className="lg:col-span-6 space-y-2.5">
-            <div className="p-3.5 rounded-lg bg-[#FAF3E3] border border-[#8E1B22]/30 space-y-1">
+            <div className="p-3.5 rounded-lg bg-[#E5CFA9] border border-[#8E1B22]/30 space-y-1">
               <div className="font-bold text-[#8E1B22]">Chuyển tự tự động sang Devanāgarī (Cầu nối âm vị chuẩn Ấn Độ):</div>
               <div className="text-lg font-bold text-[#261913] leading-relaxed">{iastToDevanagari(indicText) || "—"}</div>
             </div>
-            <div className="p-3.5 rounded-lg bg-[#FAF7F2] border border-[#E6DDD2] space-y-1">
+            <div className="p-3.5 rounded-lg bg-[#EDDDBF] border border-[#CBAE84] space-y-1">
               <div className="font-bold text-[#8E1B22]">Gợi ý phát âm gần âm Tiếng Việt (dành cho Tăng Ni &amp; học viên):</div>
               <div className="sutra-serif text-sm leading-relaxed">{iastToVnPhonetic(indicText) || "—"}</div>
             </div>
