@@ -8,8 +8,8 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Kinh văn gốc (bản thử) · Tuệ Minh" };
 
-const note = "mt-3 rounded-lg border border-[#E5D8C8] bg-white p-4 text-xs leading-relaxed text-[#5E2411]";
-const link = "underline text-[#8E1B22]";
+const note = "mt-3 rounded-lg border border-[#E5D8C8] bg-white p-4 text-xs leading-relaxed text-[#F3E6CC]";
+const link = "underline text-[#F2BE5C]";
 
 export default async function KinhThuPage() {
   const [remoteTamKinh, remoteDn1] = await Promise.all([
@@ -21,9 +21,9 @@ export default async function KinhThuPage() {
   const source = remoteTamKinh && remoteDn1 ? "r2" : "code";
 
   return (
-    <main data-source={source} className="mx-auto max-w-3xl px-4 py-8 text-[#361106]">
+    <main data-source={source} className="mx-auto max-w-3xl px-4 py-8 text-[#F3E6CC]">
       <a href="/" className={link}>← Trang chủ</a>
-      <h1 className="mt-4 text-2xl font-extrabold text-[#8E1B22]">Kinh văn gốc Hán và Pāli (bản thử)</h1>
+      <h1 className="mt-4 text-2xl font-extrabold text-[#F2BE5C]">Kinh văn gốc Hán và Pāli (bản thử)</h1>
       <p className="mt-2 text-sm">Đăng nguyên văn trước. Bản dịch Hán–Việt và Pāli–Việt sẽ bổ sung sau.</p>
       <nav className="mt-3 flex gap-4 text-sm">
         <a href="#tam-kinh" className={link}>般若波羅蜜多心經 (Tâm Kinh)</a>
@@ -33,7 +33,7 @@ export default async function KinhThuPage() {
       <section id="tam-kinh" lang="zh-Hant" className="mt-10">
         {tamKinh.blocks.map((b, i) =>
           b.type === "head" ? (
-            <h2 key={i} className="mt-6 text-center text-xl font-bold text-[#8E1B22]">{b.text}</h2>
+            <h2 key={i} className="mt-6 text-center text-xl font-bold text-[#F2BE5C]">{b.text}</h2>
           ) : (
             <p key={i} className={b.type === "byline" ? "mt-2 text-right" : "mt-3 text-lg leading-loose"}>{b.text}</p>
           )
@@ -52,7 +52,7 @@ export default async function KinhThuPage() {
 
       <section id="dn1" lang="pi" className="mt-12">
         {dn1.map((p) => (
-          <p key={p.id} id={p.id} className={p.id.startsWith("dn1:0.") ? "text-center font-bold text-[#8E1B22]" : "mt-3 leading-relaxed"}>
+          <p key={p.id} id={p.id} className={p.id.startsWith("dn1:0.") ? "text-center font-bold text-[#F2BE5C]" : "mt-3 leading-relaxed"}>
             {p.text}
           </p>
         ))}
