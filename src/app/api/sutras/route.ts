@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
-import { readDb, writeDb, nowViTime } from "@/lib/db";
+import { nowViTime } from "@/lib/db";
+import { openDb, loadDb } from "@/lib/store";
 import { getSessionUser, hasRole, forbidden, publicDb } from "@/lib/guard";
 import { CATEGORIES_22, GROUP_B_BLOCKED_CODES } from "@/lib/constants";
 import type { SutraWork, TranslationVersion } from "@/types/tueminh";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
-  const db = readDb();
+  const db = await loadDb();
   return NextResponse.json({ sutras: db.sutras });
 }
 
@@ -14,7 +17,7 @@ export async function POST(req: Request) {
     const user = await getSessionUser();
     if (!hasRole(user, "admin", "editor")) return forbidden();
     const body = await req.json();
-    const db = readDb();
+    const { db, save } = await openDb();
 
     if (body.action === "ingest") {
       if (!hasRole(user, "admin")) return forbidden();
@@ -96,7 +99,7 @@ export async function POST(req: Request) {
         });
       }
       db.adminLogs.unshift(`${nowViTime()} · Đưa bộ kinh mới ${id} (${newSutra.titleVn}) vào Kho & lập chỉ mục tìm kiếm.`);
-      writeDb(db);
+      await save();
       return NextResponse.json({ ok: true, sutra: newSutra, db });
     }
 
@@ -125,7 +128,7 @@ export async function POST(req: Request) {
         sutra.translations.unshift(nextVersion);
       }
       db.adminLogs.unshift(`${nowViTime()} · Công bố bản dịch “${nextVersion.label}” cho kinh ${sutra.id}.`);
-      writeDb(db);
+      await save();
       return NextResponse.json({ ok: true, sutra, db: publicDb(db, user) });
     }
 
