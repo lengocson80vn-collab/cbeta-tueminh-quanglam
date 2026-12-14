@@ -1,15 +1,27 @@
 import type { Metadata } from "next";
-import tamKinh from "./tam-kinh.json";
-import dn1 from "./dn1.json";
+import localTamKinh from "./tam-kinh.json";
+import localDn1 from "./dn1.json";
+import { r2Json } from "@/lib/r2";
+
+// Đọc lại từ kho R2 ở mỗi lượt xem; bản kèm mã nguồn chỉ dùng khi kho không đọc được.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Kinh văn gốc (bản thử) · Tuệ Minh" };
 
 const note = "mt-3 rounded-lg border border-[#E5D8C8] bg-white p-4 text-xs leading-relaxed text-[#5E2411]";
 const link = "underline text-[#8E1B22]";
 
-export default function KinhThuPage() {
+export default async function KinhThuPage() {
+  const [remoteTamKinh, remoteDn1] = await Promise.all([
+    r2Json<typeof localTamKinh>("tam-kinh.json"),
+    r2Json<typeof localDn1>("dn1.json"),
+  ]);
+  const tamKinh = remoteTamKinh ?? localTamKinh;
+  const dn1 = remoteDn1 ?? localDn1;
+  const source = remoteTamKinh && remoteDn1 ? "r2" : "code";
+
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 text-[#361106]">
+    <main data-source={source} className="mx-auto max-w-3xl px-4 py-8 text-[#361106]">
       <a href="/" className={link}>← Trang chủ</a>
       <h1 className="mt-4 text-2xl font-extrabold text-[#8E1B22]">Kinh văn gốc Hán và Pāli (bản thử)</h1>
       <p className="mt-2 text-sm">Đăng nguyên văn trước. Bản dịch Hán–Việt và Pāli–Việt sẽ bổ sung sau.</p>
