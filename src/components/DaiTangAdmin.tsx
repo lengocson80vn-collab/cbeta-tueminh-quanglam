@@ -44,37 +44,57 @@ export function DaiTangAdmin() {
     let cho: MucKinh[] = [];
     let xong = 0;
     let boQua = 0;
-    const ghiMucLuc = async () => {
-      if (!cho.length) return;
-      await goi("POST", { muc: cho });
+    // Các tệp chạy song song, mục lục thì ghi lần lượt
+    let hang: Promise<unknown> = Promise.resolve();
+    const ghiMucLuc = () => {
+      const lo = cho;
       cho = [];
+      if (lo.length) {
+        hang = hang.then(() => goi("POST", { muc: lo })).catch((e) =>
+          setLoi((l) => [...l, `Mục lục: ${e instanceof Error ? e.message : e}. Hãy chọn lại các tệp để nhập lại.`])
+        );
+      }
+      return hang;
     };
-    for (let i = 0; i < ds.length && !dung.current; i++) {
-      const f = ds[i];
-      const ten = f.name.replace(/\.xml$/i, "");
-      setTien(`Đang nhập ${i + 1}/${ds.length}: ${ten}`);
-      if (!nhapLai && daCo.has(ten)) {
-        boQua++;
-        continue;
-      }
-      try {
-        const k = docXmlCbeta(await f.text(), ten);
-        for (let j = 0; j < k.quyen.length; j += 3) {
-          await Promise.all(k.quyen.slice(j, j + 3).map((x) => goi("POST", { id: k.id, quyen: x.n, doan: x.doan })));
-          if (k.quyen.length > 3) setTien(`Đang nhập ${i + 1}/${ds.length}: ${ten} — quyển ${Math.min(j + 3, k.quyen.length)}/${k.quyen.length}`);
+    let tiep = 0;
+    let daXong = 0;
+    const motLuong = async () => {
+      while (tiep < ds.length && !dung.current) {
+        const f = ds[tiep++];
+        const ten = f.name.replace(/\.xml$/i, "");
+        if (!nhapLai && daCo.has(ten)) {
+          boQua++;
+          daXong++;
+          continue;
         }
-        cho.push({ id: k.id, canon: k.canon, vol: k.vol, han: k.han, vn: "", tacGia: k.tacGia, bo: k.bo, juans: k.quyen.map((x) => x.n), tep: [k.tep], ngay: k.ngay });
-        xong++;
-        if (cho.length >= 20) await ghiMucLuc();
-      } catch (e) {
-        setLoi((l) => [...l, `${f.name}: ${e instanceof Error ? e.message : e}`]);
+        try {
+          const k = docXmlCbeta(await f.text(), ten);
+          // Gom nhiều quyển vào một lần gửi, mỗi lần dưới giới hạn của máy chủ
+          let lo: typeof k.quyen = [];
+          let co = 0;
+          for (const x of k.quyen) {
+            const nang = new Blob([JSON.stringify(x)]).size;
+            if (lo.length && co + nang > 3_000_000) {
+              await goi("POST", { id: k.id, cac: lo });
+              lo = [];
+              co = 0;
+            }
+            lo.push(x);
+            co += nang;
+          }
+          if (lo.length) await goi("POST", { id: k.id, cac: lo });
+          cho.push({ id: k.id, canon: k.canon, vol: k.vol, han: k.han, vn: "", tacGia: k.tacGia, bo: k.bo, juans: k.quyen.map((x) => x.n), tep: [k.tep], ngay: k.ngay });
+          xong++;
+          if (cho.length >= 20) await ghiMucLuc();
+        } catch (e) {
+          setLoi((l) => [...l, `${f.name}: ${e instanceof Error ? e.message : e}`]);
+        }
+        setTien(`Đang nhập ${++daXong}/${ds.length}: ${ten}`);
       }
-    }
-    try {
-      await ghiMucLuc();
-    } catch (e) {
-      setLoi((l) => [...l, `Mục lục: ${e instanceof Error ? e.message : e}. Hãy chọn lại các tệp để nhập lại.`]);
-    }
+    };
+    setTien(`Đang nhập 0/${ds.length}`);
+    await Promise.all([motLuong(), motLuong(), motLuong(), motLuong()]);
+    await ghiMucLuc();
     await tai();
     setTien(`${dung.current ? "Đã dừng" : "Xong"}: nhập ${xong} tệp, bỏ qua ${boQua} tệp đã có.`);
     setDangNhap(false);
