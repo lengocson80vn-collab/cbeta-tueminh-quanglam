@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { readDb, writeDb, nowViTime } from "@/lib/db";
 import { verifyOtpCode, signSessionToken, maskPhone } from "@/lib/auth";
+import { publicDb } from "@/lib/guard";
 import type { MemberAccount } from "@/types/tueminh";
 
 export async function POST(req: Request) {
@@ -16,14 +17,20 @@ export async function POST(req: Request) {
 
     const db = readDb();
     let member: MemberAccount | undefined = db.members.find((m) => m.email.toLowerCase() === email);
+    const digits = (v: string) => v.replace(/\D/g, "");
+    if (member && digits(member.phone) !== digits(check.phone || "")) {
+      return NextResponse.json({ error: "Số điện thoại không khớp với tài khoản." }, { status: 401 });
+    }
+    if (member?.status === "Tạm khóa") {
+      return NextResponse.json({ error: "Tài khoản đang tạm khóa." }, { status: 403 });
+    }
     if (!member) {
-      const isAdmin = email.includes("guanglin") || email.includes("phiendichphatgiao") || email.endsWith("@quanglam.net");
       member = {
         id: `U-${String(db.members.length + 1).padStart(2, "0")}`,
-        name: isAdmin ? "Thầy GUANGLIN" : `Hội viên (${email.split("@")[0]})`,
+        name: `Hội viên (${email.split("@")[0]})`,
         email,
         phone: check.phone || "",
-        role: isAdmin ? "admin" : "member",
+        role: "member",
         status: "Hoạt động",
       };
       db.members.unshift(member);
@@ -46,8 +53,8 @@ export async function POST(req: Request) {
       role: member.role,
     });
 
-    const res = NextResponse.json({ ok: true, user: member, db });
-    res.cookies.set("tueminh_session", token, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 7 });
+    const res = NextResponse.json({ ok: true, user: member, db: publicDb(db, member) });
+    res.cookies.set("tueminh_session", token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 * 7 });
     res.cookies.delete("tueminh_logged_out");
     return res;
   } catch (err) {
