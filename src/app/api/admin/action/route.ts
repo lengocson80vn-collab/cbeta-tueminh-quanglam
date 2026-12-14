@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { readDb, writeDb, nowViTime } from "@/lib/db";
+import { nowViTime } from "@/lib/db";
+import { openDb } from "@/lib/store";
 import { getSessionUser, hasRole, forbidden, publicDb } from "@/lib/guard";
 
 export async function POST(req: Request) {
@@ -13,7 +14,11 @@ export async function POST(req: Request) {
       const ok = editorial.includes(body.action) ? hasRole(user, "admin", "editor") : hasRole(user, "admin");
       if (!ok) return forbidden();
     }
-    const db = readDb();
+    const store = await openDb();
+    const db = store.db;
+    // Dấu trang của khách vãng lai dùng chung cho mọi người nên không ghi vào kho
+    const skipSave = body.action === "toggle_bookmark" && !hasRole(user, "admin", "editor");
+    const save = skipSave ? async () => {} : store.save;
 
     switch (body.action) {
       case "toggle_bookmark": {
@@ -21,10 +26,18 @@ export async function POST(req: Request) {
         const idx = db.bookmarks.findIndex((b) => b.sutraId === sutraId && b.paraId === paraId);
         if (idx >= 0) db.bookmarks.splice(idx, 1);
         else db.bookmarks.unshift({ sutraId, paraId, anchor, label, note });
-        writeDb(db);
+        await save();
         return NextResponse.json({ ok: true, db: publicDb(db, user) });
       }
       case "report_error": {
+        // Đường này mở cho mọi người: giới hạn để không bị gửi rác làm đầy kho
+        if (db.errorReports.filter((r) => r.status === "Chờ duyệt").length >= 200) {
+          return NextResponse.json({ error: "Đang có quá nhiều báo lỗi chờ duyệt. Vui lòng thử lại sau." }, { status: 429 });
+        }
+        for (const k of ["sutraId", "anchor", "email", "type", "desc"]) {
+          if (body[k] != null) body[k] = String(body[k]).slice(0, k === "desc" ? 1000 : 120);
+        }
+        db.adminLogs.splice(499);
         db.errorReports.unshift({
           id: `ERR-${String(db.errorReports.length + 1).padStart(3, "0")}`,
           sutraId: String(body.sutraId || ""),
@@ -36,14 +49,14 @@ export async function POST(req: Request) {
           time: nowViTime(),
         });
         db.adminLogs.unshift(`${nowViTime()} · Tiếp nhận báo lỗi hiệu đính mới cho ${body.sutraId} [${body.anchor}].`);
-        writeDb(db);
+        await save();
         return NextResponse.json({ ok: true, db: publicDb(db, user) });
       }
       case "resolve_error": {
         const rep = db.errorReports.find((r) => r.id === body.id);
         if (rep) rep.status = "Đã sửa";
         db.adminLogs.unshift(`${nowViTime()} · Đã duyệt và đánh dấu hiệu đính xong mã ${body.id}.`);
-        writeDb(db);
+        await save();
         return NextResponse.json({ ok: true, db: publicDb(db, user) });
       }
       case "dispatch_social": {
@@ -62,13 +75,13 @@ export async function POST(req: Request) {
         db.adminLogs.unshift(
           `${nowViTime()} · ${status} ${id} (${(body.langs || []).join("/")}) lên ${(body.platforms || []).join(", ")}.`
         );
-        writeDb(db);
+        await save();
         return NextResponse.json({ ok: true, db: publicDb(db, user) });
       }
       case "toggle_channel": {
         const ch = db.socialChannels.find((c) => c.id === body.channelId);
         if (ch) ch.connected = !ch.connected;
-        writeDb(db);
+        await save();
         return NextResponse.json({ ok: true, db: publicDb(db, user) });
       }
       case "add_glossary": {
@@ -78,33 +91,33 @@ export async function POST(req: Request) {
           vn: String(body.vn || "").trim(),
           note: String(body.note || "").trim(),
         });
-        writeDb(db);
+        await save();
         return NextResponse.json({ ok: true, db: publicDb(db, user) });
       }
       case "delete_glossary": {
         const idx = Number(body.index);
         if (!Number.isNaN(idx) && idx >= 0 && idx < db.glossary.length) {
           db.glossary.splice(idx, 1);
-          writeDb(db);
+          await save();
         }
         return NextResponse.json({ ok: true, db: publicDb(db, user) });
       }
       case "sync_cbeta": {
         db.adminLogs.unshift(`${nowViTime()} · Kiểm tra nguồn GitHub cbeta-org/xml-p5: Đang đồng bộ bản CBETA 2026.R3 (Nhóm A hợp lệ).`);
-        writeDb(db);
+        await save();
         return NextResponse.json({ ok: true, db: publicDb(db, user) });
       }
       case "reindex_search": {
         db.adminLogs.unshift(
           `${nowViTime()} · Tái lập chỉ mục tìm kiếm hoàn tất cho ${Object.keys(db.sutras).length} bộ kinh, ${db.books.length} cuốn sách và ${db.dictionary.length} mục từ.`
         );
-        writeDb(db);
+        await save();
         return NextResponse.json({ ok: true, db: publicDb(db, user) });
       }
       case "save_settings": {
         db.settings = { ...db.settings, ...(body.settings || {}) };
         db.adminLogs.unshift(`${nowViTime()} · Cập nhật cấu hình cổng OTP & chính sách bản quyền CC BY-NC-SA 4.0.`);
-        writeDb(db);
+        await save();
         return NextResponse.json({ ok: true, db: publicDb(db, user) });
       }
       default:
