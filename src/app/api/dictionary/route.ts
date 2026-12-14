@@ -41,3 +41,43 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: String(err) }, { status: 500 });
   }
 }
+
+export async function PUT(req: Request) {
+  try {
+    const user = await getSessionUser();
+    if (!hasRole(user, "admin", "editor")) return forbidden();
+    const body = await req.json();
+    const { db, save } = await openDb();
+    const entry = db.dictionary.find((d) => d.id === body.id);
+    if (!entry) return NextResponse.json({ error: "Không tìm thấy mục từ." }, { status: 404 });
+    for (const k of ["hv", "en", "pali", "sanskrit", "han", "topic", "vn"] as const) {
+      if (typeof body[k] === "string") entry[k] = body[k].trim();
+    }
+    if (!entry.hv || !entry.han || !entry.vn) {
+      return NextResponse.json({ error: "Tiếng Việt, Tiếng Trung và Giải nghĩa không được để trống." }, { status: 400 });
+    }
+    if (typeof body.han === "string") entry.hanSimp = entry.han;
+    db.adminLogs.unshift(`${nowViTime()} · ${user!.email} sửa mục từ “${entry.hv}”.`);
+    await save();
+    return NextResponse.json({ ok: true, db: publicDb(db, user) });
+  } catch (err) {
+    return NextResponse.json({ error: String(err) }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: Request) {
+  try {
+    const user = await getSessionUser();
+    if (!hasRole(user, "admin", "editor")) return forbidden();
+    const body = await req.json();
+    const { db, save } = await openDb();
+    const index = db.dictionary.findIndex((d) => d.id === body.id);
+    if (index < 0) return NextResponse.json({ error: "Không tìm thấy mục từ." }, { status: 404 });
+    const [removed] = db.dictionary.splice(index, 1);
+    db.adminLogs.unshift(`${nowViTime()} · ${user!.email} xoá mục từ “${removed.hv}”.`);
+    await save();
+    return NextResponse.json({ ok: true, db: publicDb(db, user) });
+  } catch (err) {
+    return NextResponse.json({ error: String(err) }, { status: 500 });
+  }
+}
