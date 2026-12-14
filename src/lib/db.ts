@@ -8,7 +8,7 @@ const DATA_DIR =
     : path.join(process.cwd(), "data");
 const DB_FILE = path.join(DATA_DIR, "tueminh-db.json");
 
-function createSeedDatabase(): TueMinhDatabase {
+export function createSeedDatabase(): TueMinhDatabase {
   return {
     sutras: {
       T0001: {
