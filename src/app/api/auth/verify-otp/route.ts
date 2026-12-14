@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { readDb, writeDb, nowViTime } from "@/lib/db";
+import { nowViTime } from "@/lib/db";
+import { openDb } from "@/lib/store";
 import { verifyOtpCode, signSessionToken, maskPhone } from "@/lib/auth";
 import { publicDb } from "@/lib/guard";
 import type { MemberAccount } from "@/types/tueminh";
@@ -15,7 +16,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: check.error }, { status: 401 });
     }
 
-    const db = readDb();
+    const { db, save } = await openDb();
     let member: MemberAccount | undefined = db.members.find((m) => m.email.toLowerCase() === email);
     const digits = (v: string) => v.replace(/\D/g, "");
     if (member && digits(member.phone) !== digits(check.phone || "")) {
@@ -43,7 +44,7 @@ export async function POST(req: Request) {
       channel: "Xác thực OTP",
       result: "Đăng nhập thành công",
     });
-    writeDb(db);
+    await save();
 
     const token = signSessionToken({
       id: member.id,
