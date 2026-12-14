@@ -8,7 +8,8 @@ interface PendingOtp {
   expiresAt: number;
 }
 
-const SESSION_SECRET = process.env.SESSION_SECRET || "tueminh-cbeta-secret-2026-change-in-prod";
+const SESSION_SECRET = process.env.SESSION_SECRET ||
+  (process.env.NODE_ENV === "production" ? crypto.randomBytes(32).toString("hex") : "dev-only-secret");
 const otpStore = new Map<string, PendingOtp>();
 
 export function issueOtp(email: string, phone: string): { code: string; expiresInSec: number; channel: string } {
