@@ -3,6 +3,10 @@ import { readDb, writeDb, nowViTime } from "@/lib/db";
 import { issueOtp, maskPhone } from "@/lib/auth";
 
 export async function POST(req: Request) {
+  // Chưa nối cổng gửi Zalo ZNS / SMS: trên bản chạy thật không phát mã, không trả mã về trình duyệt.
+  if (process.env.NODE_ENV === "production") {
+    return NextResponse.json({ error: "Đăng nhập tạm thời chưa mở. Cổng gửi mã OTP đang được thiết lập." }, { status: 503 });
+  }
   try {
     const body = await req.json();
     const email = String(body.email || "").trim().toLowerCase();
@@ -27,8 +31,8 @@ export async function POST(req: Request) {
       expiresInSec,
       channel,
       maskedPhone: maskPhone(phone),
-      // Sandbox preview OTP (omitted automatically when live Zalo ZNS gateway is configured via env)
-      sandboxCode: process.env.ZALO_ZNS_API_KEY ? undefined : code,
+      // Chỉ tới được đây khi chạy thử trên máy (không phải production)
+      sandboxCode: code,
     });
   } catch (err) {
     return NextResponse.json({ error: String(err) }, { status: 500 });
