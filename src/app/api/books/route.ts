@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
-import { readDb, writeDb, nowViTime } from "@/lib/db";
+import { nowViTime } from "@/lib/db";
+import { openDb, loadDb } from "@/lib/store";
 import { getSessionUser, hasRole, forbidden, publicDb } from "@/lib/guard";
 import type { LibraryBook } from "@/types/tueminh";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
-  const db = readDb();
+  const db = await loadDb();
   return NextResponse.json({ books: db.books });
 }
 
@@ -13,7 +16,7 @@ export async function POST(req: Request) {
     const user = await getSessionUser();
     if (!hasRole(user, "admin", "editor")) return forbidden();
     const body = await req.json();
-    const db = readDb();
+    const { db, save } = await openDb();
     const rawParas = String(body.content || "")
       .split(/\r?\n+/)
       .map((s) => s.trim())
@@ -48,7 +51,7 @@ export async function POST(req: Request) {
 
     db.books.unshift(book);
     db.adminLogs.unshift(`${nowViTime()} · Xuất bản sách “${book.title}” (${book.id}) lên Thư viện Online & chỉ mục Học giả.`);
-    writeDb(db);
+    await save();
     return NextResponse.json({ ok: true, book, db: publicDb(db, user) });
   } catch (err) {
     return NextResponse.json({ error: String(err) }, { status: 500 });
