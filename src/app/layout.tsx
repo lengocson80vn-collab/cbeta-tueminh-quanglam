@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="vi">
-      <body className="min-h-screen flex flex-col antialiased selection:bg-[#F5C663]/35 selection:text-[#4A1A0C]">
+      <body className="min-h-screen flex flex-col antialiased selection:bg-[#F5C663]/35 selection:text-[#F3E6CC]">
         {children}
       </body>
     </html>

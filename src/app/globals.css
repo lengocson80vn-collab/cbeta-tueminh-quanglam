@@ -3,15 +3,20 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    color-scheme: dark;
+  }
+
   input,
   select,
   textarea {
-    background-color: #f6ead2;
+    color: #F3E6CC;
+    background-color: #412818;
   }
 
   body {
-    background-color: #E2CCA6;
-    color: #261913;
+    background-color: #1F1008;
+    color: #F3E6CC;
     font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   }
 }
@@ -37,8 +42,8 @@
 
 /* Section Title Ribbon in Ceremonial Crimson + Lotus Gold underline */
 .section-heading-crimson {
-  color: #8e1b22;
-  border-bottom: 2px solid #CBAE84;
+  color: #F2BE5C;
+  border-bottom: 2px solid #5F3D23;
   position: relative;
 }
 .section-heading-crimson::after {
@@ -52,14 +57,14 @@
 }
 
 .eye-care-surface {
-  background-color: #E8D4B0 !important;
-  color: #2b2113 !important;
+  background-color: #3A2415 !important;
+  color: #F3E6CC !important;
 }
 
 .line-anchor {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.72rem;
-  color: #8e1b22;
+  color: #F2BE5C;
   font-weight: 700;
 }
 
@@ -75,8 +80,8 @@
   justify-content: center;
   font-size: 0.7rem;
   font-weight: 700;
-  color: #8e1b22;
-  background: rgba(142, 27, 34, 0.1);
+  color: #F2BE5C;
+  background: rgba(242, 190, 92, 0.16);
   border-radius: 0.25rem;
   padding: 0 0.3rem;
   margin-left: 0.25rem;
@@ -94,7 +99,7 @@
   padding: 0 0.28rem;
   border-radius: 0.25rem;
   background: rgba(217, 119, 6, 0.15);
-  color: #92400e;
+  color: #F0A94B;
   border: 1px dashed rgba(217, 119, 6, 0.5);
   cursor: pointer;
 }
