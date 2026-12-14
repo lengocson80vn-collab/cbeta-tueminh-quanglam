@@ -103,8 +103,8 @@ function createSeedDatabase(): TueMinhDatabase {
         translations: [
           {
             id: "v1",
-            label: "Bản dịch Thầy GUANGLIN (Tuệ Minh 2026.1)",
-            translator: "Thầy GUANGLIN",
+            label: "Bản dịch Thầy Thích Quảng Lâm (Tuệ Minh 2026.1)",
+            translator: "Thầy Thích Quảng Lâm",
             release: "Tuệ Minh 2026.1",
             status: "published",
             paragraphs: {
@@ -190,8 +190,8 @@ function createSeedDatabase(): TueMinhDatabase {
         translations: [
           {
             id: "v1",
-            label: "Bản dịch Thầy GUANGLIN (Tuệ Minh 2026.1)",
-            translator: "Thầy GUANGLIN",
+            label: "Bản dịch Thầy Thích Quảng Lâm (Tuệ Minh 2026.1)",
+            translator: "Thầy Thích Quảng Lâm",
             release: "Tuệ Minh 2026.1",
             status: "published",
             paragraphs: {
@@ -541,14 +541,14 @@ function createSeedDatabase(): TueMinhDatabase {
     ],
 
     members: [
-      { id: "U-01", name: "Thầy GUANGLIN", email: "guanglin@phiendichphatgiao.com", phone: "0909 123 678", role: "admin", status: "Hoạt động" },
+      { id: "U-01", name: "Thầy Thích Quảng Lâm", email: "thichquanglam@gmail.com", phone: "0909 123 678", role: "admin", status: "Hoạt động" },
       { id: "U-02", name: "Sư cô Diệu Tuệ", email: "dieutue@phiendichphatgiao.com", phone: "0908 441 209", role: "editor", status: "Hoạt động" },
       { id: "U-03", name: "Cư sĩ Minh Tâm", email: "minhtam.phattu@gmail.com", phone: "0912 456 889", role: "member", status: "Hoạt động" },
       { id: "U-04", name: "Học giả Nguyễn An", email: "nguyenan.pali@edu.vn", phone: "0933 778 112", role: "reviewer", status: "Hoạt động" },
     ],
 
     otpLogs: [
-      { time: "14/12/2026 07:32", email: "guanglin@phiendichphatgiao.com", phone: "0909 *** 678", channel: "Zalo ZNS", result: "Thành công (1.2s)" },
+      { time: "14/12/2026 07:32", email: "thichquanglam@gmail.com", phone: "0909 *** 678", channel: "Zalo ZNS", result: "Thành công (1.2s)" },
       { time: "14/12/2026 07:15", email: "minhtam.phattu@gmail.com", phone: "0912 *** 889", channel: "SMS Brandname", result: "Thành công (2.8s)" },
     ],
 

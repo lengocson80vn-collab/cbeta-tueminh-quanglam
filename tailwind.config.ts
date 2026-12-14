@@ -9,21 +9,20 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Ceremonial Vietnamese Buddhist Palette inspired by GHPGVN Hải Phòng
+        // Pure 3-Color Ceremonial Buddhist Monastic Palette (Maroon-Brown · Crimson · Lotus Gold)
         dharma: {
-          green: "#00843D",
-          greenDark: "#006830",
-          greenSoft: "#E8F5EE",
           maroon: "#4A1A0C",
           maroonMid: "#5E2411",
           maroonDeep: "#361106",
           crimson: "#8E1B22",
           crimsonDark: "#70141A",
+          crimsonSoft: "#FBF0EE",
           gold: "#F5C663",
           goldLight: "#FFE7A8",
-          saffron: "#D97706",
+          saffron: "#C47F17",
+          saffronDark: "#9A600D",
           parchment: "#F6EFE0",
-          paper: "#F7F8F5",
+          paper: "#FAF7F2",
         },
       },
       fontFamily: {

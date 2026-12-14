@@ -27,7 +27,7 @@ export async function POST(req: Request) {
 
       const cat = CATEGORIES_22.find((c) => c.id === body.categoryId) || CATEGORIES_22[0];
       const num = Number(id.replace(/^[A-Z]+/, "")) || 366;
-      const authorName = String(body.publisherName || "Thầy GUANGLIN");
+      const authorName = String(body.publisherName || "Thầy Thích Quảng Lâm");
 
       const newSutra: SutraWork = {
         id,
@@ -109,7 +109,7 @@ export async function POST(req: Request) {
       const nextVersion: TranslationVersion = {
         id: versionId,
         label: String(body.label || `Bản dịch Tuệ Minh (${sutra.id})`),
-        translator: String(body.translator || "Thầy GUANGLIN"),
+        translator: String(body.translator || "Thầy Thích Quảng Lâm"),
         release: String(body.release || "Tuệ Minh 2026.1"),
         status: "published",
         paragraphs: body.paragraphs || {},

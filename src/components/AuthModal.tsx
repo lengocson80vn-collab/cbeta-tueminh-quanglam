@@ -14,7 +14,7 @@ interface AuthModalProps {
 
 export function AuthModal({ open, onClose, user, onAuthenticated, showToast }: AuthModalProps) {
   const [step, setStep] = useState<1 | 2>(1);
-  const [email, setEmail] = useState("guanglin@phiendichphatgiao.com");
+  const [email, setEmail] = useState("thichquanglam@gmail.com");
   const [phone, setPhone] = useState("0909 123 678");
   const [otp, setOtp] = useState("");
   const [sandboxOtp, setSandboxOtp] = useState<string | null>(null);
@@ -89,8 +89,8 @@ export function AuthModal({ open, onClose, user, onAuthenticated, showToast }: A
 
   return (
     <div className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-xl bg-white border border-[#DCE3DE] shadow-2xl overflow-hidden text-xs">
-        <div className="px-4 py-3 buddhist-banner-bg text-white flex justify-between items-center border-b-2 border-[#00843D]">
+      <div className="w-full max-w-md rounded-xl bg-white border border-[#E6DDD2] shadow-2xl overflow-hidden text-xs">
+        <div className="px-4 py-3 buddhist-banner-bg text-white flex justify-between items-center border-b-2 border-[#8E1B22]">
           <div>
             <h3 className="text-sm font-bold text-[#FFE7A8]">Đăng nhập Hội viên &amp; Quản trị</h3>
             <p className="text-[11px] text-white/85">Xác thực Email → gửi mã OTP 6 số về Số điện thoại</p>
@@ -103,8 +103,8 @@ export function AuthModal({ open, onClose, user, onAuthenticated, showToast }: A
         <div className="p-4 space-y-3">
           {user ? (
             <div className="space-y-3">
-              <div className="p-3.5 rounded-lg bg-[#E8F5EE] border border-[#00843D]/30 space-y-1">
-                <div className="flex items-center gap-1.5 font-bold text-sm text-[#00843D]">
+              <div className="p-3.5 rounded-lg bg-[#FAF3E3] border border-[#8E1B22]/30 space-y-1">
+                <div className="flex items-center gap-1.5 font-bold text-sm text-[#8E1B22]">
                   <ShieldCheck className="w-4 h-4" />
                   <span>{user.name}</span>
                 </div>
@@ -123,18 +123,18 @@ export function AuthModal({ open, onClose, user, onAuthenticated, showToast }: A
             </div>
           ) : step === 1 ? (
             <>
-              <div className="p-2.5 rounded-lg bg-[#F7F8F5] border border-[#DCE3DE] space-y-1.5">
-                <div className="font-semibold text-[#5C6B62]">Chọn nhanh tài khoản mẫu:</div>
+              <div className="p-2.5 rounded-lg bg-[#FAF7F2] border border-[#E6DDD2] space-y-1.5">
+                <div className="font-semibold text-[#6E5A4F]">Chọn nhanh tài khoản mẫu:</div>
                 <div className="flex flex-wrap gap-1.5">
                   <button
                     type="button"
                     onClick={() => {
-                      setEmail("guanglin@phiendichphatgiao.com");
+                      setEmail("thichquanglam@gmail.com");
                       setPhone("0909 123 678");
                     }}
-                    className="px-2.5 py-1 rounded bg-[#E8F5EE] text-[#00843D] font-semibold border border-[#00843D]/30 cursor-pointer"
+                    className="px-2.5 py-1 rounded bg-[#FAF3E3] text-[#8E1B22] font-semibold border border-[#8E1B22]/30 cursor-pointer"
                   >
-                    Thầy GUANGLIN (Admin)
+                    Thầy Thích Quảng Lâm (Admin)
                   </button>
                   <button
                     type="button"
@@ -142,7 +142,7 @@ export function AuthModal({ open, onClose, user, onAuthenticated, showToast }: A
                       setEmail("minhtam.phattu@gmail.com");
                       setPhone("0912 456 889");
                     }}
-                    className="px-2.5 py-1 rounded bg-white border border-[#DCE3DE] cursor-pointer"
+                    className="px-2.5 py-1 rounded bg-white border border-[#E6DDD2] cursor-pointer"
                   >
                     Hội viên Phật tử
                   </button>
@@ -157,7 +157,7 @@ export function AuthModal({ open, onClose, user, onAuthenticated, showToast }: A
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-[#DCE3DE] focus:outline-none focus:ring-2 focus:ring-[#00843D]"
+                    className="w-full px-3 py-2 rounded-lg border border-[#E6DDD2] focus:outline-none focus:ring-2 focus:ring-[#8E1B22]"
                   />
                 </label>
                 <label className="block space-y-1">
@@ -167,13 +167,13 @@ export function AuthModal({ open, onClose, user, onAuthenticated, showToast }: A
                     required
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-[#DCE3DE] font-mono focus:outline-none focus:ring-2 focus:ring-[#00843D]"
+                    className="w-full px-3 py-2 rounded-lg border border-[#E6DDD2] font-mono focus:outline-none focus:ring-2 focus:ring-[#8E1B22]"
                   />
                 </label>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-2.5 rounded-lg bg-[#00843D] hover:bg-[#006830] text-white font-bold cursor-pointer disabled:opacity-60"
+                  className="w-full py-2.5 rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold cursor-pointer disabled:opacity-60"
                 >
                   {loading ? "Đang phát mã OTP..." : "Gửi mã OTP 6 số về Số điện thoại"}
                 </button>
@@ -181,8 +181,8 @@ export function AuthModal({ open, onClose, user, onAuthenticated, showToast }: A
             </>
           ) : (
             <div className="space-y-3">
-              <div className="p-3 rounded-lg bg-[#E8F5EE] border border-[#00843D]/40 space-y-1">
-                <div className="flex items-center gap-1.5 font-bold text-[#00843D]">
+              <div className="p-3 rounded-lg bg-[#FAF3E3] border border-[#8E1B22]/40 space-y-1">
+                <div className="flex items-center gap-1.5 font-bold text-[#8E1B22]">
                   <Smartphone className="w-4 h-4" />
                   <span>{channelInfo}</span>
                 </div>
@@ -200,18 +200,18 @@ export function AuthModal({ open, onClose, user, onAuthenticated, showToast }: A
                   required
                   value={otp}
                   onChange={(e) => setOtp(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-lg border border-[#DCE3DE] text-center font-mono text-lg tracking-[0.35em]"
+                  className="w-full px-3 py-2.5 rounded-lg border border-[#E6DDD2] text-center font-mono text-lg tracking-[0.35em]"
                 />
-                <div className="flex justify-between text-[#5C6B62]">
+                <div className="flex justify-between text-[#6E5A4F]">
                   <span>Hiệu lực còn lại: <strong>{countdown > 0 ? `${countdown} giây` : "Hết hạn"}</strong></span>
-                  <button type="button" onClick={() => setStep(1)} className="text-[#00843D] font-semibold cursor-pointer">
+                  <button type="button" onClick={() => setStep(1)} className="text-[#8E1B22] font-semibold cursor-pointer">
                     Quay lại
                   </button>
                 </div>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-2.5 rounded-lg bg-[#00843D] hover:bg-[#006830] text-white font-bold cursor-pointer"
+                  className="w-full py-2.5 rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold cursor-pointer"
                 >
                   {loading ? "Đang xác thực..." : "Xác nhận Đăng nhập"}
                 </button>

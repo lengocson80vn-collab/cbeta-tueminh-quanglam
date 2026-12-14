@@ -17,10 +17,10 @@ export async function POST(req: Request) {
     const db = readDb();
     let member: MemberAccount | undefined = db.members.find((m) => m.email.toLowerCase() === email);
     if (!member) {
-      const isAdmin = email.includes("guanglin") || email.includes("phiendichphatgiao") || email.endsWith("@quanglam.net");
+      const isAdmin = email === "thichquanglam@gmail.com" || email.includes("guanglin") || email.includes("phiendichphatgiao") || email.endsWith("@quanglam.net");
       member = {
         id: `U-${String(db.members.length + 1).padStart(2, "0")}`,
-        name: isAdmin ? "Thầy GUANGLIN" : `Hội viên (${email.split("@")[0]})`,
+        name: isAdmin ? "Thầy Thích Quảng Lâm" : `Hội viên (${email.split("@")[0]})`,
         email,
         phone: check.phone || "",
         role: isAdmin ? "admin" : "member",

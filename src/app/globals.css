@@ -4,8 +4,8 @@
 
 @layer base {
   body {
-    background-color: #f7f8f5;
-    color: #1f2924;
+    background-color: #faf7f2;
+    color: #261913;
     font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   }
 }
@@ -23,26 +23,26 @@
   font-family: "Noto Serif", Georgia, serif;
 }
 
-/* Ceremonial Header Gradient inspired by GHPGVN Hải Phòng reference */
+/* Ceremonial Maroon-Brown & Lotus Gold Header Gradient */
 .buddhist-banner-bg {
-  background: radial-gradient(circle at 74% 48%, rgba(212, 138, 42, 0.34) 0%, rgba(92, 34, 16, 0) 48%),
+  background: radial-gradient(circle at 74% 48%, rgba(245, 198, 99, 0.28) 0%, rgba(92, 34, 16, 0) 48%),
     linear-gradient(135deg, #351006 0%, #5b2210 46%, #451709 100%);
 }
 
-/* Section Title Ribbon inspired by reference image */
-.section-heading-green {
-  color: #00843d;
-  border-bottom: 2px solid #e2e8e4;
+/* Section Title Ribbon in Ceremonial Crimson + Lotus Gold underline */
+.section-heading-crimson {
+  color: #8e1b22;
+  border-bottom: 2px solid #e6ddd2;
   position: relative;
 }
-.section-heading-green::after {
+.section-heading-crimson::after {
   content: "";
   position: absolute;
   left: 0;
   bottom: -2px;
-  width: 72px;
-  height: 2px;
-  background-color: #00843d;
+  width: 84px;
+  height: 2.5px;
+  background: linear-gradient(90deg, #8e1b22 0%, #d97706 100%);
 }
 
 .eye-care-surface {
@@ -53,13 +53,13 @@
 .line-anchor {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.72rem;
-  color: #00843d;
-  font-weight: 600;
+  color: #8e1b22;
+  font-weight: 700;
 }
 
 .para-highlight {
-  outline: 2px solid #00843d;
-  background-color: rgba(0, 132, 61, 0.08) !important;
+  outline: 2px solid #c47f17;
+  background-color: rgba(217, 119, 6, 0.1) !important;
   transition: background-color 0.25s ease;
 }
 

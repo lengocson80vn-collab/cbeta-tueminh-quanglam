@@ -47,10 +47,10 @@ export function HomeView({
         {/* LEFT 8 COLUMNS: HERO PORTAL + FEATURED SUTRAS + DIGITAL LIBRARY + GROUP A CANONS */}
         <div className="lg:col-span-8 space-y-6">
           {/* Ceremonial Featured Hero Card */}
-          <div className="rounded-xl overflow-hidden border border-[#DCE3DE] bg-white shadow-sm">
+          <div className="rounded-xl overflow-hidden border border-[#E6DDD2] bg-white shadow-sm">
             <div className="buddhist-banner-bg text-white p-5 sm:p-6 relative overflow-hidden">
               <div className="relative z-10 max-w-2xl space-y-3">
-                <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-[#00843D] text-[#FFE7A8] text-[11px] font-bold uppercase tracking-wider">
+                <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-[#8E1B22] border border-[#F5C663]/50 text-[#FFE7A8] text-[11px] font-bold uppercase tracking-wider">
                   <span>CBETA 2026.R3 · Nhóm A (CC BY-NC-SA 4.0)</span>
                 </div>
                 <h1 className="text-xl sm:text-2xl font-extrabold sutra-serif text-[#FFE7A8] leading-snug">
@@ -73,12 +73,12 @@ export function HomeView({
                       value={heroQuery}
                       onChange={(e) => setHeroQuery(e.target.value)}
                       placeholder="Nhập tiếng Việt, Hán văn, Pāli, Phạn hoặc mã dòng (VD: Tứ Thánh đế, 般若, 0749c20)..."
-                      className="w-full px-3.5 py-2.5 rounded-lg bg-white text-[#1F2924] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#F5C663]"
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-white text-[#261913] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#F5C663]"
                     />
                   </div>
                   <button
                     type="submit"
-                    className="px-5 py-2.5 rounded-lg bg-[#00843D] hover:bg-[#006830] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 shadow cursor-pointer shrink-0"
+                    className="px-5 py-2.5 rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 shadow cursor-pointer shrink-0"
                   >
                     <Search className="w-4 h-4" />
                     <span>Tìm toàn tạng</span>
@@ -92,7 +92,7 @@ export function HomeView({
                       key={chip}
                       type="button"
                       onClick={() => onRunSearch(chip)}
-                      className="px-2.5 py-0.5 rounded-full bg-white/15 hover:bg-[#00843D] text-white border border-white/25 transition cursor-pointer"
+                      className="px-2.5 py-0.5 rounded-full bg-white/15 hover:bg-[#8E1B22] text-white border border-white/25 transition cursor-pointer"
                     >
                       {chip}
                     </button>
@@ -102,25 +102,25 @@ export function HomeView({
             </div>
 
             {/* Live KPI Strip */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E5EAE7] bg-white text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#EAE0D5] bg-white text-xs">
               <div className="p-3.5">
-                <div className="text-[#5C6B62]">Nền CBETA Nhóm A</div>
-                <div className="text-base font-extrabold font-mono text-[#00843D] mt-0.5">4.758 bộ</div>
+                <div className="text-[#6E5A4F]">Nền CBETA Nhóm A</div>
+                <div className="text-base font-extrabold font-mono text-[#8E1B22] mt-0.5">4.758 bộ</div>
               </div>
               <div className="p-3.5">
-                <div className="text-[#5C6B62]">Kinh trong Kho Việt</div>
+                <div className="text-[#6E5A4F]">Kinh trong Kho Việt</div>
                 <div className="text-base font-extrabold font-mono text-[#8E1B22] mt-0.5">
                   {vnTranslated} / {sutras.length} bộ
                 </div>
               </div>
               <div className="p-3.5">
-                <div className="text-[#5C6B62]">Đại Từ Điển (5 ngữ)</div>
-                <div className="text-base font-extrabold font-mono text-[#00843D] mt-0.5">
+                <div className="text-[#6E5A4F]">Đại Từ Điển (5 ngữ)</div>
+                <div className="text-base font-extrabold font-mono text-[#8E1B22] mt-0.5">
                   {db.dictionary.length} mục từ
                 </div>
               </div>
               <div className="p-3.5">
-                <div className="text-[#5C6B62]">Thư viện Sách Online</div>
+                <div className="text-[#6E5A4F]">Thư viện Sách Online</div>
                 <div className="text-base font-extrabold font-mono text-[#D97706] mt-0.5">
                   {db.books.length} đầu sách
                 </div>
@@ -130,7 +130,7 @@ export function HomeView({
 
           {/* SECTION 1: KINH ĐIỂN NỔI BẬT (Green Underline Header matching Reference) */}
           <section className="space-y-3">
-            <div className="section-heading-green pb-2 flex items-center justify-between">
+            <div className="section-heading-crimson pb-2 flex items-center justify-between">
               <h2 className="text-sm sm:text-base font-extrabold uppercase tracking-wide">
                 Kinh Điển Nổi Bật — Đối Chiếu Pāli · Hán · Việt
               </h2>
@@ -147,15 +147,15 @@ export function HomeView({
               {sutras.map((s) => (
                 <article
                   key={s.id}
-                  className="rounded-xl bg-white border border-[#DCE3DE] hover:border-[#00843D] p-4 flex flex-col justify-between gap-3 shadow-xs transition"
+                  className="rounded-xl bg-white border border-[#E6DDD2] hover:border-[#8E1B22] p-4 flex flex-col justify-between gap-3 shadow-xs transition"
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-mono font-bold px-2 py-0.5 rounded bg-[#E8F5EE] text-[#00843D]">
+                      <span className="font-mono font-bold px-2 py-0.5 rounded bg-[#FAF3E3] text-[#8E1B22]">
                         {s.id} · {s.vol}
                       </span>
                       {s.translations.length > 0 ? (
-                        <span className="px-2 py-0.5 rounded-full bg-[#00843D]/15 text-[#00843D] font-semibold text-[11px]">
+                        <span className="px-2 py-0.5 rounded-full bg-[#8E1B22]/15 text-[#8E1B22] font-semibold text-[11px]">
                           Đã có Việt dịch
                         </span>
                       ) : (
@@ -164,10 +164,10 @@ export function HomeView({
                         </span>
                       )}
                     </div>
-                    <h3 className="font-bold text-sm sm:text-base sutra-serif text-[#1F2924] leading-snug">
+                    <h3 className="font-bold text-sm sm:text-base sutra-serif text-[#261913] leading-snug">
                       {s.titleVn}
                     </h3>
-                    <div className="han-text text-xs text-[#5C6B62]">
+                    <div className="han-text text-xs text-[#6E5A4F]">
                       {s.titleHan} · {s.translator} ({s.dynasty})
                     </div>
                     {s.paliParallel && (
@@ -175,11 +175,11 @@ export function HomeView({
                     )}
                   </div>
 
-                  <div className="flex flex-wrap gap-1.5 pt-2.5 border-t border-[#E8ECE9] text-xs">
+                  <div className="flex flex-wrap gap-1.5 pt-2.5 border-t border-[#EFE8DF] text-xs">
                     <button
                       type="button"
                       onClick={() => onOpenSutra(s.id)}
-                      className="flex-1 py-1.5 px-2.5 rounded bg-[#00843D] hover:bg-[#006830] text-white font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
+                      className="flex-1 py-1.5 px-2.5 rounded bg-[#8E1B22] hover:bg-[#70141A] text-white font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <BookOpen className="w-3.5 h-3.5" /> Mở đọc
                     </button>
@@ -194,7 +194,7 @@ export function HomeView({
                     <button
                       type="button"
                       onClick={() => onOpenStudio(s.id, "direct")}
-                      className="py-1.5 px-2.5 rounded border border-[#DCE3DE] bg-[#F7F8F5] hover:border-[#00843D] font-medium cursor-pointer"
+                      className="py-1.5 px-2.5 rounded border border-[#E6DDD2] bg-[#FAF7F2] hover:border-[#8E1B22] font-medium cursor-pointer"
                     >
                       Dịch
                     </button>
@@ -214,14 +214,14 @@ export function HomeView({
 
           {/* SECTION 2: THƯ VIỆN SÁCH PHẬT HỌC & SÁCH NÓI 5 NGỮ */}
           <section className="space-y-3">
-            <div className="section-heading-green pb-2 flex items-center justify-between">
+            <div className="section-heading-crimson pb-2 flex items-center justify-between">
               <h2 className="text-sm sm:text-base font-extrabold uppercase tracking-wide">
                 Thư Viện Sách Phật Học Online &amp; Sách Nói (Việt · Trung · Anh · Pāli · Phạn)
               </h2>
               <button
                 type="button"
                 onClick={() => onOpenScholar("library")}
-                className="text-xs font-bold text-[#00843D] hover:underline cursor-pointer"
+                className="text-xs font-bold text-[#8E1B22] hover:underline cursor-pointer"
               >
                 Xem toàn bộ kệ sách ▸
               </button>
@@ -231,7 +231,7 @@ export function HomeView({
               {db.books.slice(0, 3).map((bk) => (
                 <div
                   key={bk.id}
-                  className="rounded-xl bg-white border border-[#DCE3DE] hover:border-[#00843D] p-3.5 flex flex-col justify-between gap-2.5 shadow-xs text-xs"
+                  className="rounded-xl bg-white border border-[#E6DDD2] hover:border-[#8E1B22] p-3.5 flex flex-col justify-between gap-2.5 shadow-xs text-xs"
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-start gap-2.5">
@@ -243,17 +243,17 @@ export function HomeView({
                       </div>
                       <div className="min-w-0">
                         <span className="text-[10px] font-bold text-[#8E1B22] uppercase">{bk.topic}</span>
-                        <h3 className="font-bold sutra-serif text-[#1F2924] leading-snug line-clamp-2">{bk.title}</h3>
-                        <div className="text-[#5C6B62] truncate">{bk.author}</div>
+                        <h3 className="font-bold sutra-serif text-[#261913] leading-snug line-clamp-2">{bk.title}</h3>
+                        <div className="text-[#6E5A4F] truncate">{bk.author}</div>
                       </div>
                     </div>
-                    <p className="text-[#5C6B62] line-clamp-2">{bk.summary}</p>
+                    <p className="text-[#6E5A4F] line-clamp-2">{bk.summary}</p>
                   </div>
-                  <div className="flex gap-1.5 pt-2 border-t border-[#E8ECE9]">
+                  <div className="flex gap-1.5 pt-2 border-t border-[#EFE8DF]">
                     <button
                       type="button"
                       onClick={() => onOpenScholar("library", bk.id)}
-                      className="flex-1 py-1.5 rounded bg-[#00843D] hover:bg-[#006830] text-white font-semibold cursor-pointer"
+                      className="flex-1 py-1.5 rounded bg-[#8E1B22] hover:bg-[#70141A] text-white font-semibold cursor-pointer"
                     >
                       Đọc sách
                     </button>
@@ -272,7 +272,7 @@ export function HomeView({
 
           {/* SECTION 3: PHẠM VI TẠNG MỞ NHÓM A */}
           <section className="space-y-3">
-            <div className="section-heading-green pb-2">
+            <div className="section-heading-crimson pb-2">
               <h2 className="text-sm sm:text-base font-extrabold uppercase tracking-wide">
                 Phạm Vi Kho Tạng Mở Nhóm A (CC BY-NC-SA 4.0 · Gồm Bộ N Nam Truyền Pāli)
               </h2>
@@ -283,36 +283,36 @@ export function HomeView({
                   key={c.code}
                   type="button"
                   onClick={() => onOpenSelector("canon")}
-                  className="text-left p-2.5 rounded-lg bg-white border border-[#DCE3DE] hover:border-[#00843D] hover:bg-[#E8F5EE]/50 transition cursor-pointer"
+                  className="text-left p-2.5 rounded-lg bg-white border border-[#E6DDD2] hover:border-[#8E1B22] hover:bg-[#FAF3E3]/50 transition cursor-pointer"
                 >
-                  <div className="flex justify-between font-mono font-extrabold text-[#00843D]">
+                  <div className="flex justify-between font-mono font-extrabold text-[#8E1B22]">
                     <span>{c.code}</span>
-                    <span className="text-[#5C6B62] font-normal">{c.works}</span>
+                    <span className="text-[#6E5A4F] font-normal">{c.works}</span>
                   </div>
-                  <div className="truncate font-semibold text-[#1F2924] mt-0.5">{c.name}</div>
+                  <div className="truncate font-semibold text-[#261913] mt-0.5">{c.name}</div>
                 </button>
               ))}
             </div>
           </section>
         </div>
 
-        {/* RIGHT 4 COLUMNS: SIDEBAR WIDGETS WITH ALTERNATING CRIMSON (#8E1B22) & DHARMA GREEN (#00843D) HEADERS */}
+        {/* RIGHT 4 COLUMNS: SIDEBAR WIDGETS WITH ALTERNATING CRIMSON (#8E1B22) & DHARMA GREEN (#8E1B22) HEADERS */}
         <aside className="lg:col-span-4 space-y-5 text-xs">
           {/* WIDGET 1: CRIMSON BURGUNDY HEADER (like "BLOG CHÙA" in reference) — Member & OTP Status */}
-          <div className="rounded-xl overflow-hidden bg-white border border-[#DCE3DE] shadow-xs">
-            <div className="bg-[#8E1B22] text-white px-4 py-2 font-extrabold uppercase tracking-wide text-center">
+          <div className="rounded-xl overflow-hidden bg-white border border-[#E6DDD2] shadow-xs">
+            <div className="bg-[#4A1A0C] text-[#FFE7A8] px-4 py-2 font-extrabold uppercase tracking-wide text-center border-b border-[#D97706]/50">
               Hội Viên &amp; Quản Trị Tuệ Minh
             </div>
             <div className="p-4 space-y-2.5">
               {user ? (
                 <>
                   <div className="flex items-center justify-between">
-                    <strong className="text-sm text-[#00843D]">{user.name}</strong>
-                    <span className="px-2 py-0.5 rounded-full bg-[#E8F5EE] text-[#00843D] font-bold uppercase text-[10px]">
+                    <strong className="text-sm text-[#8E1B22]">{user.name}</strong>
+                    <span className="px-2 py-0.5 rounded-full bg-[#FAF3E3] text-[#8E1B22] font-bold uppercase text-[10px]">
                       {user.role === "admin" ? "Admin / Chủ biên" : "Hội viên"}
                     </span>
                   </div>
-                  <div className="text-[#5C6B62]">
+                  <div className="text-[#6E5A4F]">
                     Email: {user.email}
                     <br />
                     SĐT OTP: <span className="font-mono">{user.phone}</span>
@@ -320,14 +320,14 @@ export function HomeView({
                   <button
                     type="button"
                     onClick={onOpenAuth}
-                    className="w-full py-1.5 rounded-lg border border-[#DCE3DE] bg-[#F7F8F5] hover:border-[#8E1B22] font-semibold cursor-pointer"
+                    className="w-full py-1.5 rounded-lg border border-[#E6DDD2] bg-[#FAF7F2] hover:border-[#8E1B22] font-semibold cursor-pointer"
                   >
                     Đổi tài khoản / Kiểm tra quy trình OTP
                   </button>
                 </>
               ) : (
                 <>
-                  <p className="text-[#5C6B62]">
+                  <p className="text-[#6E5A4F]">
                     Đăng nhập Hội viên bằng <strong>Email → mã OTP 6 số về Số điện thoại</strong> để lưu dấu trang kinh, tải Word dịch và quản trị.
                   </p>
                   <button
@@ -343,30 +343,30 @@ export function HomeView({
           </div>
 
           {/* WIDGET 2: DHARMA GREEN HEADER (like "BÀI VIẾT MỚI NHẤT" in reference) — Quick Access Tools */}
-          <div className="rounded-xl overflow-hidden bg-white border border-[#DCE3DE] shadow-xs">
-            <div className="bg-[#00843D] text-white px-4 py-2 font-extrabold uppercase tracking-wide text-center">
+          <div className="rounded-xl overflow-hidden bg-white border border-[#E6DDD2] shadow-xs">
+            <div className="bg-[#8E1B22] text-white px-4 py-2 font-extrabold uppercase tracking-wide text-center">
               Công Cụ Tra Cứu &amp; Nghiên Cứu
             </div>
-            <div className="divide-y divide-[#EEF2EF]">
+            <div className="divide-y divide-[#F2ECE3]">
               {[
-                { label: "Tuệ Minh Phật Học Đại Từ Điển (5 Ngữ + Đọc Pāli/Phạn)", badge: "5 Ngữ", icon: <BookMarked className="w-4 h-4 text-[#00843D]" />, action: () => onNavigate("dict") },
+                { label: "Tuệ Minh Phật Học Đại Từ Điển (5 Ngữ + Đọc Pāli/Phạn)", badge: "5 Ngữ", icon: <BookMarked className="w-4 h-4 text-[#8E1B22]" />, action: () => onNavigate("dict") },
                 { label: "Truy tìm Xuất xứ Đoạn kinh & Xuất Trích dẫn Học giả", badge: "APA/Bib", icon: <GraduationCap className="w-4 h-4 text-[#8E1B22]" />, action: () => onOpenScholar("finder") },
                 { label: "Thư viện Sách Phật học Online & Sách nói", badge: "Audio", icon: <Library className="w-4 h-4 text-[#D97706]" />, action: () => onOpenScholar("library") },
-                { label: "Ngăn kéo Chọn kinh 6 Chế độ & Goto dán mã dòng", badge: "CBETA", icon: <BookOpen className="w-4 h-4 text-[#00843D]" />, action: () => onOpenSelector("goto") },
-                { label: "Kho Dữ liệu Trung tâm & Nạp bản dịch Word (.docx)", badge: "Studio", icon: <PenTool className="w-4 h-4 text-[#00843D]" />, action: () => onOpenStudio("T0001", "docx") },
+                { label: "Ngăn kéo Chọn kinh 6 Chế độ & Goto dán mã dòng", badge: "CBETA", icon: <BookOpen className="w-4 h-4 text-[#8E1B22]" />, action: () => onOpenSelector("goto") },
+                { label: "Kho Dữ liệu Trung tâm & Nạp bản dịch Word (.docx)", badge: "Studio", icon: <PenTool className="w-4 h-4 text-[#8E1B22]" />, action: () => onOpenStudio("T0001", "docx") },
                 { label: "Trang Quản trị Admin & Đăng tự động MXH 3 ngữ", badge: "Admin", icon: <ShieldCheck className="w-4 h-4 text-[#8E1B22]" />, action: () => onNavigate("admin") },
               ].map((tool) => (
                 <button
                   key={tool.label}
                   type="button"
                   onClick={tool.action}
-                  className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[#E8F5EE]/60 transition cursor-pointer"
+                  className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[#FAF3E3]/60 transition cursor-pointer"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     {tool.icon}
-                    <span className="font-medium text-[#1F2924] leading-snug">{tool.label}</span>
+                    <span className="font-medium text-[#261913] leading-snug">{tool.label}</span>
                   </div>
-                  <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#00843D] shrink-0">
+                  <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#8E1B22] shrink-0">
                     {tool.badge} <ChevronRight className="w-3.5 h-3.5" />
                   </span>
                 </button>
@@ -375,8 +375,8 @@ export function HomeView({
           </div>
 
           {/* WIDGET 3: CRIMSON BURGUNDY HEADER (like "MỌI NGƯỜI QUAN TÂM" in reference) — 3-Language Social Channels */}
-          <div className="rounded-xl overflow-hidden bg-white border border-[#DCE3DE] shadow-xs">
-            <div className="bg-[#8E1B22] text-white px-4 py-2 font-extrabold uppercase tracking-wide text-center">
+          <div className="rounded-xl overflow-hidden bg-white border border-[#E6DDD2] shadow-xs">
+            <div className="bg-[#9A4A0B] text-[#FFE7A8] px-4 py-2 font-extrabold uppercase tracking-wide text-center">
               Nền Tảng Truyền Thông 3 Ngôn Ngữ
             </div>
             <div className="p-3.5 space-y-2.5">
@@ -386,20 +386,20 @@ export function HomeView({
                     key={ch.id}
                     type="button"
                     onClick={() => onNavigate("admin")}
-                    className="p-2 rounded-lg bg-[#F7F8F5] border border-[#DCE3DE] hover:border-[#00843D] text-left cursor-pointer"
+                    className="p-2 rounded-lg bg-[#FAF7F2] border border-[#E6DDD2] hover:border-[#8E1B22] text-left cursor-pointer"
                   >
                     <div className="flex justify-between font-bold">
-                      <span className="text-[#1F2924]">{ch.platform}</span>
-                      <span className="text-[#00843D]">{ch.lang}</span>
+                      <span className="text-[#261913]">{ch.platform}</span>
+                      <span className="text-[#8E1B22]">{ch.lang}</span>
                     </div>
-                    <div className="text-[11px] text-[#5C6B62] truncate">{ch.followers} theo dõi</div>
+                    <div className="text-[11px] text-[#6E5A4F] truncate">{ch.followers} theo dõi</div>
                   </button>
                 ))}
               </div>
               <button
                 type="button"
                 onClick={() => onNavigate("admin")}
-                className="w-full py-2 rounded-lg bg-[#00843D] hover:bg-[#006830] text-white font-bold cursor-pointer"
+                className="w-full py-2 rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold cursor-pointer"
               >
                 Mở Trạm Đăng Bài Tự Động FB · TikTok · YouTube
               </button>

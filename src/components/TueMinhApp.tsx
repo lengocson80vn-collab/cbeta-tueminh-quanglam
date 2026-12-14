@@ -282,7 +282,7 @@ export function TueMinhApp({ initialDb, initialUser }: TueMinhAppProps) {
       <AudioPlayerBar track={audioTrack} onClose={() => setAudioTrack(null)} showToast={showToast} />
 
       {toastMsg && (
-        <div className="fixed bottom-20 right-5 z-50 px-4 py-2.5 rounded-lg bg-[#00843D] border border-[#F5C663]/60 text-white text-xs font-semibold shadow-xl">
+        <div className="fixed bottom-20 right-5 z-50 px-4 py-2.5 rounded-lg bg-[#8E1B22] border border-[#F5C663]/60 text-white text-xs font-semibold shadow-xl">
           {toastMsg}
         </div>
       )}

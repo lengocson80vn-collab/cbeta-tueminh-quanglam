@@ -239,25 +239,25 @@ export function AudioPlayerBar({ track, onClose, showToast }: AudioPlayerBarProp
   ];
 
   return (
-    <div className="fixed bottom-0 inset-x-0 z-40 bg-white border-t-2 border-[#00843D] shadow-2xl px-3 sm:px-5 py-2.5 text-xs">
+    <div className="fixed bottom-0 inset-x-0 z-40 bg-white border-t-2 border-[#8E1B22] shadow-2xl px-3 sm:px-5 py-2.5 text-xs">
       <div className="max-w-[1340px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <div className="w-9 h-9 rounded-lg bg-[#00843D] text-[#FFE7A8] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-lg bg-[#8E1B22] text-[#FFE7A8] flex items-center justify-center shrink-0">
             <Headphones className="w-5 h-5" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="font-bold text-[#1F2924] truncate max-w-[230px] sm:max-w-sm">
+              <span className="font-bold text-[#261913] truncate max-w-[230px] sm:max-w-sm">
                 {track.title} {currentSeg ? `· ${currentSeg.label} (${index + 1}/${track.segments.length})` : ""}
               </span>
-              <span className="px-2 py-0.5 rounded bg-[#E8F5EE] text-[#00843D] font-semibold">{statusLabel}</span>
+              <span className="px-2 py-0.5 rounded bg-[#FAF3E3] text-[#8E1B22] font-semibold">{statusLabel}</span>
             </div>
-            <div className="text-[#5C6B62] truncate max-w-[260px] sm:max-w-lg">{excerpt}</div>
+            <div className="text-[#6E5A4F] truncate max-w-[260px] sm:max-w-lg">{excerpt}</div>
           </div>
         </div>
 
         {/* 5-Language Switcher */}
-        <div className="inline-flex flex-wrap rounded-lg border border-[#DCE3DE] bg-[#F7F8F5] p-0.5 shrink-0">
+        <div className="inline-flex flex-wrap rounded-lg border border-[#E6DDD2] bg-[#FAF7F2] p-0.5 shrink-0">
           {langOptions.map((opt) => (
             <button
               key={opt.id}
@@ -269,7 +269,7 @@ export function AudioPlayerBar({ track, onClose, showToast }: AudioPlayerBarProp
                 showToast(`Đã chuyển Sách nói sang ${opt.label}`);
               }}
               className={`px-2 py-1 rounded font-semibold transition cursor-pointer ${
-                lang === opt.id ? "bg-[#00843D] text-white" : "text-[#5C6B62] hover:text-[#00843D]"
+                lang === opt.id ? "bg-[#8E1B22] text-white" : "text-[#6E5A4F] hover:text-[#8E1B22]"
               }`}
             >
               {opt.label}
@@ -282,7 +282,7 @@ export function AudioPlayerBar({ track, onClose, showToast }: AudioPlayerBarProp
           <button
             type="button"
             onClick={() => speakAt(track.segments, Math.max(0, index - 1), lang, rate)}
-            className="p-1.5 rounded border border-[#DCE3DE] bg-[#F7F8F5] hover:border-[#00843D] cursor-pointer"
+            className="p-1.5 rounded border border-[#E6DDD2] bg-[#FAF7F2] hover:border-[#8E1B22] cursor-pointer"
             title="Đoạn trước"
           >
             <SkipBack className="w-3.5 h-3.5" />
@@ -299,7 +299,7 @@ export function AudioPlayerBar({ track, onClose, showToast }: AudioPlayerBarProp
                 speakAt(track.segments, index, lang, rate);
               }
             }}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#00843D] hover:bg-[#006830] text-white font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white font-semibold cursor-pointer"
           >
             {playing && !paused ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
             <span>{playing && !paused ? "Tạm dừng" : paused ? "Tiếp tục" : "Phát"}</span>
@@ -307,7 +307,7 @@ export function AudioPlayerBar({ track, onClose, showToast }: AudioPlayerBarProp
           <button
             type="button"
             onClick={() => speakAt(track.segments, Math.min(track.segments.length - 1, index + 1), lang, rate)}
-            className="p-1.5 rounded border border-[#DCE3DE] bg-[#F7F8F5] hover:border-[#00843D] cursor-pointer"
+            className="p-1.5 rounded border border-[#E6DDD2] bg-[#FAF7F2] hover:border-[#8E1B22] cursor-pointer"
             title="Đoạn tiếp"
           >
             <SkipForward className="w-3.5 h-3.5" />
@@ -315,7 +315,7 @@ export function AudioPlayerBar({ track, onClose, showToast }: AudioPlayerBarProp
           <button
             type="button"
             onClick={() => stopAll("Đã dừng")}
-            className="p-1.5 rounded border border-[#DCE3DE] bg-[#F7F8F5] hover:border-[#8E1B22] hover:text-[#8E1B22] cursor-pointer"
+            className="p-1.5 rounded border border-[#E6DDD2] bg-[#FAF7F2] hover:border-[#8E1B22] hover:text-[#8E1B22] cursor-pointer"
             title="Dừng"
           >
             <Square className="w-3.5 h-3.5" />
@@ -332,7 +332,7 @@ export function AudioPlayerBar({ track, onClose, showToast }: AudioPlayerBarProp
               rateRef.current = r;
               if (playing && !paused) speakAt(track.segments, index, lang, r);
             }}
-            className="px-2 py-1 rounded border border-[#DCE3DE] bg-[#F7F8F5] font-mono"
+            className="px-2 py-1 rounded border border-[#E6DDD2] bg-[#FAF7F2] font-mono"
           >
             <option value={0.75}>0.75x</option>
             <option value={0.9}>0.9x</option>
@@ -355,7 +355,7 @@ export function AudioPlayerBar({ track, onClose, showToast }: AudioPlayerBarProp
                 }, sm * 60 * 1000);
               }
             }}
-            className="hidden sm:block px-2 py-1 rounded border border-[#DCE3DE] bg-[#F7F8F5]"
+            className="hidden sm:block px-2 py-1 rounded border border-[#E6DDD2] bg-[#FAF7F2]"
           >
             <option value={0}>Hẹn ngủ: Tắt</option>
             <option value={15}>Tắt sau 15p</option>
@@ -369,7 +369,7 @@ export function AudioPlayerBar({ track, onClose, showToast }: AudioPlayerBarProp
               stopAll("Đã đóng");
               onClose();
             }}
-            className="p-1.5 rounded border border-[#DCE3DE] bg-[#F7F8F5] hover:text-[#8E1B22] cursor-pointer"
+            className="p-1.5 rounded border border-[#E6DDD2] bg-[#FAF7F2] hover:text-[#8E1B22] cursor-pointer"
             title="Đóng trình phát"
           >
             <X className="w-3.5 h-3.5" />
