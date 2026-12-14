@@ -138,6 +138,10 @@ export function TueMinhApp({ initialDb, initialUser, adminArea = false }: TueMin
       <main className="flex-1 flex flex-col">
         {view === "home" && (
           <HomeView
+            onOpenDict={(q) => {
+              setDictQuery(q);
+              setView("dict");
+            }}
             adminArea={adminArea}
             db={db}
             user={user}

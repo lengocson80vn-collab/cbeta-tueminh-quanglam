@@ -23,7 +23,7 @@ export function Footer() {
               TRUNG TÂM BIÊN PHIÊN DỊCH PHẬT GIÁO TUỆ MINH
             </div>
             <div className="text-[#FFE7A8]/95">
-              Bản quyền Web: <strong className="text-white">thầy Thích Quảng Lâm</strong> · Email:{" "}
+              Bản quyền Web: <strong className="text-white">Thích Quảng Lâm</strong> · Email:{" "}
               <a href="mailto:thichquanglam@gmail.com" className="font-bold text-[#F5C663] hover:underline">
                 thichquanglam@gmail.com
               </a>
@@ -39,7 +39,7 @@ export function Footer() {
             Nền Hán văn: CBETA 2026.R3 (Nhóm A · CC BY-NC-SA 4.0 · Phi lợi nhuận)
           </div>
           <div className="text-[#FFE7A8]/80">
-            © 2026 Bản quyền Web: <strong>thầy Thích Quảng Lâm</strong> (thichquanglam@gmail.com). Không quảng cáo thương mại.
+            © 2026 Bản quyền Web: <strong>Thích Quảng Lâm</strong> (thichquanglam@gmail.com). Không quảng cáo thương mại.
           </div>
         </div>
       </div>

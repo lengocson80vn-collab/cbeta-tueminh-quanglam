@@ -93,8 +93,8 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
 
   return (
     <div className="max-w-[1340px] w-full mx-auto px-4 py-5 space-y-4 text-xs">
-      <div className="rounded-xl bg-white border border-[#CBAE84] p-4 sm:p-5 space-y-3 shadow-xs">
-        <div className="flex flex-wrap justify-between items-center gap-2 pb-2.5 border-b border-[#CBAE84]">
+      <div className="rounded-xl bg-white border border-[#5F3D23] p-4 sm:p-5 space-y-3 shadow-xs">
+        <div className="flex flex-wrap justify-between items-center gap-2 pb-2.5 border-b border-[#5F3D23]">
           <div className="flex flex-wrap gap-1.5">
             {(
               [
@@ -108,7 +108,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                 type="button"
                 onClick={() => setMode(m)}
                 className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer ${
-                  mode === m ? "bg-[#8E1B22] text-white" : "bg-[#EDDDBF] border border-[#CBAE84] text-[#261913]"
+                  mode === m ? "bg-[#8E1B22] text-white" : "bg-[#2A170D] border border-[#5F3D23] text-[#F3E6CC]"
                 }`}
               >
                 {label}
@@ -116,7 +116,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
             ))}
           </div>
 
-          <label className="flex items-center gap-1.5 font-semibold text-[#8E1B22] cursor-pointer">
+          <label className="flex items-center gap-1.5 font-semibold text-[#F2BE5C] cursor-pointer">
             <input type="checkbox" checked={hv2han} onChange={(e) => setHv2han(e.target.checked)} className="accent-[#8E1B22]" />
             <span>Tự ánh xạ Hán–Việt → Hán tự</span>
           </label>
@@ -128,7 +128,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Nhập từ khóa Tiếng Việt, Hán văn, Pāli hoặc Phạn..."
-              className="flex-1 px-3 py-2 rounded-lg border border-[#CBAE84] text-sm"
+              className="flex-1 px-3 py-2 rounded-lg border border-[#5F3D23] text-sm"
             />
             <button
               type="button"
@@ -144,14 +144,14 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
             {advRows.map((row, idx) => (
               <div key={idx} className="flex gap-2 items-center">
                 {idx === 0 ? (
-                  <span className="w-24 font-bold text-[#553C2E]">Điều kiện 1</span>
+                  <span className="w-24 font-bold text-[#CFB48E]">Điều kiện 1</span>
                 ) : (
                   <select
                     value={row.op}
                     onChange={(e) =>
                       setAdvRows((rows) => rows.map((r, i) => (i === idx ? { ...r, op: e.target.value } : r)))
                     }
-                    className="w-24 px-2 py-1.5 rounded border border-[#CBAE84] font-mono"
+                    className="w-24 px-2 py-1.5 rounded border border-[#5F3D23] font-mono"
                   >
                     {["AND", "OR", "NOT", "EXCLUDE"].map((o) => (
                       <option key={o}>{o}</option>
@@ -163,14 +163,14 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                   onChange={(e) =>
                     setAdvRows((rows) => rows.map((r, i) => (i === idx ? { ...r, term: e.target.value } : r)))
                   }
-                  className="flex-1 px-3 py-1.5 rounded border border-[#CBAE84]"
+                  className="flex-1 px-3 py-1.5 rounded border border-[#5F3D23]"
                 />
               </div>
             ))}
             <button
               type="button"
               onClick={() => setAdvRows((r) => [...r, { op: "EXCLUDE", term: "" }])}
-              className="px-3 py-1 rounded border border-[#CBAE84] bg-[#EDDDBF] font-semibold cursor-pointer"
+              className="px-3 py-1 rounded border border-[#5F3D23] bg-[#2A170D] font-semibold cursor-pointer"
             >
               + Thêm điều kiện Boolean
             </button>
@@ -179,21 +179,21 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
 
         {mode === "near" && (
           <div className="flex flex-wrap gap-2 items-center">
-            <input value={near1} onChange={(e) => setNear1(e.target.value)} className="px-3 py-1.5 rounded border border-[#CBAE84]" />
-            <span className="font-mono font-bold text-[#8E1B22]">NEAR /</span>
+            <input value={near1} onChange={(e) => setNear1(e.target.value)} className="px-3 py-1.5 rounded border border-[#5F3D23]" />
+            <span className="font-mono font-bold text-[#F2BE5C]">NEAR /</span>
             <input
               type="number"
               value={nearDist}
               onChange={(e) => setNearDist(Number(e.target.value) || 12)}
-              className="w-20 px-2 py-1.5 rounded border border-[#CBAE84] font-mono"
+              className="w-20 px-2 py-1.5 rounded border border-[#5F3D23] font-mono"
             />
-            <input value={near2} onChange={(e) => setNear2(e.target.value)} className="px-3 py-1.5 rounded border border-[#CBAE84]" />
+            <input value={near2} onChange={(e) => setNear2(e.target.value)} className="px-3 py-1.5 rounded border border-[#5F3D23]" />
           </div>
         )}
 
         {results.exp && (
-          <div className="p-2.5 rounded-lg bg-[#E5CFA9] border border-[#8E1B22]/30 text-[#261913]">
-            Ánh xạ Hán–Việt → Hán: <strong className="text-[#8E1B22] han-text">{results.exp.han}</strong> · Dị thể:{" "}
+          <div className="p-2.5 rounded-lg bg-[#432817] border border-[#E0A94A]/30 text-[#F3E6CC]">
+            Ánh xạ Hán–Việt → Hán: <strong className="text-[#F2BE5C] han-text">{results.exp.han}</strong> · Dị thể:{" "}
             <span className="han-text">{results.exp.variants.join(", ")}</span> · Gần nghĩa:{" "}
             <span>{results.exp.synonyms.join(", ")}</span>
           </div>
@@ -202,11 +202,11 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
 
       {/* Result Tabs + Facets */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <aside className="lg:col-span-3 rounded-xl bg-white border border-[#CBAE84] p-3.5 space-y-2 h-fit">
-          <div className="flex justify-between items-center pb-1.5 border-b border-[#CBAE84]">
-            <strong className="text-[#8E1B22] uppercase">Bộ lọc Bộ loại</strong>
+        <aside className="lg:col-span-3 rounded-xl bg-white border border-[#5F3D23] p-3.5 space-y-2 h-fit">
+          <div className="flex justify-between items-center pb-1.5 border-b border-[#5F3D23]">
+            <strong className="text-[#F2BE5C] uppercase">Bộ lọc Bộ loại</strong>
             {catFacet && (
-              <button type="button" onClick={() => setCatFacet(null)} className="text-[#8E1B22] font-semibold cursor-pointer">
+              <button type="button" onClick={() => setCatFacet(null)} className="text-[#F2BE5C] font-semibold cursor-pointer">
                 Xóa lọc
               </button>
             )}
@@ -217,7 +217,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
               type="button"
               onClick={() => setCatFacet((prev) => (prev === cat ? null : cat))}
               className={`w-full px-2.5 py-1.5 rounded flex justify-between cursor-pointer ${
-                catFacet === cat ? "bg-[#8E1B22] text-white font-bold" : "hover:bg-[#E5CFA9]"
+                catFacet === cat ? "bg-[#8E1B22] text-white font-bold" : "hover:bg-[#432817]"
               }`}
             >
               <span>{cat}</span>
@@ -227,7 +227,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
         </aside>
 
         <div className="lg:col-span-9 space-y-3">
-          <div className="flex flex-wrap gap-1.5 bg-white p-1.5 rounded-xl border border-[#CBAE84]">
+          <div className="flex flex-wrap gap-1.5 bg-white p-1.5 rounded-xl border border-[#5F3D23]">
             {(
               [
                 ["text", `Kinh văn (${results.textHits.length})`],
@@ -242,7 +242,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                 type="button"
                 onClick={() => setResTab(t)}
                 className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer ${
-                  resTab === t ? "bg-[#8E1B22] text-white" : "text-[#553C2E] hover:bg-[#EDDDBF]"
+                  resTab === t ? "bg-[#8E1B22] text-white" : "text-[#CFB48E] hover:bg-[#2A170D]"
                 }`}
               >
                 {label}
@@ -253,10 +253,10 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
           {resTab === "text" &&
             (visibleTextHits.length ? (
               visibleTextHits.map((h, i) => (
-                <div key={i} className="rounded-xl bg-white border border-[#CBAE84] p-4 space-y-2 shadow-xs">
+                <div key={i} className="rounded-xl bg-white border border-[#5F3D23] p-4 space-y-2 shadow-xs">
                   <div className="flex justify-between items-center gap-2">
                     <div>
-                      <span className="font-mono font-bold text-[#8E1B22]">{h.sutra.id}</span>{" "}
+                      <span className="font-mono font-bold text-[#F2BE5C]">{h.sutra.id}</span>{" "}
                       <strong className="text-sm sutra-serif">{h.sutra.titleVn}</strong>{" "}
                       <span className="line-anchor">[{h.para.anchor}]</span>
                     </div>
@@ -269,24 +269,24 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                     </button>
                   </div>
                   {h.fields.map((f, j) => (
-                    <div key={j} className="p-2.5 rounded-lg bg-[#EDDDBF] border-l-4 border-[#8E1B22]">
-                      <strong className="text-[#8E1B22]">[{f.l}]</strong> {f.t}
+                    <div key={j} className="p-2.5 rounded-lg bg-[#2A170D] border-l-4 border-[#E0A94A]">
+                      <strong className="text-[#F2BE5C]">[{f.l}]</strong> {f.t}
                     </div>
                   ))}
                 </div>
               ))
             ) : (
-              <div className="p-8 text-center bg-white rounded-xl border border-[#CBAE84] text-[#553C2E]">
+              <div className="p-8 text-center bg-white rounded-xl border border-[#5F3D23] text-[#CFB48E]">
                 Không tìm thấy kết quả. Thầy thử tìm “Tứ Thánh đế”, “ưng vô sở trụ”, hoặc “Paññā”.
               </div>
             ))}
 
           {resTab === "title" &&
             results.titleHits.map((s) => (
-              <div key={s.id} className="p-3.5 rounded-xl bg-white border border-[#CBAE84] flex justify-between items-center">
+              <div key={s.id} className="p-3.5 rounded-xl bg-white border border-[#5F3D23] flex justify-between items-center">
                 <div>
-                  <span className="font-mono font-bold text-[#8E1B22]">{s.id}</span> <strong>{s.titleVn}</strong>{" "}
-                  <span className="han-text text-[#553C2E]">{s.titleHan}</span>
+                  <span className="font-mono font-bold text-[#F2BE5C]">{s.id}</span> <strong>{s.titleVn}</strong>{" "}
+                  <span className="han-text text-[#CFB48E]">{s.titleHan}</span>
                 </div>
                 <button type="button" onClick={() => onOpenSutra(s.id)} className="px-3 py-1 rounded bg-[#8E1B22] text-white font-semibold cursor-pointer">
                   Mở kinh
@@ -296,22 +296,22 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
 
           {resTab === "notes" &&
             results.noteHits.map((n, i) => (
-              <div key={i} className="p-3.5 rounded-xl bg-white border border-[#CBAE84]">
-                <strong className="text-[#8E1B22]">{n.sutra.id} [{n.para.anchor}]</strong>: {n.nb}
+              <div key={i} className="p-3.5 rounded-xl bg-white border border-[#5F3D23]">
+                <strong className="text-[#F2BE5C]">{n.sutra.id} [{n.para.anchor}]</strong>: {n.nb}
               </div>
             ))}
 
           {resTab === "similar" &&
             results.similarHits.map((x, i) => (
-              <div key={i} className="p-3.5 rounded-xl bg-white border border-[#CBAE84]">
-                <strong className="text-[#8E1B22]">{x.sutra.id} [{x.para.anchor}]</strong>:{" "}
+              <div key={i} className="p-3.5 rounded-xl bg-white border border-[#5F3D23]">
+                <strong className="text-[#F2BE5C]">{x.sutra.id} [{x.para.anchor}]</strong>:{" "}
                 <span className="han-text">{x.para.han}</span>
               </div>
             ))}
 
           {resTab === "ai" && (
-            <div className="p-5 rounded-xl bg-[#E5CFA9] border border-[#8E1B22]/30 space-y-2">
-              <div className="font-bold text-sm text-[#8E1B22]">Tổng hợp AI Đa Ngữ cho “{query}”</div>
+            <div className="p-5 rounded-xl bg-[#432817] border border-[#E0A94A]/30 space-y-2">
+              <div className="font-bold text-sm text-[#F2BE5C]">Tổng hợp AI Đa Ngữ cho “{query}”</div>
               <p className="leading-relaxed">
                 Tìm thấy <strong>{results.textHits.length}</strong> kinh văn liên quan trong kho Pāli – Hán – Việt.
                 Hệ thống sẵn sàng kết nối Elasticsearch &amp; RAG khi nạp toàn bộ 4.758 bộ kinh CBETA Nhóm A.

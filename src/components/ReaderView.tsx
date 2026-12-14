@@ -145,38 +145,38 @@ export function ReaderView({
   return (
     <div className="flex-1 flex flex-col min-h-[72vh]">
       {/* Top Reader Metadata & Mode Bar */}
-      <div className="bg-white border-b border-[#CBAE84] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-white border-b border-[#5F3D23] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={() => setShowToc((v) => !v)}
-            className="p-1.5 rounded border border-[#CBAE84] bg-[#EDDDBF] hover:border-[#8E1B22] cursor-pointer"
+            className="p-1.5 rounded border border-[#5F3D23] bg-[#2A170D] hover:border-[#E0A94A] cursor-pointer"
             title="Ẩn/hiện Mục lục"
           >
-            <PanelLeft className="w-4 h-4 text-[#8E1B22]" />
+            <PanelLeft className="w-4 h-4 text-[#F2BE5C]" />
           </button>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-mono text-xs px-2 py-0.5 rounded bg-[#E5CFA9] text-[#8E1B22] font-bold">
+              <span className="font-mono text-xs px-2 py-0.5 rounded bg-[#432817] text-[#F2BE5C] font-bold">
                 {sutra.id}
               </span>
-              <h1 className="text-sm sm:text-base font-extrabold sutra-serif text-[#261913] truncate">
+              <h1 className="text-sm sm:text-base font-extrabold sutra-serif text-[#F3E6CC] truncate">
                 {sutra.titleVn}
               </h1>
             </div>
-            <div className="text-xs text-[#553C2E] truncate">
+            <div className="text-xs text-[#CFB48E] truncate">
               {sutra.titleHan} · {sutra.paliParallel || ""} · {sutra.translator}
             </div>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <div className="inline-flex rounded-lg border border-[#CBAE84] bg-[#EDDDBF] p-0.5">
+          <div className="inline-flex rounded-lg border border-[#5F3D23] bg-[#2A170D] p-0.5">
             <button
               type="button"
               onClick={() => setSimpleMode(true)}
               className={`px-2 py-1 rounded font-semibold cursor-pointer ${
-                simpleMode ? "bg-[#8E1B22] text-white" : "text-[#553C2E]"
+                simpleMode ? "bg-[#8E1B22] text-white" : "text-[#CFB48E]"
               }`}
             >
               Đọc đơn giản
@@ -185,14 +185,14 @@ export function ReaderView({
               type="button"
               onClick={() => setSimpleMode(false)}
               className={`px-2 py-1 rounded font-semibold cursor-pointer ${
-                !simpleMode ? "bg-[#8E1B22] text-white" : "text-[#553C2E]"
+                !simpleMode ? "bg-[#8E1B22] text-white" : "text-[#CFB48E]"
               }`}
             >
               Học thuật
             </button>
           </div>
 
-          <div className="inline-flex rounded-lg border border-[#CBAE84] bg-[#EDDDBF] p-0.5 overflow-x-auto max-w-full">
+          <div className="inline-flex rounded-lg border border-[#5F3D23] bg-[#2A170D] p-0.5 overflow-x-auto max-w-full">
             {(
               [
                 ["vn", "Chỉ Việt"],
@@ -207,7 +207,7 @@ export function ReaderView({
                 type="button"
                 onClick={() => setReadMode(m)}
                 className={`px-2 py-1 rounded font-semibold whitespace-nowrap cursor-pointer ${
-                  readMode === m ? "bg-[#8E1B22] text-white" : "text-[#553C2E]"
+                  readMode === m ? "bg-[#8E1B22] text-white" : "text-[#CFB48E]"
                 }`}
               >
                 {label}
@@ -219,7 +219,7 @@ export function ReaderView({
             value={activeTr?.id || ""}
             onChange={(e) => setTransId(e.target.value)}
             disabled={!sutra.translations.length}
-            className="px-2 py-1.5 rounded border border-[#CBAE84] bg-white max-w-[180px]"
+            className="px-2 py-1.5 rounded border border-[#5F3D23] bg-white max-w-[180px]"
           >
             {sutra.translations.length ? (
               sutra.translations.map((tr) => (
@@ -235,19 +235,19 @@ export function ReaderView({
       </div>
 
       {/* Secondary Action Toolbar */}
-      <div className="bg-[#EDDDBF] border-b border-[#CBAE84] px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="bg-[#2A170D] border-b border-[#5F3D23] px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-1.5 relative">
           <button
             type="button"
             onClick={() => setShowSettings((v) => !v)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#CBAE84] bg-white hover:border-[#8E1B22] font-medium cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#5F3D23] bg-white hover:border-[#E0A94A] font-medium cursor-pointer"
           >
-            <Settings2 className="w-3.5 h-3.5 text-[#8E1B22]" /> Hiển thị
+            <Settings2 className="w-3.5 h-3.5 text-[#F2BE5C]" /> Hiển thị
           </button>
 
           {showSettings && (
-            <div className="absolute left-0 top-9 z-40 w-72 rounded-xl bg-white border border-[#CBAE84] shadow-xl p-3.5 space-y-2">
-              <div className="font-bold text-[#8E1B22] pb-1 border-b border-[#CBAE84]">Cài đặt hiển thị CBETA</div>
+            <div className="absolute left-0 top-9 z-40 w-72 rounded-xl bg-white border border-[#5F3D23] shadow-xl p-3.5 space-y-2">
+              <div className="font-bold text-[#F2BE5C] pb-1 border-b border-[#5F3D23]">Cài đặt hiển thị CBETA</div>
               {(
                 [
                   ["lineAnchors", "Mã dòng gốc [0748c20]"],
@@ -267,7 +267,7 @@ export function ReaderView({
                   />
                 </label>
               ))}
-              <div className="flex justify-between items-center pt-1 border-t border-[#CBAE84]">
+              <div className="flex justify-between items-center pt-1 border-t border-[#5F3D23]">
                 <span>Cỡ chữ ({fontSize}px)</span>
                 <div className="flex gap-1">
                   <button type="button" onClick={() => setFontSize((f) => Math.max(13, f - 1))} className="px-2 py-0.5 rounded border cursor-pointer">−</button>
@@ -281,7 +281,7 @@ export function ReaderView({
             type="button"
             onClick={() => setEyeCare((v) => !v)}
             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded border cursor-pointer ${
-              eyeCare ? "bg-[#E8D4B0] border-[#D97706] text-[#92400E] font-bold" : "bg-white border-[#CBAE84]"
+              eyeCare ? "bg-[#3A2415] border-[#D97706] text-[#F0A94B] font-bold" : "bg-white border-[#5F3D23]"
             }`}
           >
             <Eye className="w-3.5 h-3.5" /> Giấy cổ
@@ -292,14 +292,14 @@ export function ReaderView({
               <button
                 type="button"
                 onClick={exportTxt}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#CBAE84] bg-white hover:border-[#8E1B22] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#5F3D23] bg-white hover:border-[#E0A94A] cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" /> Xuất file
               </button>
               <button
                 type="button"
                 onClick={() => copyCite()}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#CBAE84] bg-white hover:border-[#8E1B22] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#5F3D23] bg-white hover:border-[#E0A94A] cursor-pointer"
               >
                 <Quote className="w-3.5 h-3.5" /> Trích dẫn CBETA
               </button>
@@ -330,14 +330,14 @@ export function ReaderView({
             value={inSutraFilter}
             onChange={(e) => setInSutraFilter(e.target.value)}
             placeholder="Lọc chữ trong kinh..."
-            className="w-36 sm:w-44 px-2.5 py-1 rounded border border-[#CBAE84] bg-white"
+            className="w-36 sm:w-44 px-2.5 py-1 rounded border border-[#5F3D23] bg-white"
           />
           <button
             type="button"
             onClick={() => setShowRef((v) => !v)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#CBAE84] bg-white hover:border-[#8E1B22] font-medium cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#5F3D23] bg-white hover:border-[#E0A94A] font-medium cursor-pointer"
           >
-            <PanelRight className="w-3.5 h-3.5 text-[#8E1B22]" /> Tra cứu &amp; N-gram
+            <PanelRight className="w-3.5 h-3.5 text-[#F2BE5C]" /> Tra cứu &amp; N-gram
           </button>
         </div>
       </div>
@@ -346,13 +346,13 @@ export function ReaderView({
       <div className="flex-1 flex min-h-0 overflow-x-hidden w-full">
         {/* Left TOC */}
         {showToc && (
-          <aside className="hidden lg:flex w-52 shrink-0 border-r border-[#CBAE84] bg-[#EDDDBF] flex-col text-xs">
-            <div className="flex border-b border-[#CBAE84] font-bold">
+          <aside className="hidden lg:flex w-52 shrink-0 border-r border-[#5F3D23] bg-[#2A170D] flex-col text-xs">
+            <div className="flex border-b border-[#5F3D23] font-bold">
               <button
                 type="button"
                 onClick={() => setTocTab("index")}
                 className={`flex-1 py-2 border-b-2 cursor-pointer ${
-                  tocTab === "index" ? "border-[#8E1B22] text-[#8E1B22]" : "border-transparent text-[#553C2E]"
+                  tocTab === "index" ? "border-[#E0A94A] text-[#F2BE5C]" : "border-transparent text-[#CFB48E]"
                 }`}
               >
                 Mục lục
@@ -361,7 +361,7 @@ export function ReaderView({
                 type="button"
                 onClick={() => setTocTab("juan")}
                 className={`flex-1 py-2 border-b-2 cursor-pointer ${
-                  tocTab === "juan" ? "border-[#8E1B22] text-[#8E1B22]" : "border-transparent text-[#553C2E]"
+                  tocTab === "juan" ? "border-[#E0A94A] text-[#F2BE5C]" : "border-transparent text-[#CFB48E]"
                 }`}
               >
                 Quyển ({sutra.juans})
@@ -377,15 +377,15 @@ export function ReaderView({
                         const el = document.querySelector(`[data-para-id="${item.id}"]`);
                         el?.scrollIntoView({ behavior: "smooth", block: "center" });
                       }}
-                      className={`w-full text-left px-2 py-1.5 rounded hover:bg-[#E5CFA9] cursor-pointer ${
-                        item.level === 0 ? "font-bold text-[#8E1B22]" : "pl-4 text-[#261913]"
+                      className={`w-full text-left px-2 py-1.5 rounded hover:bg-[#432817] cursor-pointer ${
+                        item.level === 0 ? "font-bold text-[#F2BE5C]" : "pl-4 text-[#F3E6CC]"
                       }`}
                     >
                       {item.label}
                     </button>
                   ))
                 : Array.from({ length: Math.min(sutra.juans, 10) }, (_, i) => (
-                    <div key={i} className="px-2 py-1 text-[#553C2E]">
+                    <div key={i} className="px-2 py-1 text-[#CFB48E]">
                       Quyển {i + 1}
                     </div>
                   ))}
@@ -394,7 +394,7 @@ export function ReaderView({
         )}
 
         {/* Center Reading Canvas */}
-        <div className={`flex-1 overflow-y-auto p-4 sm:p-5 min-w-0 ${eyeCare ? "eye-care-surface" : "bg-[#EDDDBF]"}`}>
+        <div className={`flex-1 overflow-y-auto p-4 sm:p-5 min-w-0 ${eyeCare ? "eye-care-surface" : "bg-[#2A170D]"}`}>
           <div className="max-w-5xl mx-auto space-y-4">
             {visibleParas.map((p) => {
               const vnObj = activeTr?.paragraphs[p.id];
@@ -447,14 +447,14 @@ export function ReaderView({
               );
 
               const hvBlock = (
-                <div className="sutra-serif italic text-[#553C2E] break-words" style={{ fontSize: Math.max(13, fontSize - 2) }}>
+                <div className="sutra-serif italic text-[#CFB48E] break-words" style={{ fontSize: Math.max(13, fontSize - 2) }}>
                   <strong>Hán–Việt:</strong> {p.hv}
                 </div>
               );
 
               const paliBlock = (
                 <div className="pali-text leading-relaxed break-words" style={{ fontSize: Math.max(13, fontSize - 1) }}>
-                  <div className="text-[11px] font-bold text-[#8E1B22] uppercase mb-0.5">Pāli / Phạn</div>
+                  <div className="text-[11px] font-bold text-[#F2BE5C] uppercase mb-0.5">Pāli / Phạn</div>
                   <div>{p.pali || p.sanskrit || "—"}</div>
                 </div>
               );
@@ -466,18 +466,18 @@ export function ReaderView({
                     <button
                       type="button"
                       onClick={() => setPopupInfo({ title: "Chú thích Dịch giả", body: vnObj.note || "" })}
-                      className="ml-1 text-xs font-bold text-[#8E1B22] hover:underline cursor-pointer"
+                      className="ml-1 text-xs font-bold text-[#F2BE5C] hover:underline cursor-pointer"
                     >
                       ①
                     </button>
                   )}
                 </div>
               ) : (
-                <div className="text-xs italic text-[#553C2E]">
+                <div className="text-xs italic text-[#CFB48E]">
                   [Chưa có Việt dịch{adminArea && (
                     <>
                       {" — "}
-                      <button type="button" onClick={() => onOpenStudio(sutra.id)} className="text-[#8E1B22] font-semibold underline cursor-pointer">
+                      <button type="button" onClick={() => onOpenStudio(sutra.id)} className="text-[#F2BE5C] font-semibold underline cursor-pointer">
                         Mở Studio / Nạp file Word (.docx)
                       </button>
                     </>
@@ -489,9 +489,9 @@ export function ReaderView({
                 <article
                   key={p.id}
                   data-para-id={p.id}
-                  className="rounded-xl p-4 border border-[#CBAE84] bg-white shadow-xs space-y-2.5 min-w-0"
+                  className="rounded-xl p-4 border border-[#5F3D23] bg-white shadow-xs space-y-2.5 min-w-0"
                 >
-                  <div className="flex justify-between items-center text-xs pb-1.5 border-b border-[#CBAE84]">
+                  <div className="flex justify-between items-center text-xs pb-1.5 border-b border-[#5F3D23]">
                     {opts.lineAnchors && !simpleMode ? (
                       <span className="line-anchor">[{p.anchor}]</span>
                     ) : (
@@ -502,7 +502,7 @@ export function ReaderView({
                         type="button"
                         onClick={() => toggleBookmark(p.id, p.anchor, p.hv)}
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border cursor-pointer ${
-                          isBm ? "bg-[#FFE7A8]/50 border-[#D97706] text-[#92400E] font-bold" : "border-[#CBAE84] text-[#553C2E]"
+                          isBm ? "bg-[#FFE7A8]/50 border-[#D97706] text-[#F0A94B] font-bold" : "border-[#5F3D23] text-[#CFB48E]"
                         }`}
                       >
                         <Bookmark className="w-3 h-3" /> {isBm ? "Đã lưu" : "Lưu"}
@@ -512,14 +512,14 @@ export function ReaderView({
                           <button
                             type="button"
                             onClick={() => copyCite(p.anchor)}
-                            className="px-2 py-0.5 rounded border border-[#CBAE84] text-[#553C2E] hover:border-[#8E1B22] cursor-pointer"
+                            className="px-2 py-0.5 rounded border border-[#5F3D23] text-[#CFB48E] hover:border-[#E0A94A] cursor-pointer"
                           >
                             Trích dẫn
                           </button>
                           <button
                             type="button"
                             onClick={() => setReportAnchor(p.anchor)}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[#CBAE84] text-[#8E1B22] hover:bg-[#8E1B22] hover:text-white cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[#5F3D23] text-[#F2BE5C] hover:bg-[#8E1B22] hover:text-white cursor-pointer"
                           >
                             <AlertCircle className="w-3 h-3" /> Báo lỗi
                           </button>
@@ -539,24 +539,24 @@ export function ReaderView({
                     <div className="space-y-2">
                       {hanBlock}
                       {hvBlock}
-                      <div className="pt-2 border-t border-dashed border-[#CBAE84]">{vnBlock}</div>
+                      <div className="pt-2 border-t border-dashed border-[#5F3D23]">{vnBlock}</div>
                     </div>
                   )}
                   {readMode === "parallel" && (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="min-w-0 md:pr-3 md:border-r border-[#CBAE84]">{hanBlock}</div>
+                      <div className="min-w-0 md:pr-3 md:border-r border-[#5F3D23]">{hanBlock}</div>
                       <div className="min-w-0">{vnBlock}</div>
                     </div>
                   )}
                   {readMode === "trilingual" && (
                     <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-                      <div className="min-w-0 xl:pr-3 xl:border-r border-[#CBAE84]">{paliBlock}</div>
-                      <div className="min-w-0 xl:pr-3 xl:border-r border-[#CBAE84]">
-                        <div className="text-[11px] font-bold text-[#8E1B22] uppercase mb-0.5">Hán văn</div>
+                      <div className="min-w-0 xl:pr-3 xl:border-r border-[#5F3D23]">{paliBlock}</div>
+                      <div className="min-w-0 xl:pr-3 xl:border-r border-[#5F3D23]">
+                        <div className="text-[11px] font-bold text-[#F2BE5C] uppercase mb-0.5">Hán văn</div>
                         {hanBlock}
                       </div>
                       <div className="min-w-0">
-                        <div className="text-[11px] font-bold text-[#8E1B22] uppercase mb-0.5">Việt dịch</div>
+                        <div className="text-[11px] font-bold text-[#F2BE5C] uppercase mb-0.5">Việt dịch</div>
                         {vnBlock}
                       </div>
                     </div>
@@ -565,7 +565,7 @@ export function ReaderView({
               );
             })}
 
-            <div className="pt-3 border-t border-[#CBAE84] text-xs text-[#553C2E] flex flex-wrap justify-between gap-2">
+            <div className="pt-3 border-t border-[#5F3D23] text-xs text-[#CFB48E] flex flex-wrap justify-between gap-2">
               <span>
                 Nguồn Hán văn: <strong>CBETA 2026.R3</strong> ({sutra.baseEdition}) — CC BY-NC-SA 4.0 (Phi lợi nhuận).
               </span>
@@ -576,18 +576,18 @@ export function ReaderView({
 
         {/* Right Reference Sidebar */}
         {showRef && (
-          <aside className="hidden xl:flex w-72 shrink-0 border-l border-[#CBAE84] bg-white flex-col text-xs min-w-0">
-            <div className="p-3 border-b border-[#CBAE84] space-y-2">
-              <div className="font-extrabold text-[#8E1B22] uppercase">Tra cứu Tham khảo</div>
+          <aside className="hidden xl:flex w-72 shrink-0 border-l border-[#5F3D23] bg-white flex-col text-xs min-w-0">
+            <div className="p-3 border-b border-[#5F3D23] space-y-2">
+              <div className="font-extrabold text-[#F2BE5C] uppercase">Tra cứu Tham khảo</div>
               <input
                 value={refQuery}
                 onChange={(e) => setRefQuery(e.target.value)}
                 placeholder="Tra Pāli / Phạn / Hán / Việt..."
-                className="w-full px-2.5 py-1.5 rounded border border-[#CBAE84] bg-[#EDDDBF]"
+                className="w-full px-2.5 py-1.5 rounded border border-[#5F3D23] bg-[#2A170D]"
               />
             </div>
 
-            <div className="flex border-b border-[#CBAE84] bg-[#EDDDBF] overflow-x-auto whitespace-nowrap">
+            <div className="flex border-b border-[#5F3D23] bg-[#2A170D] overflow-x-auto whitespace-nowrap">
               {(
                 [
                   ["dict", "Từ điển"],
@@ -602,7 +602,7 @@ export function ReaderView({
                   type="button"
                   onClick={() => setRefTab(tab)}
                   className={`px-2.5 py-2 font-bold border-b-2 cursor-pointer ${
-                    refTab === tab ? "border-[#8E1B22] text-[#8E1B22]" : "border-transparent text-[#553C2E]"
+                    refTab === tab ? "border-[#E0A94A] text-[#F2BE5C]" : "border-transparent text-[#CFB48E]"
                   }`}
                 >
                   {label}
@@ -614,25 +614,25 @@ export function ReaderView({
               {refTab === "dict" && (
                 <>
                   <div className="flex justify-between items-center">
-                    <span className="text-[#553C2E]">Khớp {dictHits.length} mục từ</span>
+                    <span className="text-[#CFB48E]">Khớp {dictHits.length} mục từ</span>
                     <button
                       type="button"
                       onClick={() => onOpenGreatDict(refQuery)}
-                      className="text-[#8E1B22] font-bold hover:underline cursor-pointer"
+                      className="text-[#F2BE5C] font-bold hover:underline cursor-pointer"
                     >
                       Mở Đại Từ Điển ▸
                     </button>
                   </div>
                   {dictHits.slice(0, 6).map((d) => (
-                    <div key={d.id} className="p-2.5 rounded-lg bg-[#EDDDBF] border border-[#CBAE84] space-y-1">
+                    <div key={d.id} className="p-2.5 rounded-lg bg-[#2A170D] border border-[#5F3D23] space-y-1">
                       <div className="flex justify-between font-bold">
-                        <span className="text-[#8E1B22]">{d.hv}</span>
+                        <span className="text-[#F2BE5C]">{d.hv}</span>
                         <span className="han-text">{d.han}</span>
                       </div>
-                      <div className="text-[#553C2E]">
+                      <div className="text-[#CFB48E]">
                         <strong>Pāli:</strong> {d.pali} · <strong>Phạn:</strong> {d.sanskrit}
                       </div>
-                      <div className="italic text-[#553C2E]">EN: {d.en}</div>
+                      <div className="italic text-[#CFB48E]">EN: {d.en}</div>
                       <div>{d.vn}</div>
                     </div>
                   ))}
@@ -641,7 +641,7 @@ export function ReaderView({
 
               {refTab === "ngram" && (
                 <div className="space-y-2.5">
-                  <div className="font-bold text-[#8E1B22]">Biểu đồ Tần suất N-gram theo Triều đại — “{refQuery || "Bát-nhã"}”</div>
+                  <div className="font-bold text-[#F2BE5C]">Biểu đồ Tần suất N-gram theo Triều đại — “{refQuery || "Bát-nhã"}”</div>
                   {[
                     ["Đông Hán (25–220)", 32],
                     ["Diêu Tần (384–417)", 88],
@@ -651,9 +651,9 @@ export function ReaderView({
                     <div key={era as string} className="space-y-1">
                       <div className="flex justify-between">
                         <span>{era}</span>
-                        <span className="font-mono font-bold text-[#8E1B22]">{(pct as number) * 10}</span>
+                        <span className="font-mono font-bold text-[#F2BE5C]">{(pct as number) * 10}</span>
                       </div>
-                      <div className="h-2 rounded-full bg-[#CBAE84] overflow-hidden">
+                      <div className="h-2 rounded-full bg-[#5F3D23] overflow-hidden">
                         <div className="h-full bg-[#8E1B22] rounded-full" style={{ width: `${pct}%` }} />
                       </div>
                     </div>
@@ -668,34 +668,34 @@ export function ReaderView({
                       key={i}
                       type="button"
                       onClick={() => onSelectSutra(b.sutraId, b.paraId)}
-                      className="w-full text-left p-2.5 rounded-lg bg-[#EDDDBF] border border-[#CBAE84] hover:border-[#8E1B22] cursor-pointer"
+                      className="w-full text-left p-2.5 rounded-lg bg-[#2A170D] border border-[#5F3D23] hover:border-[#E0A94A] cursor-pointer"
                     >
-                      <div className="font-bold text-[#8E1B22]">{b.label} [{b.anchor}]</div>
-                      <div className="text-[#553C2E]">{b.note}</div>
+                      <div className="font-bold text-[#F2BE5C]">{b.label} [{b.anchor}]</div>
+                      <div className="text-[#CFB48E]">{b.note}</div>
                     </button>
                   ))
                 ) : (
-                  <div className="text-[#553C2E]">Chưa có dấu trang nào.</div>
+                  <div className="text-[#CFB48E]">Chưa có dấu trang nào.</div>
                 ))}
 
               {refTab === "compare" && (
                 <div className="space-y-2">
-                  <div className="p-2.5 rounded-lg bg-[#EDDDBF] border border-[#CBAE84]">
-                    <strong className="text-[#8E1B22]">Pāli:</strong> {sutra.paragraphs[0]?.pali || "—"}
+                  <div className="p-2.5 rounded-lg bg-[#2A170D] border border-[#5F3D23]">
+                    <strong className="text-[#F2BE5C]">Pāli:</strong> {sutra.paragraphs[0]?.pali || "—"}
                   </div>
-                  <div className="p-2.5 rounded-lg bg-[#EDDDBF] border border-[#CBAE84]">
-                    <strong className="text-[#8E1B22]">Phạn:</strong> {sutra.paragraphs[0]?.sanskrit || "—"}
+                  <div className="p-2.5 rounded-lg bg-[#2A170D] border border-[#5F3D23]">
+                    <strong className="text-[#F2BE5C]">Phạn:</strong> {sutra.paragraphs[0]?.sanskrit || "—"}
                   </div>
-                  <div className="p-2.5 rounded-lg bg-[#EDDDBF] border border-[#CBAE84] han-text">
+                  <div className="p-2.5 rounded-lg bg-[#2A170D] border border-[#5F3D23] han-text">
                     <strong>Hán:</strong> {sutra.paragraphs[0]?.han}
                   </div>
                 </div>
               )}
 
               {refTab === "ai" && (
-                <div className="p-3 rounded-lg bg-[#E5CFA9] border border-[#8E1B22]/30 space-y-1.5">
-                  <div className="font-bold text-[#8E1B22]">Trợ lý AI Phật điển Ba Ngữ</div>
-                  <p className="text-[#261913] leading-relaxed">
+                <div className="p-3 rounded-lg bg-[#432817] border border-[#E0A94A]/30 space-y-1.5">
+                  <div className="font-bold text-[#F2BE5C]">Trợ lý AI Phật điển Ba Ngữ</div>
+                  <p className="text-[#F3E6CC] leading-relaxed">
                     Miễn phí tra cứu đối chiếu ngữ nghĩa Pāli – Phạn – Hán – Việt với trích dẫn chính xác mã dòng CBETA 2026.R3.
                   </p>
                 </div>
@@ -708,12 +708,12 @@ export function ReaderView({
       {/* Note / Cite Modal */}
       {popupInfo && (
         <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" onClick={() => setPopupInfo(null)}>
-          <div className="max-w-lg w-full rounded-xl bg-white border border-[#CBAE84] shadow-2xl overflow-hidden text-xs" onClick={(e) => e.stopPropagation()}>
+          <div className="max-w-lg w-full rounded-xl bg-white border border-[#5F3D23] shadow-2xl overflow-hidden text-xs" onClick={(e) => e.stopPropagation()}>
             <div className="px-4 py-2.5 bg-[#8E1B22] text-white font-bold flex justify-between">
               <span>{popupInfo.title}</span>
               <button type="button" onClick={() => setPopupInfo(null)} className="cursor-pointer">×</button>
             </div>
-            <div className="p-4 leading-relaxed font-mono bg-[#EDDDBF]">{popupInfo.body}</div>
+            <div className="p-4 leading-relaxed font-mono bg-[#2A170D]">{popupInfo.body}</div>
           </div>
         </div>
       )}
@@ -721,7 +721,7 @@ export function ReaderView({
       {/* Error Report Modal */}
       {reportAnchor && (
         <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" onClick={() => setReportAnchor(null)}>
-          <div className="max-w-md w-full rounded-xl bg-white border border-[#CBAE84] shadow-2xl overflow-hidden text-xs" onClick={(e) => e.stopPropagation()}>
+          <div className="max-w-md w-full rounded-xl bg-white border border-[#5F3D23] shadow-2xl overflow-hidden text-xs" onClick={(e) => e.stopPropagation()}>
             <div className="px-4 py-2.5 bg-[#8E1B22] text-white font-bold flex justify-between">
               <span>Báo lỗi hiệu đính tại dòng [{reportAnchor}]</span>
               <button type="button" onClick={() => setReportAnchor(null)} className="cursor-pointer">×</button>
@@ -733,7 +733,7 @@ export function ReaderView({
                 value={reportDesc}
                 onChange={(e) => setReportDesc(e.target.value)}
                 placeholder="Mô tả lỗi chính tả, khảo dị hoặc đề xuất hiệu đính..."
-                className="w-full p-2.5 rounded-lg border border-[#CBAE84]"
+                className="w-full p-2.5 rounded-lg border border-[#5F3D23]"
               />
               <button type="submit" className="w-full py-2 rounded-lg bg-[#8E1B22] text-white font-bold cursor-pointer">
                 Gửi vào hàng đợi duyệt của Admin

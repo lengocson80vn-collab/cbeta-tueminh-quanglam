@@ -184,17 +184,17 @@ export function StudioView({
 
   return (
     <div className="max-w-[1340px] w-full mx-auto px-4 py-5 space-y-4 text-xs">
-      <div className="rounded-xl bg-white border border-[#CBAE84] p-4 flex flex-wrap justify-between items-center gap-3 shadow-xs">
+      <div className="rounded-xl bg-white border border-[#5F3D23] p-4 flex flex-wrap justify-between items-center gap-3 shadow-xs">
         <div>
-          <h1 className="text-lg font-extrabold sutra-serif text-[#8E1B22]">
+          <h1 className="text-lg font-extrabold sutra-serif text-[#F2BE5C]">
             Kho Dữ Liệu Trung Tâm &amp; Studio Biên Dịch Kinh Điển
           </h1>
-          <p className="text-[#553C2E]">
+          <p className="text-[#CFB48E]">
             Dịch trực tiếp hoặc tải lên file Word (.docx) kèm nền Hán–Việt → Hệ thống tự động đưa vào đúng 6 chế độ Chọn kinh, Tìm kiếm &amp; Trình đọc.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <select value={sutraId} onChange={(e) => setSutraId(e.target.value)} className="px-3 py-1.5 rounded border border-[#CBAE84] bg-[#EDDDBF] font-semibold">
+          <select value={sutraId} onChange={(e) => setSutraId(e.target.value)} className="px-3 py-1.5 rounded border border-[#5F3D23] bg-[#2A170D] font-semibold">
             {sutras.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.id} · {s.titleVn}
@@ -212,8 +212,8 @@ export function StudioView({
       </div>
 
       {pipelineMsg && (
-        <div className="rounded-xl bg-[#E5CFA9] border border-[#8E1B22]/40 p-3.5 flex flex-wrap justify-between items-center gap-2">
-          <div className="flex items-center gap-2 font-bold text-[#8E1B22]">
+        <div className="rounded-xl bg-[#432817] border border-[#E0A94A]/40 p-3.5 flex flex-wrap justify-between items-center gap-2">
+          <div className="flex items-center gap-2 font-bold text-[#F2BE5C]">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{pipelineMsg}</span>
           </div>
@@ -223,7 +223,7 @@ export function StudioView({
         </div>
       )}
 
-      <div className="inline-flex rounded-lg border border-[#CBAE84] bg-white p-1 overflow-x-auto max-w-full">
+      <div className="inline-flex rounded-lg border border-[#5F3D23] bg-white p-1 overflow-x-auto max-w-full">
         {(
           [
             ["repo", "1. Đưa kinh mới lên Kho"],
@@ -237,7 +237,7 @@ export function StudioView({
             type="button"
             onClick={() => setTab(k)}
             className={`px-3 py-1.5 rounded-md font-bold whitespace-nowrap cursor-pointer ${
-              tab === k ? "bg-[#8E1B22] text-white" : "text-[#553C2E]"
+              tab === k ? "bg-[#8E1B22] text-white" : "text-[#CFB48E]"
             }`}
           >
             {lbl}
@@ -247,16 +247,16 @@ export function StudioView({
 
       {tab === "repo" && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-7 rounded-xl bg-white border border-[#CBAE84] p-4 space-y-2.5">
-            <div className="font-extrabold text-sm text-[#8E1B22] pb-2 border-b border-[#CBAE84]">
+          <div className="lg:col-span-7 rounded-xl bg-white border border-[#5F3D23] p-4 space-y-2.5">
+            <div className="font-extrabold text-sm text-[#F2BE5C] pb-2 border-b border-[#5F3D23]">
               Kinh đang lưu trữ bền vững trong Kho ({sutras.length} bộ)
             </div>
             {sutras.map((s) => (
-              <div key={s.id} className="p-3 rounded-lg bg-[#EDDDBF] border border-[#CBAE84] flex justify-between items-center gap-2">
+              <div key={s.id} className="p-3 rounded-lg bg-[#2A170D] border border-[#5F3D23] flex justify-between items-center gap-2">
                 <div>
-                  <span className="font-mono font-bold text-[#8E1B22]">{s.id}</span> <strong>{s.titleVn}</strong>{" "}
-                  <span className="han-text text-[#553C2E]">{s.titleHan}</span>
-                  <div className="text-[#553C2E] mt-0.5">
+                  <span className="font-mono font-bold text-[#F2BE5C]">{s.id}</span> <strong>{s.titleVn}</strong>{" "}
+                  <span className="han-text text-[#CFB48E]">{s.titleHan}</span>
+                  <div className="text-[#CFB48E] mt-0.5">
                     {s.categoryName} · {s.translations.length} bản dịch Việt · {s.paragraphs.length} đoạn
                   </div>
                 </div>
@@ -267,27 +267,27 @@ export function StudioView({
             ))}
           </div>
 
-          <form onSubmit={handleIngest} className="lg:col-span-5 rounded-xl bg-white border border-[#CBAE84] p-4 space-y-2.5">
-            <div className="font-extrabold text-sm text-[#8E1B22] pb-2 border-b border-[#CBAE84]">
+          <form onSubmit={handleIngest} className="lg:col-span-5 rounded-xl bg-white border border-[#5F3D23] p-4 space-y-2.5">
+            <div className="font-extrabold text-sm text-[#F2BE5C] pb-2 border-b border-[#5F3D23]">
               Đưa bộ kinh mới (Hán + Phiên âm + Việt dịch) lên Kho
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <input value={ingId} onChange={(e) => setIngId(e.target.value)} required placeholder="Mã CBETA (VD: T0366)" className="px-2.5 py-1.5 rounded border border-[#CBAE84] font-mono" />
-              <select value={ingCat} onChange={(e) => setIngCat(e.target.value)} className="px-2.5 py-1.5 rounded border border-[#CBAE84]">
+              <input value={ingId} onChange={(e) => setIngId(e.target.value)} required placeholder="Mã CBETA (VD: T0366)" className="px-2.5 py-1.5 rounded border border-[#5F3D23] font-mono" />
+              <select value={ingCat} onChange={(e) => setIngCat(e.target.value)} className="px-2.5 py-1.5 rounded border border-[#5F3D23]">
                 <option value="06">06. Bộ Bảo Tích</option>
                 <option value="01">01. Bộ A-hàm</option>
                 <option value="03">03. Bộ Bát-nhã</option>
                 <option value="22">22. Nam Truyền (N)</option>
               </select>
             </div>
-            <input value={ingTitleVn} onChange={(e) => setIngTitleVn(e.target.value)} required placeholder="Tên Tiếng Việt" className="w-full px-2.5 py-1.5 rounded border border-[#CBAE84]" />
+            <input value={ingTitleVn} onChange={(e) => setIngTitleVn(e.target.value)} required placeholder="Tên Tiếng Việt" className="w-full px-2.5 py-1.5 rounded border border-[#5F3D23]" />
             <div className="grid grid-cols-2 gap-2">
-              <input value={ingTitleHan} onChange={(e) => setIngTitleHan(e.target.value)} required className="px-2.5 py-1.5 rounded border border-[#CBAE84] han-text" />
-              <input value={ingTrans} onChange={(e) => setIngTrans(e.target.value)} required className="px-2.5 py-1.5 rounded border border-[#CBAE84]" />
+              <input value={ingTitleHan} onChange={(e) => setIngTitleHan(e.target.value)} required className="px-2.5 py-1.5 rounded border border-[#5F3D23] han-text" />
+              <input value={ingTrans} onChange={(e) => setIngTrans(e.target.value)} required className="px-2.5 py-1.5 rounded border border-[#5F3D23]" />
             </div>
-            <textarea rows={2} value={ingHan} onChange={(e) => setIngHan(e.target.value)} required className="w-full p-2 rounded border border-[#CBAE84] han-text" />
-            <textarea rows={2} value={ingHv} onChange={(e) => setIngHv(e.target.value)} required className="w-full p-2 rounded border border-[#CBAE84]" />
-            <textarea rows={2} value={ingVn} onChange={(e) => setIngVn(e.target.value)} required className="w-full p-2 rounded border border-[#CBAE84] sutra-serif" />
+            <textarea rows={2} value={ingHan} onChange={(e) => setIngHan(e.target.value)} required className="w-full p-2 rounded border border-[#5F3D23] han-text" />
+            <textarea rows={2} value={ingHv} onChange={(e) => setIngHv(e.target.value)} required className="w-full p-2 rounded border border-[#5F3D23]" />
+            <textarea rows={2} value={ingVn} onChange={(e) => setIngVn(e.target.value)} required className="w-full p-2 rounded border border-[#5F3D23] sutra-serif" />
             <label className="flex items-center gap-1.5 cursor-pointer">
               <input type="checkbox" checked={ingAutoSocial} onChange={(e) => setIngAutoSocial(e.target.checked)} className="accent-[#8E1B22]" />
               <span>Tự động tạo lịch đăng bài 3 ngôn ngữ lên Facebook/TikTok/YouTube</span>
@@ -301,24 +301,24 @@ export function StudioView({
 
       {tab === "direct" && (
         <div className="space-y-3">
-          <div className="rounded-xl bg-white border border-[#CBAE84] p-3.5 flex flex-wrap gap-3">
+          <div className="rounded-xl bg-white border border-[#5F3D23] p-3.5 flex flex-wrap gap-3">
             <label className="flex items-center gap-1.5">
               <span className="font-semibold">Tên bản dịch:</span>
-              <input value={verLabel} onChange={(e) => setVerLabel(e.target.value)} className="px-2.5 py-1 rounded border border-[#CBAE84] w-60" />
+              <input value={verLabel} onChange={(e) => setVerLabel(e.target.value)} className="px-2.5 py-1 rounded border border-[#5F3D23] w-60" />
             </label>
             <label className="flex items-center gap-1.5">
               <span className="font-semibold">Dịch giả:</span>
-              <input value={verTranslator} onChange={(e) => setVerTranslator(e.target.value)} className="px-2.5 py-1 rounded border border-[#CBAE84] w-44" />
+              <input value={verTranslator} onChange={(e) => setVerTranslator(e.target.value)} className="px-2.5 py-1 rounded border border-[#5F3D23] w-44" />
             </label>
           </div>
 
           {sutra.paragraphs.map((p) => (
-            <div key={p.id} className="grid grid-cols-1 lg:grid-cols-2 gap-3 rounded-xl bg-white border border-[#CBAE84] p-4">
+            <div key={p.id} className="grid grid-cols-1 lg:grid-cols-2 gap-3 rounded-xl bg-white border border-[#5F3D23] p-4">
               <div className="space-y-1.5">
                 <span className="line-anchor">[{p.anchor}]</span>
-                {p.pali && <div className="pali-text text-[#8E1B22]">{p.pali}</div>}
+                {p.pali && <div className="pali-text text-[#F2BE5C]">{p.pali}</div>}
                 <div className="han-text text-base">{p.han}</div>
-                <div className="italic text-[#553C2E]">{p.hv}</div>
+                <div className="italic text-[#CFB48E]">{p.hv}</div>
               </div>
               <div className="space-y-1.5">
                 <textarea
@@ -331,7 +331,7 @@ export function StudioView({
                     }))
                   }
                   placeholder="Gõ bản dịch Tiếng Việt tại đây..."
-                  className="w-full p-2.5 rounded-lg border border-[#CBAE84] sutra-serif text-sm"
+                  className="w-full p-2.5 rounded-lg border border-[#5F3D23] sutra-serif text-sm"
                 />
                 <input
                   value={draftParas[p.id]?.note || ""}
@@ -342,7 +342,7 @@ export function StudioView({
                     }))
                   }
                   placeholder="Chú thích dịch giả ① (tùy chọn)"
-                  className="w-full px-2.5 py-1 rounded border border-[#CBAE84]"
+                  className="w-full px-2.5 py-1 rounded border border-[#5F3D23]"
                 />
               </div>
             </div>
@@ -351,27 +351,27 @@ export function StudioView({
       )}
 
       {tab === "docx" && (
-        <div className="rounded-xl bg-white border border-[#CBAE84] p-5 space-y-4">
+        <div className="rounded-xl bg-white border border-[#5F3D23] p-5 space-y-4">
           <div className="flex flex-wrap justify-between items-center gap-2">
             <div>
-              <div className="text-sm font-extrabold text-[#8E1B22]">Nhập file Word (.docx) → Tự ghép Hán–Việt &amp; Công bố Kho</div>
-              <p className="text-[#553C2E]">Đọc trực tiếp cấu trúc word/document.xml trên trình duyệt.</p>
+              <div className="text-sm font-extrabold text-[#F2BE5C]">Nhập file Word (.docx) → Tự ghép Hán–Việt &amp; Công bố Kho</div>
+              <p className="text-[#CFB48E]">Đọc trực tiếp cấu trúc word/document.xml trên trình duyệt.</p>
             </div>
             <button type="button" onClick={loadSampleDocx} className="px-3.5 py-2 rounded-lg bg-[#8E1B22] text-white font-bold cursor-pointer">
               Nạp thử Word mẫu (Trường A-hàm Q.1)
             </button>
           </div>
 
-          <label className="block border-2 border-dashed border-[#8E1B22]/40 hover:border-[#8E1B22] rounded-xl p-6 text-center cursor-pointer bg-[#EDDDBF]">
+          <label className="block border-2 border-dashed border-[#E0A94A]/40 hover:border-[#E0A94A] rounded-xl p-6 text-center cursor-pointer bg-[#2A170D]">
             <input type="file" accept=".docx,.txt" onChange={handleDocxUpload} className="hidden" />
-            <Upload className="w-6 h-6 text-[#8E1B22] mx-auto mb-1.5" />
+            <Upload className="w-6 h-6 text-[#F2BE5C] mx-auto mb-1.5" />
             <div className="font-bold text-sm">Nhấn để chọn file Word (.docx) hoặc .txt từ máy tính</div>
           </label>
 
           {docxAligned && (
             <div className="space-y-3">
               <div className="flex justify-between items-center">
-                <strong className="text-[#8E1B22]">Đã ghép khớp file “{docxFileName}” với kinh {sutra.id}:</strong>
+                <strong className="text-[#F2BE5C]">Đã ghép khớp file “{docxFileName}” với kinh {sutra.id}:</strong>
                 <button
                   type="button"
                   onClick={() => {
@@ -387,7 +387,7 @@ export function StudioView({
                 </button>
               </div>
               {sutra.paragraphs.map((p) => (
-                <div key={p.id} className="grid grid-cols-1 md:grid-cols-2 gap-2 p-3 rounded-lg bg-[#EDDDBF] border border-[#CBAE84]">
+                <div key={p.id} className="grid grid-cols-1 md:grid-cols-2 gap-2 p-3 rounded-lg bg-[#2A170D] border border-[#5F3D23]">
                   <div>
                     <div className="line-anchor">[{p.anchor}]</div>
                     <div className="han-text">{p.han}</div>
@@ -396,7 +396,7 @@ export function StudioView({
                     rows={3}
                     value={docxAligned[p.id] || ""}
                     onChange={(e) => setDocxAligned((prev) => ({ ...(prev || {}), [p.id]: e.target.value }))}
-                    className="w-full p-2 rounded border border-[#CBAE84] bg-white sutra-serif"
+                    className="w-full p-2 rounded border border-[#5F3D23] bg-white sutra-serif"
                   />
                 </div>
               ))}
@@ -406,18 +406,18 @@ export function StudioView({
       )}
 
       {tab === "glossary" && (
-        <div className="rounded-xl bg-white border border-[#CBAE84] p-4 space-y-3">
-          <div className="font-extrabold text-sm text-[#8E1B22]">Bảng Thuật Ngữ Dịch Chuẩn Ba Ngữ</div>
+        <div className="rounded-xl bg-white border border-[#5F3D23] p-4 space-y-3">
+          <div className="font-extrabold text-sm text-[#F2BE5C]">Bảng Thuật Ngữ Dịch Chuẩn Ba Ngữ</div>
           <form onSubmit={handleAddGlossary} className="grid grid-cols-1 sm:grid-cols-12 gap-2">
-            <input required value={glHan} onChange={(e) => setGlHan(e.target.value)} placeholder="Hán tự" className="sm:col-span-2 px-2.5 py-1.5 rounded border border-[#CBAE84]" />
-            <input required value={glHv} onChange={(e) => setGlHv(e.target.value)} placeholder="Hán–Việt" className="sm:col-span-3 px-2.5 py-1.5 rounded border border-[#CBAE84]" />
-            <input required value={glVn} onChange={(e) => setGlVn(e.target.value)} placeholder="Dịch chuẩn Tiếng Việt" className="sm:col-span-3 px-2.5 py-1.5 rounded border border-[#CBAE84]" />
-            <input value={glNote} onChange={(e) => setGlNote(e.target.value)} placeholder="Pāli / Phạn" className="sm:col-span-2 px-2.5 py-1.5 rounded border border-[#CBAE84]" />
+            <input required value={glHan} onChange={(e) => setGlHan(e.target.value)} placeholder="Hán tự" className="sm:col-span-2 px-2.5 py-1.5 rounded border border-[#5F3D23]" />
+            <input required value={glHv} onChange={(e) => setGlHv(e.target.value)} placeholder="Hán–Việt" className="sm:col-span-3 px-2.5 py-1.5 rounded border border-[#5F3D23]" />
+            <input required value={glVn} onChange={(e) => setGlVn(e.target.value)} placeholder="Dịch chuẩn Tiếng Việt" className="sm:col-span-3 px-2.5 py-1.5 rounded border border-[#5F3D23]" />
+            <input value={glNote} onChange={(e) => setGlNote(e.target.value)} placeholder="Pāli / Phạn" className="sm:col-span-2 px-2.5 py-1.5 rounded border border-[#5F3D23]" />
             <button type="submit" className="sm:col-span-2 py-1.5 rounded bg-[#8E1B22] text-white font-bold cursor-pointer">+ Thêm</button>
           </form>
           <table className="w-full border-collapse">
             <thead>
-              <tr className="border-b border-[#CBAE84] text-left text-[#553C2E]">
+              <tr className="border-b border-[#5F3D23] text-left text-[#CFB48E]">
                 <th className="py-1.5">Hán</th>
                 <th>Hán–Việt</th>
                 <th>Dịch chuẩn</th>
@@ -427,11 +427,11 @@ export function StudioView({
             </thead>
             <tbody>
               {db.glossary.map((g, idx) => (
-                <tr key={idx} className="border-b border-[#CBAE84]">
+                <tr key={idx} className="border-b border-[#5F3D23]">
                   <td className="py-2 han-text font-bold">{g.han}</td>
                   <td>{g.hv}</td>
-                  <td className="font-semibold text-[#8E1B22]">{g.vn}</td>
-                  <td className="italic text-[#553C2E]">{g.note}</td>
+                  <td className="font-semibold text-[#F2BE5C]">{g.vn}</td>
+                  <td className="italic text-[#CFB48E]">{g.note}</td>
                   <td className="text-right">
                     <button
                       type="button"
@@ -444,7 +444,7 @@ export function StudioView({
                         const data = await res.json();
                         if (data.db) onDbUpdated(data.db);
                       }}
-                      className="text-[#8E1B22] p-1 cursor-pointer"
+                      className="text-[#F2BE5C] p-1 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>

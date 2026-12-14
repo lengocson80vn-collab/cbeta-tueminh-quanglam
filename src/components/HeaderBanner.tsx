@@ -108,7 +108,7 @@ export function HeaderBanner({
                 value={headerQuery}
                 onChange={(e) => setHeaderQuery(e.target.value)}
                 placeholder="Tìm kinh, Pāli, Hán, Việt..."
-                className="w-40 sm:w-52 px-2.5 py-1.5 text-xs text-[#261913] focus:outline-none"
+                className="w-40 sm:w-52 px-2.5 py-1.5 text-xs text-[#F3E6CC] focus:outline-none"
               />
               <button
                 type="submit"
@@ -161,6 +161,18 @@ export function HeaderBanner({
               ← Về trang chính
             </a>
           )}
+          {adminArea && (
+            <button
+              type="button"
+              onClick={async () => {
+                await fetch("/api/auth/logout", { method: "POST" });
+                window.location.reload();
+              }}
+              className="px-2.5 py-2 rounded text-xs font-bold uppercase tracking-wide text-[#FFE7A8] hover:bg-[#70141A] cursor-pointer"
+            >
+              Đăng xuất
+            </button>
+          )}
           {navItems.map((item) => {
             const active = activeView === item.id;
             return (
@@ -170,7 +182,7 @@ export function HeaderBanner({
                 onClick={() => onNavigate(item.id)}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-2 rounded text-xs font-bold uppercase tracking-wide transition cursor-pointer ${
                   active
-                    ? "bg-[#EDDDBF] text-[#8E1B22] shadow-sm"
+                    ? "bg-[#2A170D] text-[#F2BE5C] shadow-sm"
                     : "text-white hover:bg-[#70141A]"
                 }`}
               >

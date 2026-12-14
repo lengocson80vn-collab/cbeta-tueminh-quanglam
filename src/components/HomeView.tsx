@@ -21,6 +21,7 @@ interface HomeViewProps {
   onListenSutra: (sutra: SutraWork) => void;
   onOpenAuth: () => void;
   adminArea?: boolean;
+  onOpenDict: (q: string) => void;
 }
 
 export function HomeView({
@@ -37,9 +38,13 @@ export function HomeView({
   onListenSutra,
   onOpenAuth,
   adminArea = false,
+  onOpenDict,
 }: HomeViewProps) {
   const [heroQuery, setHeroQuery] = useState("");
+  const [dictWord, setDictWord] = useState("");
   const sutras = Object.values(db.sutras);
+  const isQuangLam = (b: LibraryBook) => /Quảng Lâm/i.test(b.author);
+  const quangLamBooks = db.books.filter(isQuangLam);
   const vnTranslated = sutras.filter((s) => s.translations.length > 0).length;
 
   return (
@@ -49,7 +54,7 @@ export function HomeView({
         {/* LEFT 8 COLUMNS: HERO PORTAL + FEATURED SUTRAS + DIGITAL LIBRARY + GROUP A CANONS */}
         <div className="lg:col-span-8 space-y-6">
           {/* Ceremonial Featured Hero Card */}
-          <div className="rounded-xl overflow-hidden border border-[#CBAE84] bg-white shadow-sm">
+          <div className="rounded-xl overflow-hidden border border-[#5F3D23] bg-white shadow-sm">
             <div className="buddhist-banner-bg text-white p-5 sm:p-6 relative overflow-hidden">
               <div className="relative z-10 max-w-2xl space-y-3">
                 <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-[#8E1B22] border border-[#F5C663]/50 text-[#FFE7A8] text-[11px] font-bold uppercase tracking-wider">
@@ -75,7 +80,7 @@ export function HomeView({
                       value={heroQuery}
                       onChange={(e) => setHeroQuery(e.target.value)}
                       placeholder="Nhập tiếng Việt, Hán văn, Pāli, Phạn hoặc mã dòng (VD: Tứ Thánh đế, 般若, 0749c20)..."
-                      className="w-full px-3.5 py-2.5 rounded-lg bg-white text-[#261913] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#F5C663]"
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-white text-[#F3E6CC] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#F5C663]"
                     />
                   </div>
                   <button
@@ -94,7 +99,7 @@ export function HomeView({
                       key={chip}
                       type="button"
                       onClick={() => onRunSearch(chip)}
-                      className="px-2.5 py-0.5 rounded-full bg-white/15 hover:bg-[#8E1B22] text-white border border-white/25 transition cursor-pointer"
+                      className="px-2.5 py-0.5 rounded-full bg-[#F5C663]/15 hover:bg-[#8E1B22] text-white border border-white/25 transition cursor-pointer"
                     >
                       {chip}
                     </button>
@@ -104,26 +109,26 @@ export function HomeView({
             </div>
 
             {/* Live KPI Strip */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#CBAE84] bg-white text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#5F3D23] bg-white text-xs">
               <div className="p-3.5">
-                <div className="text-[#553C2E]">Nền CBETA Nhóm A</div>
-                <div className="text-base font-extrabold font-mono text-[#8E1B22] mt-0.5">4.758 bộ</div>
+                <div className="text-[#CFB48E]">Nền CBETA Nhóm A</div>
+                <div className="text-base font-extrabold font-mono text-[#F2BE5C] mt-0.5">4.758 bộ</div>
               </div>
               <div className="p-3.5">
-                <div className="text-[#553C2E]">Kinh trong Kho Việt</div>
-                <div className="text-base font-extrabold font-mono text-[#8E1B22] mt-0.5">
+                <div className="text-[#CFB48E]">Kinh trong Kho Việt</div>
+                <div className="text-base font-extrabold font-mono text-[#F2BE5C] mt-0.5">
                   {vnTranslated} / {sutras.length} bộ
                 </div>
               </div>
               <div className="p-3.5">
-                <div className="text-[#553C2E]">Đại Từ Điển (5 ngữ)</div>
-                <div className="text-base font-extrabold font-mono text-[#8E1B22] mt-0.5">
+                <div className="text-[#CFB48E]">Đại Từ Điển (5 ngữ)</div>
+                <div className="text-base font-extrabold font-mono text-[#F2BE5C] mt-0.5">
                   {db.dictionary.length} mục từ
                 </div>
               </div>
               <div className="p-3.5">
-                <div className="text-[#553C2E]">Thư viện Sách Online</div>
-                <div className="text-base font-extrabold font-mono text-[#D97706] mt-0.5">
+                <div className="text-[#CFB48E]">Thư viện Sách Online</div>
+                <div className="text-base font-extrabold font-mono text-[#F0A94B] mt-0.5">
                   {db.books.length} đầu sách
                 </div>
               </div>
@@ -140,7 +145,7 @@ export function HomeView({
               <button
                 type="button"
                 onClick={() => onOpenStudio("T0001", "repo")}
-                className="text-xs font-bold text-[#8E1B22] hover:underline cursor-pointer"
+                className="text-xs font-bold text-[#F2BE5C] hover:underline cursor-pointer"
               >
                 + Đưa kinh mới lên Kho
               </button>
@@ -151,35 +156,35 @@ export function HomeView({
               {sutras.map((s) => (
                 <article
                   key={s.id}
-                  className="rounded-xl bg-white border border-[#CBAE84] hover:border-[#8E1B22] p-4 flex flex-col justify-between gap-3 shadow-xs transition"
+                  className="rounded-xl bg-white border border-[#5F3D23] hover:border-[#E0A94A] p-4 flex flex-col justify-between gap-3 shadow-xs transition"
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-mono font-bold px-2 py-0.5 rounded bg-[#E5CFA9] text-[#8E1B22]">
+                      <span className="font-mono font-bold px-2 py-0.5 rounded bg-[#432817] text-[#F2BE5C]">
                         {s.id} · {s.vol}
                       </span>
                       {s.translations.length > 0 ? (
-                        <span className="px-2 py-0.5 rounded-full bg-[#8E1B22]/15 text-[#8E1B22] font-semibold text-[11px]">
+                        <span className="px-2 py-0.5 rounded-full bg-[#8E1B22]/15 text-[#F2BE5C] font-semibold text-[11px]">
                           Đã có Việt dịch
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-full bg-[#D97706]/15 text-[#B45309] font-semibold text-[11px]">
+                        <span className="px-2 py-0.5 rounded-full bg-[#D97706]/15 text-[#F0A94B] font-semibold text-[11px]">
                           Pāli + Hán + Phiên âm
                         </span>
                       )}
                     </div>
-                    <h3 className="font-bold text-sm sm:text-base sutra-serif text-[#261913] leading-snug">
+                    <h3 className="font-bold text-sm sm:text-base sutra-serif text-[#F3E6CC] leading-snug">
                       {s.titleVn}
                     </h3>
-                    <div className="han-text text-xs text-[#553C2E]">
+                    <div className="han-text text-xs text-[#CFB48E]">
                       {s.titleHan} · {s.translator} ({s.dynasty})
                     </div>
                     {s.paliParallel && (
-                      <div className="text-[11px] text-[#8E1B22] font-medium truncate">{s.paliParallel}</div>
+                      <div className="text-[11px] text-[#F2BE5C] font-medium truncate">{s.paliParallel}</div>
                     )}
                   </div>
 
-                  <div className="flex flex-wrap gap-1.5 pt-2.5 border-t border-[#CBAE84] text-xs">
+                  <div className="flex flex-wrap gap-1.5 pt-2.5 border-t border-[#5F3D23] text-xs">
                     <button
                       type="button"
                       onClick={() => onOpenSutra(s.id)}
@@ -200,14 +205,14 @@ export function HomeView({
                     <button
                       type="button"
                       onClick={() => onOpenStudio(s.id, "direct")}
-                      className="py-1.5 px-2.5 rounded border border-[#CBAE84] bg-[#EDDDBF] hover:border-[#8E1B22] font-medium cursor-pointer"
+                      className="py-1.5 px-2.5 rounded border border-[#5F3D23] bg-[#2A170D] hover:border-[#E0A94A] font-medium cursor-pointer"
                     >
                       Dịch
                     </button>
                     <button
                       type="button"
                       onClick={() => onOpenSocialFor(s.id)}
-                      className="py-1.5 px-2 rounded bg-[#8E1B22]/10 text-[#8E1B22] hover:bg-[#8E1B22] hover:text-white font-semibold transition cursor-pointer"
+                      className="py-1.5 px-2 rounded bg-[#8E1B22]/10 text-[#F2BE5C] hover:bg-[#8E1B22] hover:text-white font-semibold transition cursor-pointer"
                       title="Tạo bài đăng MXH 3 ngôn ngữ"
                     >
                       <Share2 className="w-3.5 h-3.5" />
@@ -216,64 +221,6 @@ export function HomeView({
                     )}
                   </div>
                 </article>
-              ))}
-            </div>
-          </section>
-
-          {/* SECTION 2: THƯ VIỆN SÁCH PHẬT HỌC & SÁCH NÓI 5 NGỮ */}
-          <section className="space-y-3">
-            <div className="section-heading-crimson pb-2 flex items-center justify-between">
-              <h2 className="text-sm sm:text-base font-extrabold uppercase tracking-wide">
-                Thư Viện Sách Phật Học Online &amp; Sách Nói (Việt · Trung · Anh · Pāli · Phạn)
-              </h2>
-              <button
-                type="button"
-                onClick={() => onOpenScholar("library")}
-                className="text-xs font-bold text-[#8E1B22] hover:underline cursor-pointer"
-              >
-                Xem toàn bộ kệ sách ▸
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {db.books.slice(0, 3).map((bk) => (
-                <div
-                  key={bk.id}
-                  className="rounded-xl bg-white border border-[#CBAE84] hover:border-[#8E1B22] p-3.5 flex flex-col justify-between gap-2.5 shadow-xs text-xs"
-                >
-                  <div className="space-y-1.5">
-                    <div className="flex items-start gap-2.5">
-                      <div className="w-11 h-14 rounded bg-[#4A1A0C] border border-[#F5C663]/60 text-[#FFE7A8] p-1 flex flex-col justify-between shrink-0">
-                        <span className="font-mono text-[9px] opacity-85">{bk.year}</span>
-                        <span className="sutra-serif font-bold text-[10px] leading-tight line-clamp-2">
-                          {bk.title.split(" ").slice(0, 2).join(" ")}
-                        </span>
-                      </div>
-                      <div className="min-w-0">
-                        <span className="text-[10px] font-bold text-[#8E1B22] uppercase">{bk.topic}</span>
-                        <h3 className="font-bold sutra-serif text-[#261913] leading-snug line-clamp-2">{bk.title}</h3>
-                        <div className="text-[#553C2E] truncate">{bk.author}</div>
-                      </div>
-                    </div>
-                    <p className="text-[#553C2E] line-clamp-2">{bk.summary}</p>
-                  </div>
-                  <div className="flex gap-1.5 pt-2 border-t border-[#CBAE84]">
-                    <button
-                      type="button"
-                      onClick={() => onOpenScholar("library", bk.id)}
-                      className="flex-1 py-1.5 rounded bg-[#8E1B22] hover:bg-[#70141A] text-white font-semibold cursor-pointer"
-                    >
-                      Đọc sách
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onListenBook(bk)}
-                      className="px-2.5 py-1.5 rounded bg-[#D97706] hover:bg-[#B45309] text-white font-semibold cursor-pointer"
-                    >
-                      🎧 Nghe
-                    </button>
-                  </div>
-                </div>
               ))}
             </div>
           </section>
@@ -291,13 +238,13 @@ export function HomeView({
                   key={c.code}
                   type="button"
                   onClick={() => onOpenSelector("canon")}
-                  className="text-left p-2.5 rounded-lg bg-white border border-[#CBAE84] hover:border-[#8E1B22] hover:bg-[#E5CFA9]/50 transition cursor-pointer"
+                  className="text-left p-2.5 rounded-lg bg-white border border-[#5F3D23] hover:border-[#E0A94A] hover:bg-[#432817]/50 transition cursor-pointer"
                 >
-                  <div className="flex justify-between font-mono font-extrabold text-[#8E1B22]">
+                  <div className="flex justify-between font-mono font-extrabold text-[#F2BE5C]">
                     <span>{c.code}</span>
-                    <span className="text-[#553C2E] font-normal">{c.works}</span>
+                    <span className="text-[#CFB48E] font-normal">{c.works}</span>
                   </div>
-                  <div className="truncate font-semibold text-[#261913] mt-0.5">{c.name}</div>
+                  <div className="truncate font-semibold text-[#F3E6CC] mt-0.5">{c.name}</div>
                 </button>
               ))}
             </div>
@@ -306,8 +253,36 @@ export function HomeView({
 
         {/* RIGHT 4 COLUMNS: SIDEBAR WIDGETS WITH ALTERNATING CRIMSON (#8E1B22) & DHARMA GREEN (#8E1B22) HEADERS */}
         <aside className="lg:col-span-4 space-y-5 text-xs">
+          {/* QUẢNG LÂM BOOKS: sách Thích Quảng Lâm viết và dịch */}
+          <div className="rounded-xl overflow-hidden bg-white border border-[#F5C663]/60 shadow-xs">
+            <div className="bg-[#8E1B22] text-[#FFE7A8] px-4 py-2 font-extrabold uppercase tracking-wide text-center">
+              Quảng Lâm Books
+            </div>
+            <div className="divide-y divide-[#5F3D23]">
+              {quangLamBooks.map((bk) => (
+                <button
+                  key={bk.id}
+                  type="button"
+                  onClick={() => onOpenScholar("library", bk.id)}
+                  className="w-full p-3 flex gap-3 text-left hover:bg-[#432817] transition cursor-pointer"
+                >
+                  <span className="w-12 h-16 rounded bg-[#4A1A0C] border border-[#F5C663]/60 text-[#FFE7A8] flex items-center justify-center font-mono text-[10px] shrink-0">
+                    {bk.year}
+                  </span>
+                  <span className="min-w-0 space-y-1">
+                    <span className="block font-bold sutra-serif text-[#F3E6CC] leading-snug">{bk.title}</span>
+                    <span className="block text-[#CFB48E]">{bk.author}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+            <p className="px-3.5 py-2.5 border-t border-[#5F3D23] text-[#CFB48E]">
+              Sách viết và dịch của Thích Quảng Lâm đang được cập nhật.
+            </p>
+          </div>
+
           {/* WIDGET 1: CRIMSON BURGUNDY HEADER (like "BLOG CHÙA" in reference) — Member & OTP Status */}
-          <div className="rounded-xl overflow-hidden bg-white border border-[#CBAE84] shadow-xs">
+          <div className="rounded-xl overflow-hidden bg-white border border-[#5F3D23] shadow-xs">
             <div className="bg-[#4A1A0C] text-[#FFE7A8] px-4 py-2 font-extrabold uppercase tracking-wide text-center border-b border-[#D97706]/50">
               Hội Viên Tuệ Minh
             </div>
@@ -315,12 +290,12 @@ export function HomeView({
               {user ? (
                 <>
                   <div className="flex items-center justify-between">
-                    <strong className="text-sm text-[#8E1B22]">{user.name}</strong>
-                    <span className="px-2 py-0.5 rounded-full bg-[#E5CFA9] text-[#8E1B22] font-bold uppercase text-[10px]">
+                    <strong className="text-sm text-[#F2BE5C]">{user.name}</strong>
+                    <span className="px-2 py-0.5 rounded-full bg-[#432817] text-[#F2BE5C] font-bold uppercase text-[10px]">
                       {user.role === "admin" ? "Admin / Chủ biên" : "Hội viên"}
                     </span>
                   </div>
-                  <div className="text-[#553C2E]">
+                  <div className="text-[#CFB48E]">
                     Email: {user.email}
                     <br />
                     SĐT OTP: <span className="font-mono">{user.phone}</span>
@@ -328,14 +303,14 @@ export function HomeView({
                   <button
                     type="button"
                     onClick={onOpenAuth}
-                    className="w-full py-1.5 rounded-lg border border-[#CBAE84] bg-[#EDDDBF] hover:border-[#8E1B22] font-semibold cursor-pointer"
+                    className="w-full py-1.5 rounded-lg border border-[#5F3D23] bg-[#2A170D] hover:border-[#E0A94A] font-semibold cursor-pointer"
                   >
                     Đổi tài khoản / Kiểm tra quy trình OTP
                   </button>
                 </>
               ) : (
                 <>
-                  <p className="text-[#553C2E]">
+                  <p className="text-[#CFB48E]">
                     Đăng nhập Hội viên bằng <strong>Email → mã OTP 6 số về Số điện thoại</strong> để lưu dấu trang kinh và tải bản dịch.
                   </p>
                   <button
@@ -350,31 +325,117 @@ export function HomeView({
             </div>
           </div>
 
+          {/* TUỆ MINH ĐẠI TỪ ĐIỂN: tra cứu nhanh */}
+          <div className="rounded-xl overflow-hidden bg-white border border-[#5F3D23] shadow-xs">
+            <div className="bg-[#8E1B22] text-white px-4 py-2 font-extrabold uppercase tracking-wide text-center">
+              Tuệ Minh Đại Từ Điển
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                onOpenDict(dictWord.trim());
+              }}
+              className="p-3.5 space-y-2.5"
+            >
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={dictWord}
+                  onChange={(e) => setDictWord(e.target.value)}
+                  placeholder="Nhập thuật ngữ Việt, Hán, Pāli, Phạn..."
+                  aria-label="Tra Đại Từ Điển"
+                  className="min-w-0 flex-1 px-3 py-2 rounded-lg border border-[#5F3D23] bg-[#2A170D] text-xs focus:outline-none focus:ring-2 focus:ring-[#F5C663]"
+                />
+                <button type="submit" className="px-3.5 py-2 rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold cursor-pointer">
+                  Tra
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {db.dictionary.slice(0, 6).map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => onOpenDict(d.hv)}
+                    className="px-2.5 py-0.5 rounded-full border border-[#5F3D23] bg-[#2A170D] hover:border-[#E0A94A] cursor-pointer"
+                  >
+                    {d.hv}
+                  </button>
+                ))}
+              </div>
+            </form>
+          </div>
+
+          {/* THƯ VIỆN SÁCH PHẬT HỌC */}
+          <div className="rounded-xl overflow-hidden bg-white border border-[#5F3D23] shadow-xs">
+            <div className="bg-[#4A1A0C] text-[#FFE7A8] px-4 py-2 font-extrabold uppercase tracking-wide text-center">
+              Thư Viện Sách Phật Học
+            </div>
+            <div className="divide-y divide-[#5F3D23]">
+              {db.books.filter((b) => !isQuangLam(b)).slice(0, 6).map((bk) => (
+                <div key={bk.id} className="p-3 flex gap-3">
+                  <div className="w-12 h-16 rounded bg-[#4A1A0C] border border-[#F5C663]/60 text-[#FFE7A8] p-1 flex flex-col justify-between shrink-0">
+                    <span className="font-mono text-[9px] opacity-85">{bk.year}</span>
+                    <span className="sutra-serif font-bold text-[10px] leading-tight line-clamp-2">
+                      {bk.title.split(" ").slice(0, 2).join(" ")}
+                    </span>
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <h3 className="font-bold sutra-serif text-[#F3E6CC] leading-snug line-clamp-2">{bk.title}</h3>
+                    <div className="text-[#CFB48E] truncate">{bk.author}</div>
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onOpenScholar("library", bk.id)}
+                        className="px-2.5 py-1 rounded bg-[#8E1B22] hover:bg-[#70141A] text-white font-semibold cursor-pointer"
+                      >
+                        Đọc sách
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onListenBook(bk)}
+                        className="px-2.5 py-1 rounded bg-[#D97706] hover:bg-[#B45309] text-white font-semibold cursor-pointer"
+                      >
+                        🎧 Nghe
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => onOpenScholar("library")}
+              className="w-full py-2 border-t border-[#5F3D23] font-bold text-[#F2BE5C] hover:underline cursor-pointer"
+            >
+              Xem toàn bộ kệ sách ▸
+            </button>
+          </div>
+
           {/* WIDGET 2: DHARMA GREEN HEADER (like "BÀI VIẾT MỚI NHẤT" in reference) — Quick Access Tools */}
-          <div className="rounded-xl overflow-hidden bg-white border border-[#CBAE84] shadow-xs">
+          <div className="rounded-xl overflow-hidden bg-white border border-[#5F3D23] shadow-xs">
             <div className="bg-[#8E1B22] text-white px-4 py-2 font-extrabold uppercase tracking-wide text-center">
               Công Cụ Tra Cứu &amp; Nghiên Cứu
             </div>
-            <div className="divide-y divide-[#CBAE84]">
+            <div className="divide-y divide-[#5F3D23]">
               {[
-                { label: "Tuệ Minh Phật Học Đại Từ Điển (5 Ngữ + Đọc Pāli/Phạn)", badge: "5 Ngữ", icon: <BookMarked className="w-4 h-4 text-[#8E1B22]" />, action: () => onNavigate("dict") },
-                { label: "Truy tìm Xuất xứ Đoạn kinh & Xuất Trích dẫn Học giả", badge: "APA/Bib", icon: <GraduationCap className="w-4 h-4 text-[#8E1B22]" />, action: () => onOpenScholar("finder") },
-                { label: "Thư viện Sách Phật học Online & Sách nói", badge: "Audio", icon: <Library className="w-4 h-4 text-[#D97706]" />, action: () => onOpenScholar("library") },
-                { label: "Ngăn kéo Chọn kinh 6 Chế độ & Goto dán mã dòng", badge: "CBETA", icon: <BookOpen className="w-4 h-4 text-[#8E1B22]" />, action: () => onOpenSelector("goto") },
-                { label: "Kho Dữ liệu Trung tâm & Nạp bản dịch Word (.docx)", badge: "Studio", icon: <PenTool className="w-4 h-4 text-[#8E1B22]" />, action: () => onOpenStudio("T0001", "docx") },
-                { label: "Trang Quản trị Admin & Đăng tự động MXH 3 ngữ", badge: "Admin", icon: <ShieldCheck className="w-4 h-4 text-[#8E1B22]" />, action: () => onNavigate("admin") },
+                { label: "Tuệ Minh Phật Học Đại Từ Điển (5 Ngữ + Đọc Pāli/Phạn)", badge: "5 Ngữ", icon: <BookMarked className="w-4 h-4 text-[#F2BE5C]" />, action: () => onNavigate("dict") },
+                { label: "Truy tìm Xuất xứ Đoạn kinh & Xuất Trích dẫn Học giả", badge: "APA/Bib", icon: <GraduationCap className="w-4 h-4 text-[#F2BE5C]" />, action: () => onOpenScholar("finder") },
+                { label: "Thư viện Sách Phật học Online & Sách nói", badge: "Audio", icon: <Library className="w-4 h-4 text-[#F0A94B]" />, action: () => onOpenScholar("library") },
+                { label: "Ngăn kéo Chọn kinh 6 Chế độ & Goto dán mã dòng", badge: "CBETA", icon: <BookOpen className="w-4 h-4 text-[#F2BE5C]" />, action: () => onOpenSelector("goto") },
+                { label: "Kho Dữ liệu Trung tâm & Nạp bản dịch Word (.docx)", badge: "Studio", icon: <PenTool className="w-4 h-4 text-[#F2BE5C]" />, action: () => onOpenStudio("T0001", "docx") },
+                { label: "Trang Quản trị Admin & Đăng tự động MXH 3 ngữ", badge: "Admin", icon: <ShieldCheck className="w-4 h-4 text-[#F2BE5C]" />, action: () => onNavigate("admin") },
               ].filter((tool) => adminArea || (tool.badge !== "Studio" && tool.badge !== "Admin")).map((tool) => (
                 <button
                   key={tool.label}
                   type="button"
                   onClick={tool.action}
-                  className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[#E5CFA9]/60 transition cursor-pointer"
+                  className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[#432817]/60 transition cursor-pointer"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     {tool.icon}
-                    <span className="font-medium text-[#261913] leading-snug">{tool.label}</span>
+                    <span className="font-medium text-[#F3E6CC] leading-snug">{tool.label}</span>
                   </div>
-                  <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#8E1B22] shrink-0">
+                  <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#F2BE5C] shrink-0">
                     {tool.badge} <ChevronRight className="w-3.5 h-3.5" />
                   </span>
                 </button>
@@ -384,7 +445,7 @@ export function HomeView({
 
           {/* WIDGET 3: CRIMSON BURGUNDY HEADER (like "MỌI NGƯỜI QUAN TÂM" in reference) — 3-Language Social Channels */}
           {adminArea && (
-          <div className="rounded-xl overflow-hidden bg-white border border-[#CBAE84] shadow-xs">
+          <div className="rounded-xl overflow-hidden bg-white border border-[#5F3D23] shadow-xs">
             <div className="bg-[#9A4A0B] text-[#FFE7A8] px-4 py-2 font-extrabold uppercase tracking-wide text-center">
               Nền Tảng Truyền Thông 3 Ngôn Ngữ
             </div>
@@ -395,13 +456,13 @@ export function HomeView({
                     key={ch.id}
                     type="button"
                     onClick={() => onNavigate("admin")}
-                    className="p-2 rounded-lg bg-[#EDDDBF] border border-[#CBAE84] hover:border-[#8E1B22] text-left cursor-pointer"
+                    className="p-2 rounded-lg bg-[#2A170D] border border-[#5F3D23] hover:border-[#E0A94A] text-left cursor-pointer"
                   >
                     <div className="flex justify-between font-bold">
-                      <span className="text-[#261913]">{ch.platform}</span>
-                      <span className="text-[#8E1B22]">{ch.lang}</span>
+                      <span className="text-[#F3E6CC]">{ch.platform}</span>
+                      <span className="text-[#F2BE5C]">{ch.lang}</span>
                     </div>
-                    <div className="text-[11px] text-[#553C2E] truncate">{ch.followers} theo dõi</div>
+                    <div className="text-[11px] text-[#CFB48E] truncate">{ch.followers} theo dõi</div>
                   </button>
                 ))}
               </div>
