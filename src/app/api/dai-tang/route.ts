@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionUser, hasRole, forbidden } from "@/lib/guard";
-import { docMucLuc, ghiQuyen, suaMucLuc, ID_HOP_LE, type MucKinh } from "@/lib/daitang";
+import { docMucLuc, ghiQuyen, suaMucLuc, ID_HOP_LE, type MucKinh, type Doan } from "@/lib/daitang";
 
 const loi = (e: unknown) => NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 });
 const chiAdmin = async () => hasRole(await getSessionUser(), "admin");
@@ -33,11 +33,14 @@ export async function POST(req: Request) {
       });
       return NextResponse.json({ ok: true, tong });
     }
-    const quyen = Number(body.quyen);
-    if (!ID_HOP_LE.test(body.id) || !Number.isInteger(quyen) || quyen < 1 || !Array.isArray(body.doan)) {
+    const cac: { n: number; doan: Doan[] }[] = Array.isArray(body.cac) ? body.cac : [{ n: body.quyen, doan: body.doan }];
+    const hopLe = cac.every((q) => Number.isInteger(q.n) && q.n >= 1 && Array.isArray(q.doan));
+    if (!ID_HOP_LE.test(body.id) || !hopLe) {
       return NextResponse.json({ error: "Dữ liệu quyển không hợp lệ." }, { status: 400 });
     }
-    await ghiQuyen(body.id, quyen, body.doan);
+    for (let i = 0; i < cac.length; i += 10) {
+      await Promise.all(cac.slice(i, i + 10).map((q) => ghiQuyen(body.id, q.n, q.doan)));
+    }
     return NextResponse.json({ ok: true });
   } catch (e) {
     return loi(e);
