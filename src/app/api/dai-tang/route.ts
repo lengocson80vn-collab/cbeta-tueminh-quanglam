@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { gunzipSync } from "zlib";
 import { getSessionUser, hasRole, forbidden } from "@/lib/guard";
 import { docMucLuc, ghiQuyen, suaMucLuc, ID_HOP_LE, type MucKinh, type Doan } from "@/lib/daitang";
 
@@ -13,7 +14,11 @@ export async function GET() {
 export async function POST(req: Request) {
   if (!(await chiAdmin())) return forbidden();
   try {
-    const body = await req.json();
+    // Quyển kinh được trình duyệt nén gzip để gửi cho nhanh
+    const body =
+      req.headers.get("content-type") === "application/gzip"
+        ? JSON.parse(gunzipSync(Buffer.from(await req.arrayBuffer()), { maxOutputLength: 60_000_000 }).toString("utf8"))
+        : await req.json();
     if (Array.isArray(body.muc)) {
       const moi = (body.muc as MucKinh[]).filter((m) => ID_HOP_LE.test(m.id));
       const tong = await suaMucLuc((ds) => {
