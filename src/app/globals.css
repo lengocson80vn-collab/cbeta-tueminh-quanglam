@@ -3,8 +3,14 @@
 @tailwind utilities;
 
 @layer base {
+  input,
+  select,
+  textarea {
+    background-color: #f6ead2;
+  }
+
   body {
-    background-color: #faf7f2;
+    background-color: #E2CCA6;
     color: #261913;
     font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   }
@@ -32,7 +38,7 @@
 /* Section Title Ribbon in Ceremonial Crimson + Lotus Gold underline */
 .section-heading-crimson {
   color: #8e1b22;
-  border-bottom: 2px solid #e6ddd2;
+  border-bottom: 2px solid #CBAE84;
   position: relative;
 }
 .section-heading-crimson::after {
@@ -46,7 +52,7 @@
 }
 
 .eye-care-surface {
-  background-color: #f6efe0 !important;
+  background-color: #E8D4B0 !important;
   color: #2b2113 !important;
 }
 
