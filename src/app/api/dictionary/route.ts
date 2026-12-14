@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
-import { readDb, writeDb, nowViTime } from "@/lib/db";
+import { nowViTime } from "@/lib/db";
+import { openDb, loadDb } from "@/lib/store";
 import { getSessionUser, hasRole, forbidden, publicDb } from "@/lib/guard";
 import type { DictionaryEntry } from "@/types/tueminh";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
-  const db = readDb();
+  const db = await loadDb();
   return NextResponse.json({ dictionary: db.dictionary });
 }
 
@@ -13,7 +16,7 @@ export async function POST(req: Request) {
     const user = await getSessionUser();
     if (!hasRole(user, "admin", "editor")) return forbidden();
     const body = await req.json();
-    const db = readDb();
+    const { db, save } = await openDb();
     const entry: DictionaryEntry = {
       id: `d-custom-${Date.now()}`,
       hv: String(body.hv || "").trim(),
@@ -32,7 +35,7 @@ export async function POST(req: Request) {
     }
     db.dictionary.unshift(entry);
     db.adminLogs.unshift(`${nowViTime()} · Thêm mục từ “${entry.hv}” (${entry.en}) vào Tuệ Minh Phật Học Đại Từ Điển.`);
-    writeDb(db);
+    await save();
     return NextResponse.json({ ok: true, entry, db: publicDb(db, user) });
   } catch (err) {
     return NextResponse.json({ error: String(err) }, { status: 500 });
