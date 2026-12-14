@@ -2,7 +2,10 @@ import fs from "fs";
 import path from "path";
 import type { TueMinhDatabase } from "@/types/tueminh";
 
-const DATA_DIR = path.join(process.cwd(), "data");
+const DATA_DIR =
+  process.env.VERCEL === "1"
+    ? path.join("/tmp", "tueminh-data")
+    : path.join(process.cwd(), "data");
 const DB_FILE = path.join(DATA_DIR, "tueminh-db.json");
 
 function createSeedDatabase(): TueMinhDatabase {
@@ -604,22 +607,21 @@ let cachedDb: TueMinhDatabase | null = null;
 
 export function readDb(): TueMinhDatabase {
   if (cachedDb) return cachedDb;
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-  if (!fs.existsSync(DB_FILE)) {
-    const seed = createSeedDatabase();
-    fs.writeFileSync(DB_FILE, JSON.stringify(seed, null, 2), "utf-8");
-    cachedDb = seed;
-    return seed;
-  }
   try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    if (!fs.existsSync(DB_FILE)) {
+      const seed = createSeedDatabase();
+      fs.writeFileSync(DB_FILE, JSON.stringify(seed, null, 2), "utf-8");
+      cachedDb = seed;
+      return seed;
+    }
     const raw = fs.readFileSync(DB_FILE, "utf-8");
     cachedDb = JSON.parse(raw) as TueMinhDatabase;
     return cachedDb;
   } catch {
     const seed = createSeedDatabase();
-    fs.writeFileSync(DB_FILE, JSON.stringify(seed, null, 2), "utf-8");
     cachedDb = seed;
     return seed;
   }
@@ -627,10 +629,14 @@ export function readDb(): TueMinhDatabase {
 
 export function writeDb(db: TueMinhDatabase): void {
   cachedDb = db;
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), "utf-8");
+  } catch {
+    // Fallback to in-memory cache on strict read-only environments
   }
-  fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), "utf-8");
 }
 
 export function nowViTime(): string {
