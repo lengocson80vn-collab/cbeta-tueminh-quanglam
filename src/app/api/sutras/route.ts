@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { nowViTime } from "@/lib/db";
+import { nowViTime, createSeedDatabase } from "@/lib/db";
 import { openDb, loadDb } from "@/lib/store";
 import { getSessionUser, hasRole, forbidden, publicDb } from "@/lib/guard";
 import { CATEGORIES_22, GROUP_B_BLOCKED_CODES } from "@/lib/constants";
@@ -133,6 +133,29 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json({ error: "Hành động không hợp lệ." }, { status: 400 });
+  } catch (err) {
+    return NextResponse.json({ error: String(err) }, { status: 500 });
+  }
+}
+
+/** Chỉ xoá kinh do quản trị đưa lên; ba bộ kinh mẫu có sẵn được giữ vì nhiều màn hình dùng tới. */
+export async function DELETE(req: Request) {
+  try {
+    const user = await getSessionUser();
+    if (!hasRole(user, "admin")) return forbidden();
+    const id = String((await req.json()).id || "");
+    if (createSeedDatabase().sutras[id]) {
+      return NextResponse.json({ error: "Đây là kinh mẫu có sẵn, không xoá được." }, { status: 400 });
+    }
+    const { db, save } = await openDb();
+    const sutra = db.sutras[id];
+    if (!sutra) return NextResponse.json({ error: "Không tìm thấy bộ kinh." }, { status: 404 });
+    delete db.sutras[id];
+    db.bookmarks = db.bookmarks.filter((b) => b.sutraId !== id);
+    db.socialQueue = db.socialQueue.filter((q) => q.sutraId !== id);
+    db.adminLogs.unshift(`${nowViTime()} · ${user!.email} xoá bộ kinh ${id} (${sutra.titleVn}).`);
+    await save();
+    return NextResponse.json({ ok: true });
   } catch (err) {
     return NextResponse.json({ error: String(err) }, { status: 500 });
   }
