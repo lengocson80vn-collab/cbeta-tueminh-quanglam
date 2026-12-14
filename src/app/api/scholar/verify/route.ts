@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { readDb } from "@/lib/db";
+import { loadDb } from "@/lib/store";
 import { verifyPassageInDb } from "@/lib/search";
 
 export async function GET(req: Request) {
@@ -10,7 +10,7 @@ export async function GET(req: Request) {
     if (query.length < 3) {
       return NextResponse.json({ error: "Vui lòng nhập ít nhất 3 ký tự để truy tìm xuất xứ." }, { status: 400 });
     }
-    const db = readDb();
+    const db = await loadDb();
     const matches = verifyPassageInDb(db, query, scope);
     return NextResponse.json({ matches });
   } catch (err) {
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
     if (query.length < 3) {
       return NextResponse.json({ error: "Vui lòng nhập ít nhất 3 ký tự để truy tìm xuất xứ." }, { status: 400 });
     }
-    const db = readDb();
+    const db = await loadDb();
     const matches = verifyPassageInDb(db, query, scope);
     return NextResponse.json({ matches });
   } catch (err) {
