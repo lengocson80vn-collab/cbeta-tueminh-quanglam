@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { readDb, writeDb, nowViTime } from "@/lib/db";
+import { getSessionUser, hasRole, forbidden, publicDb } from "@/lib/guard";
 import { CATEGORIES_22, GROUP_B_BLOCKED_CODES } from "@/lib/constants";
 import type { SutraWork, TranslationVersion } from "@/types/tueminh";
 
@@ -10,10 +11,13 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
+    const user = await getSessionUser();
+    if (!hasRole(user, "admin", "editor")) return forbidden();
     const body = await req.json();
     const db = readDb();
 
     if (body.action === "ingest") {
+      if (!hasRole(user, "admin")) return forbidden();
       const id = String(body.id || "").trim().toUpperCase();
       const canonMatch = id.match(/^[A-Z]+/);
       const canon = canonMatch ? canonMatch[0] : "T";
@@ -122,7 +126,7 @@ export async function POST(req: Request) {
       }
       db.adminLogs.unshift(`${nowViTime()} · Công bố bản dịch “${nextVersion.label}” cho kinh ${sutra.id}.`);
       writeDb(db);
-      return NextResponse.json({ ok: true, sutra, db });
+      return NextResponse.json({ ok: true, sutra, db: publicDb(db, user) });
     }
 
     return NextResponse.json({ error: "Hành động không hợp lệ." }, { status: 400 });
