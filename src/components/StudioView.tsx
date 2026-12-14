@@ -263,6 +263,24 @@ export function StudioView({
                 <button type="button" onClick={() => onOpenSutra(s.id)} className="px-3 py-1 rounded bg-[#8E1B22] text-white font-semibold cursor-pointer">
                   Mở đọc
                 </button>
+                {user?.role === "admin" && !["T0001", "T0235", "T0251"].includes(s.id) && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!window.confirm(`Xoá hẳn bộ kinh ${s.id} “${s.titleVn}”? Không lấy lại được.`)) return;
+                      const res = await fetch("/api/sutras", {
+                        method: "DELETE",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ id: s.id }),
+                      });
+                      if (res.ok) window.location.reload();
+                      else showToast((await res.json()).error || "Chưa xoá được.");
+                    }}
+                    className="px-2.5 py-1 rounded border border-red-400 text-red-300 font-bold cursor-pointer"
+                  >
+                    Xoá
+                  </button>
+                )}
               </div>
             ))}
           </div>
