@@ -1,0 +1,33 @@
+services:
+  cbeta-tueminh:
+    build: .
+    container_name: cbeta-tueminh-web
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_SITE_URL=https://quanglam.net
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+    expose:
+      - "3000"
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: quanglam-https-proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - cbeta-tueminh
+
+volumes:
+  caddy_data:
+  caddy_config:

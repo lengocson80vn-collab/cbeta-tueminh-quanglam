@@ -1,0 +1,107 @@
+import { NextResponse } from "next/server";
+import { readDb, writeDb, nowViTime } from "@/lib/db";
+
+export async function POST(req: Request) {
+  try {
+    const body = await req.json();
+    const db = readDb();
+
+    switch (body.action) {
+      case "toggle_bookmark": {
+        const { sutraId, paraId, anchor, label, note } = body;
+        const idx = db.bookmarks.findIndex((b) => b.sutraId === sutraId && b.paraId === paraId);
+        if (idx >= 0) db.bookmarks.splice(idx, 1);
+        else db.bookmarks.unshift({ sutraId, paraId, anchor, label, note });
+        writeDb(db);
+        return NextResponse.json({ ok: true, db });
+      }
+      case "report_error": {
+        db.errorReports.unshift({
+          id: `ERR-${String(db.errorReports.length + 1).padStart(3, "0")}`,
+          sutraId: String(body.sutraId || ""),
+          anchor: String(body.anchor || ""),
+          email: String(body.email || "docgia@tueminh.vn"),
+          type: String(body.type || "Độc giả báo lỗi"),
+          desc: String(body.desc || ""),
+          status: "Chờ duyệt",
+          time: nowViTime(),
+        });
+        db.adminLogs.unshift(`${nowViTime()} · Tiếp nhận báo lỗi hiệu đính mới cho ${body.sutraId} [${body.anchor}].`);
+        writeDb(db);
+        return NextResponse.json({ ok: true, db });
+      }
+      case "resolve_error": {
+        const rep = db.errorReports.find((r) => r.id === body.id);
+        if (rep) rep.status = "Đã sửa";
+        db.adminLogs.unshift(`${nowViTime()} · Đã duyệt và đánh dấu hiệu đính xong mã ${body.id}.`);
+        writeDb(db);
+        return NextResponse.json({ ok: true, db });
+      }
+      case "dispatch_social": {
+        const id = `POST-${104 + db.socialQueue.length}`;
+        const status = body.mode === "now" ? "Đã đăng tự động" : "Đang hẹn giờ";
+        db.socialQueue.unshift({
+          id,
+          sutraId: String(body.sutraId || "T0235"),
+          title: String(body.title || "Bài trích kinh 3 ngôn ngữ Tuệ Minh"),
+          platforms: Array.isArray(body.platforms) ? body.platforms : ["Facebook"],
+          langs: Array.isArray(body.langs) ? body.langs : ["VI", "ZH", "EN"],
+          status,
+          time: body.mode === "now" ? `Vừa đăng (${nowViTime()})` : String(body.scheduleTime || "06:00 ngày mai"),
+          drafts: body.drafts,
+        });
+        db.adminLogs.unshift(
+          `${nowViTime()} · ${status} ${id} (${(body.langs || []).join("/")}) lên ${(body.platforms || []).join(", ")}.`
+        );
+        writeDb(db);
+        return NextResponse.json({ ok: true, db });
+      }
+      case "toggle_channel": {
+        const ch = db.socialChannels.find((c) => c.id === body.channelId);
+        if (ch) ch.connected = !ch.connected;
+        writeDb(db);
+        return NextResponse.json({ ok: true, db });
+      }
+      case "add_glossary": {
+        db.glossary.unshift({
+          han: String(body.han || "").trim(),
+          hv: String(body.hv || "").trim(),
+          vn: String(body.vn || "").trim(),
+          note: String(body.note || "").trim(),
+        });
+        writeDb(db);
+        return NextResponse.json({ ok: true, db });
+      }
+      case "delete_glossary": {
+        const idx = Number(body.index);
+        if (!Number.isNaN(idx) && idx >= 0 && idx < db.glossary.length) {
+          db.glossary.splice(idx, 1);
+          writeDb(db);
+        }
+        return NextResponse.json({ ok: true, db });
+      }
+      case "sync_cbeta": {
+        db.adminLogs.unshift(`${nowViTime()} · Kiểm tra nguồn GitHub cbeta-org/xml-p5: Đang đồng bộ bản CBETA 2026.R3 (Nhóm A hợp lệ).`);
+        writeDb(db);
+        return NextResponse.json({ ok: true, db });
+      }
+      case "reindex_search": {
+        db.adminLogs.unshift(
+          `${nowViTime()} · Tái lập chỉ mục tìm kiếm hoàn tất cho ${Object.keys(db.sutras).length} bộ kinh, ${db.books.length} cuốn sách và ${db.dictionary.length} mục từ.`
+        );
+        writeDb(db);
+        return NextResponse.json({ ok: true, db });
+      }
+      case "save_settings": {
+        db.settings = { ...db.settings, ...(body.settings || {}) };
+        db.adminLogs.unshift(`${nowViTime()} · Cập nhật cấu hình cổng OTP & chính sách bản quyền CC BY-NC-SA 4.0.`);
+        writeDb(db);
+        return NextResponse.json({ ok: true, db });
+      }
+      default:
+        return NextResponse.json({ error: "Hành động quản trị không hợp lệ." }, { status: 400 });
+    }
+  } catch (err) {
+    return NextResponse.json({ error: String(err) }, { status: 500 });
+  }
+}

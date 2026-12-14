@@ -1,0 +1,325 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import { Search } from "lucide-react";
+import { SEARCH_EXPANSIONS } from "@/lib/constants";
+import { stripDiacritics } from "@/lib/indic";
+import type { SutraParagraph, SutraWork, TueMinhDatabase } from "@/types/tueminh";
+
+interface SearchViewProps {
+  db: TueMinhDatabase;
+  initialQuery: string;
+  onOpenSutra: (sid: string, pid?: string) => void;
+}
+
+export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
+  const [mode, setMode] = useState<"general" | "advanced" | "near">("general");
+  const [query, setQuery] = useState(initialQuery || "Tứ Thánh đế");
+  const [advRows, setAdvRows] = useState<{ op: string; term: string }[]>([
+    { op: "AND", term: "Bồ-tát" },
+    { op: "AND", term: "không" },
+  ]);
+  const [near1, setNear1] = useState("sắc");
+  const [near2, setNear2] = useState("không");
+  const [nearDist, setNearDist] = useState(15);
+  const [hv2han, setHv2han] = useState(true);
+  const [resTab, setResTab] = useState<"text" | "title" | "notes" | "similar" | "ai">("text");
+  const [catFacet, setCatFacet] = useState<string | null>(null);
+
+  const sutras = Object.values(db.sutras);
+
+  const results = useMemo(() => {
+    const qRaw = query.trim();
+    const qn = stripDiacritics(qRaw);
+    const exp = SEARCH_EXPANSIONS.find((e) => e.keys.some((k) => stripDiacritics(k) === qn || k === qRaw));
+    const extra = exp && hv2han ? [exp.han] : [];
+
+    const hitStr = (raw: string) => {
+      const h = stripDiacritics(raw);
+      if (mode === "general") {
+        return Boolean(qn) && (h.includes(qn) || extra.some((t) => h.includes(stripDiacritics(t))));
+      }
+      if (mode === "advanced") {
+        let ok = true;
+        advRows.forEach((r, i) => {
+          const t = stripDiacritics(r.term);
+          if (!t) return;
+          const has = h.includes(t);
+          ok = i === 0 ? has : r.op === "AND" ? ok && has : r.op === "OR" ? ok || has : ok && !has;
+        });
+        return ok;
+      }
+      const t1 = stripDiacritics(near1);
+      const t2 = stripDiacritics(near2);
+      return Boolean(t1 && t2) && h.includes(t1) && h.includes(t2) && Math.abs(h.indexOf(t1) - h.indexOf(t2)) <= nearDist + t1.length;
+    };
+
+    const textHits: { sutra: SutraWork; para: SutraParagraph; fields: { l: string; t: string }[] }[] = [];
+    const titleHits: SutraWork[] = [];
+    const noteHits: { sutra: SutraWork; para: SutraParagraph; nb: string }[] = [];
+    const similarHits: { sutra: SutraWork; para: SutraParagraph }[] = [];
+
+    sutras.forEach((s) => {
+      if (hitStr(`${s.id} ${s.titleVn} ${s.titleHan}`)) titleHits.push(s);
+      const tr = s.translations[0] || null;
+      s.paragraphs.forEach((p) => {
+        const vn = tr?.paragraphs[p.id]?.text || "";
+        const fields = [
+          { l: "Việt", t: vn },
+          { l: "Hán", t: p.han },
+          { l: "Hán–Việt", t: p.hv },
+          { l: "Pāli", t: p.pali || "" },
+        ].filter((f) => f.t && hitStr(f.t));
+
+        if (fields.length) {
+          textHits.push({ sutra: s, para: p, fields });
+          if (p.han.includes("如是我聞") || p.han.includes("般若")) similarHits.push({ sutra: s, para: p });
+        }
+        const nb =
+          p.collations.map((c) => c.detail).join(" ") + " " + (tr?.paragraphs[p.id]?.note || "");
+        if (nb.trim() && hitStr(nb)) noteHits.push({ sutra: s, para: p, nb });
+      });
+    });
+
+    return { exp, textHits, titleHits, noteHits, similarHits };
+  }, [query, mode, advRows, near1, near2, nearDist, hv2han, sutras]);
+
+  const catCounts: Record<string, number> = {};
+  results.textHits.forEach((h) => {
+    catCounts[h.sutra.categoryName] = (catCounts[h.sutra.categoryName] || 0) + 1;
+  });
+
+  const visibleTextHits = results.textHits.filter((h) => !catFacet || h.sutra.categoryName === catFacet);
+
+  return (
+    <div className="max-w-[1340px] w-full mx-auto px-4 py-5 space-y-4 text-xs">
+      <div className="rounded-xl bg-white border border-[#DCE3DE] p-4 sm:p-5 space-y-3 shadow-xs">
+        <div className="flex flex-wrap justify-between items-center gap-2 pb-2.5 border-b border-[#E8ECE9]">
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                ["general", "Tìm thường (Đa ngữ)"],
+                ["advanced", "Nâng cao (AND / OR / NOT / EXCLUDE)"],
+                ["near", "Tìm gần nhau (NEAR)"],
+              ] as [typeof mode, string][]
+            ).map(([m, label]) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setMode(m)}
+                className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer ${
+                  mode === m ? "bg-[#00843D] text-white" : "bg-[#F7F8F5] border border-[#DCE3DE] text-[#1F2924]"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <label className="flex items-center gap-1.5 font-semibold text-[#00843D] cursor-pointer">
+            <input type="checkbox" checked={hv2han} onChange={(e) => setHv2han(e.target.checked)} className="accent-[#00843D]" />
+            <span>Tự ánh xạ Hán–Việt → Hán tự</span>
+          </label>
+        </div>
+
+        {mode === "general" && (
+          <div className="flex gap-2">
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Nhập từ khóa Tiếng Việt, Hán văn, Pāli hoặc Phạn..."
+              className="flex-1 px-3 py-2 rounded-lg border border-[#DCE3DE] text-sm"
+            />
+            <button
+              type="button"
+              className="px-5 py-2 rounded-lg bg-[#00843D] text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Search className="w-4 h-4" /> Tìm kiếm
+            </button>
+          </div>
+        )}
+
+        {mode === "advanced" && (
+          <div className="space-y-2">
+            {advRows.map((row, idx) => (
+              <div key={idx} className="flex gap-2 items-center">
+                {idx === 0 ? (
+                  <span className="w-24 font-bold text-[#5C6B62]">Điều kiện 1</span>
+                ) : (
+                  <select
+                    value={row.op}
+                    onChange={(e) =>
+                      setAdvRows((rows) => rows.map((r, i) => (i === idx ? { ...r, op: e.target.value } : r)))
+                    }
+                    className="w-24 px-2 py-1.5 rounded border border-[#DCE3DE] font-mono"
+                  >
+                    {["AND", "OR", "NOT", "EXCLUDE"].map((o) => (
+                      <option key={o}>{o}</option>
+                    ))}
+                  </select>
+                )}
+                <input
+                  value={row.term}
+                  onChange={(e) =>
+                    setAdvRows((rows) => rows.map((r, i) => (i === idx ? { ...r, term: e.target.value } : r)))
+                  }
+                  className="flex-1 px-3 py-1.5 rounded border border-[#DCE3DE]"
+                />
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={() => setAdvRows((r) => [...r, { op: "EXCLUDE", term: "" }])}
+              className="px-3 py-1 rounded border border-[#DCE3DE] bg-[#F7F8F5] font-semibold cursor-pointer"
+            >
+              + Thêm điều kiện Boolean
+            </button>
+          </div>
+        )}
+
+        {mode === "near" && (
+          <div className="flex flex-wrap gap-2 items-center">
+            <input value={near1} onChange={(e) => setNear1(e.target.value)} className="px-3 py-1.5 rounded border border-[#DCE3DE]" />
+            <span className="font-mono font-bold text-[#8E1B22]">NEAR /</span>
+            <input
+              type="number"
+              value={nearDist}
+              onChange={(e) => setNearDist(Number(e.target.value) || 12)}
+              className="w-20 px-2 py-1.5 rounded border border-[#DCE3DE] font-mono"
+            />
+            <input value={near2} onChange={(e) => setNear2(e.target.value)} className="px-3 py-1.5 rounded border border-[#DCE3DE]" />
+          </div>
+        )}
+
+        {results.exp && (
+          <div className="p-2.5 rounded-lg bg-[#E8F5EE] border border-[#00843D]/30 text-[#1F2924]">
+            Ánh xạ Hán–Việt → Hán: <strong className="text-[#00843D] han-text">{results.exp.han}</strong> · Dị thể:{" "}
+            <span className="han-text">{results.exp.variants.join(", ")}</span> · Gần nghĩa:{" "}
+            <span>{results.exp.synonyms.join(", ")}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Result Tabs + Facets */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <aside className="lg:col-span-3 rounded-xl bg-white border border-[#DCE3DE] p-3.5 space-y-2 h-fit">
+          <div className="flex justify-between items-center pb-1.5 border-b border-[#E8ECE9]">
+            <strong className="text-[#00843D] uppercase">Bộ lọc Bộ loại</strong>
+            {catFacet && (
+              <button type="button" onClick={() => setCatFacet(null)} className="text-[#8E1B22] font-semibold cursor-pointer">
+                Xóa lọc
+              </button>
+            )}
+          </div>
+          {Object.entries(catCounts).map(([cat, cnt]) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setCatFacet((prev) => (prev === cat ? null : cat))}
+              className={`w-full px-2.5 py-1.5 rounded flex justify-between cursor-pointer ${
+                catFacet === cat ? "bg-[#00843D] text-white font-bold" : "hover:bg-[#E8F5EE]"
+              }`}
+            >
+              <span>{cat}</span>
+              <span className="font-mono">{cnt}</span>
+            </button>
+          ))}
+        </aside>
+
+        <div className="lg:col-span-9 space-y-3">
+          <div className="flex flex-wrap gap-1.5 bg-white p-1.5 rounded-xl border border-[#DCE3DE]">
+            {(
+              [
+                ["text", `Kinh văn (${results.textHits.length})`],
+                ["title", `Tên kinh (${results.titleHits.length})`],
+                ["notes", `Hiệu chú (${results.noteHits.length})`],
+                ["similar", `Câu tương đồng (${results.similarHits.length})`],
+                ["ai", "Tổng hợp AI"],
+              ] as [typeof resTab, string][]
+            ).map(([t, label]) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setResTab(t)}
+                className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer ${
+                  resTab === t ? "bg-[#00843D] text-white" : "text-[#5C6B62] hover:bg-[#F7F8F5]"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {resTab === "text" &&
+            (visibleTextHits.length ? (
+              visibleTextHits.map((h, i) => (
+                <div key={i} className="rounded-xl bg-white border border-[#DCE3DE] p-4 space-y-2 shadow-xs">
+                  <div className="flex justify-between items-center gap-2">
+                    <div>
+                      <span className="font-mono font-bold text-[#00843D]">{h.sutra.id}</span>{" "}
+                      <strong className="text-sm sutra-serif">{h.sutra.titleVn}</strong>{" "}
+                      <span className="line-anchor">[{h.para.anchor}]</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onOpenSutra(h.sutra.id, h.para.id)}
+                      className="px-3 py-1 rounded bg-[#00843D] text-white font-semibold cursor-pointer"
+                    >
+                      Mở đoạn kinh ▸
+                    </button>
+                  </div>
+                  {h.fields.map((f, j) => (
+                    <div key={j} className="p-2.5 rounded-lg bg-[#F7F8F5] border-l-4 border-[#00843D]">
+                      <strong className="text-[#8E1B22]">[{f.l}]</strong> {f.t}
+                    </div>
+                  ))}
+                </div>
+              ))
+            ) : (
+              <div className="p-8 text-center bg-white rounded-xl border border-[#DCE3DE] text-[#5C6B62]">
+                Không tìm thấy kết quả. Thầy thử tìm “Tứ Thánh đế”, “ưng vô sở trụ”, hoặc “Paññā”.
+              </div>
+            ))}
+
+          {resTab === "title" &&
+            results.titleHits.map((s) => (
+              <div key={s.id} className="p-3.5 rounded-xl bg-white border border-[#DCE3DE] flex justify-between items-center">
+                <div>
+                  <span className="font-mono font-bold text-[#00843D]">{s.id}</span> <strong>{s.titleVn}</strong>{" "}
+                  <span className="han-text text-[#5C6B62]">{s.titleHan}</span>
+                </div>
+                <button type="button" onClick={() => onOpenSutra(s.id)} className="px-3 py-1 rounded bg-[#00843D] text-white font-semibold cursor-pointer">
+                  Mở kinh
+                </button>
+              </div>
+            ))}
+
+          {resTab === "notes" &&
+            results.noteHits.map((n, i) => (
+              <div key={i} className="p-3.5 rounded-xl bg-white border border-[#DCE3DE]">
+                <strong className="text-[#00843D]">{n.sutra.id} [{n.para.anchor}]</strong>: {n.nb}
+              </div>
+            ))}
+
+          {resTab === "similar" &&
+            results.similarHits.map((x, i) => (
+              <div key={i} className="p-3.5 rounded-xl bg-white border border-[#DCE3DE]">
+                <strong className="text-[#00843D]">{x.sutra.id} [{x.para.anchor}]</strong>:{" "}
+                <span className="han-text">{x.para.han}</span>
+              </div>
+            ))}
+
+          {resTab === "ai" && (
+            <div className="p-5 rounded-xl bg-[#E8F5EE] border border-[#00843D]/30 space-y-2">
+              <div className="font-bold text-sm text-[#00843D]">Tổng hợp AI Đa Ngữ cho “{query}”</div>
+              <p className="leading-relaxed">
+                Tìm thấy <strong>{results.textHits.length}</strong> kinh văn liên quan trong kho Pāli – Hán – Việt.
+                Hệ thống sẵn sàng kết nối Elasticsearch &amp; RAG khi nạp toàn bộ 4.758 bộ kinh CBETA Nhóm A.
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

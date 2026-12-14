@@ -1,0 +1,15 @@
+# Automatic Free HTTPS (Let's Encrypt) Reverse Proxy for quanglam.net
+quanglam.net, www.quanglam.net {
+  encode zstd gzip
+
+  # Redirect www.quanglam.net -> https://quanglam.net
+  @www host www.quanglam.net
+  redir @www https://quanglam.net{uri} permanent
+
+  reverse_proxy cbeta-tueminh:3000 {
+    header_up Host {host}
+    header_up X-Real-IP {remote_host}
+    header_up X-Forwarded-For {remote_host}
+    header_up X-Forwarded-Proto {scheme}
+  }
+}

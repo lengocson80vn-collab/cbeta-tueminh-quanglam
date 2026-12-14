@@ -1,0 +1,541 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import { Volume2, Square, Plus, BookOpen, Copy, Search } from "lucide-react";
+import { iastToDevanagari, iastToVnPhonetic, stripDiacritics } from "@/lib/indic";
+import { prepareIndicPayload } from "./AudioPlayerBar";
+import type { AudioLang, MemberAccount, TueMinhDatabase } from "@/types/tueminh";
+
+interface DictionaryViewProps {
+  db: TueMinhDatabase;
+  initialQuery: string;
+  user: MemberAccount | null;
+  onJumpSutra: (sid: string, pid?: string) => void;
+  onRunSearch: (q: string) => void;
+  onDbUpdated: (db: TueMinhDatabase) => void;
+  onOpenAuth: () => void;
+  showToast: (msg: string) => void;
+}
+
+export function DictionaryView({
+  db,
+  initialQuery,
+  user,
+  onJumpSutra,
+  onRunSearch,
+  onDbUpdated,
+  onOpenAuth,
+  showToast,
+}: DictionaryViewProps) {
+  const [query, setQuery] = useState(initialQuery || "");
+  const [langFilter, setLangFilter] = useState<"all" | "en" | "pali" | "sanskrit" | "zh">("all");
+  const [topicFilter, setTopicFilter] = useState("Tất cả");
+  const [selectedId, setSelectedId] = useState(db.dictionary[0]?.id || "");
+  const [showAdd, setShowAdd] = useState(false);
+
+  // Add entry state
+  const [inVn, setInVn] = useState("");
+  const [inEn, setInEn] = useState("");
+  const [inPali, setInPali] = useState("");
+  const [inSkt, setInSkt] = useState("");
+  const [inHan, setInHan] = useState("");
+  const [inTopic, setInTopic] = useState("Giáo lý Cốt lõi");
+  const [inDef, setInDef] = useState("");
+
+  // Pāli & Sanskrit Audio Studio state
+  const [indicLang, setIndicLang] = useState<"pali" | "sanskrit">("pali");
+  const [indicText, setIndicText] = useState("Namo tassa bhagavato arahato sammāsambuddhassa. Evaṃ me sutaṃ.");
+
+  const topics = useMemo(
+    () => ["Tất cả", ...Array.from(new Set(db.dictionary.map((d) => d.topic || "Giáo lý Cốt lõi")))],
+    [db.dictionary]
+  );
+
+  const filtered = useMemo(() => {
+    const qn = stripDiacritics(query.trim());
+    return db.dictionary.filter((d) => {
+      if (topicFilter !== "Tất cả" && d.topic !== topicFilter) return false;
+      if (!qn) return true;
+      if (langFilter === "en") return stripDiacritics(d.en).includes(qn);
+      if (langFilter === "pali") return stripDiacritics(d.pali).includes(qn);
+      if (langFilter === "sanskrit") return stripDiacritics(d.sanskrit).includes(qn);
+      if (langFilter === "zh") return stripDiacritics(`${d.han} ${d.hanSimp || ""} ${d.hv}`).includes(qn);
+      return stripDiacritics(`${d.hv} ${d.han} ${d.hanSimp || ""} ${d.pali} ${d.sanskrit} ${d.en} ${d.vn}`).includes(qn);
+    });
+  }, [db.dictionary, query, langFilter, topicFilter]);
+
+  const activeEntry = filtered.find((d) => d.id === selectedId) || filtered[0] || null;
+
+  const speakTerm = (lang: AudioLang, rawText: string, rate = 0.9) => {
+    if (!rawText) return;
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+        const payload = prepareIndicPayload(lang, rawText);
+        const u = new SpeechSynthesisUtterance(payload.text);
+        u.lang = payload.langCode;
+        u.rate = rate;
+        if (payload.voice) u.voice = payload.voice;
+        window.speechSynthesis.speak(u);
+        showToast(`🔊 Đang phát âm (${lang.toUpperCase()}): “${rawText.slice(0, 44)}”`);
+        return;
+      } catch {
+        // ignore
+      }
+    }
+    showToast(`Chuyển tự Devanāgarī: ${iastToDevanagari(rawText)}`);
+  };
+
+  const stopSpeech = () => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    showToast("Đã dừng đọc âm thanh.");
+  };
+
+  const handleAddEntry = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || (user.role !== "admin" && user.role !== "editor")) {
+      showToast("Cần đăng nhập Admin / Dịch giả để thêm mục từ mới!");
+      onOpenAuth();
+      return;
+    }
+    const res = await fetch("/api/dictionary", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        hv: inVn,
+        en: inEn,
+        pali: inPali,
+        sanskrit: inSkt,
+        han: inHan,
+        topic: inTopic,
+        vn: inDef,
+        authorName: user.name,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast(data.error || "Lỗi thêm mục từ");
+      return;
+    }
+    onDbUpdated(data.db);
+    setSelectedId(data.entry.id);
+    setInVn("");
+    setInEn("");
+    setInPali("");
+    setInSkt("");
+    setInHan("");
+    setInDef("");
+    setShowAdd(false);
+    showToast(`Đã lưu “${data.entry.hv}” vào Tuệ Minh Phật Học Đại Từ Điển!`);
+  };
+
+  return (
+    <div className="max-w-[1340px] w-full mx-auto px-4 py-5 space-y-5 text-xs">
+      {/* Header & Search Bar */}
+      <div className="rounded-xl bg-white border border-[#DCE3DE] p-4 sm:p-5 space-y-3.5 shadow-xs">
+        <div className="flex flex-wrap justify-between items-center gap-3 pb-3 border-b border-[#E8ECE9]">
+          <div>
+            <span className="px-2 py-0.5 rounded bg-[#E8F5EE] text-[#00843D] font-bold uppercase text-[10px]">
+              Từ điển Đa ngữ 5 Ngôn ngữ · Kèm Đọc Âm Thanh
+            </span>
+            <h1 className="text-lg sm:text-xl font-extrabold sutra-serif text-[#1F2924] mt-1">
+              Tuệ Minh Phật Học Đại Từ Điển (Anh · Pāli · Phạn · Trung → Tiếng Việt)
+            </h1>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowAdd((v) => !v)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" /> Thêm mục từ mới (Admin)
+          </button>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <div className="relative flex-1 min-w-[220px]">
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Tra thuật ngữ bằng Tiếng Anh, Pāli, Phạn (Sanskrit), Tiếng Trung (Phồn/Giản) hoặc Tiếng Việt..."
+              className="w-full px-3.5 py-2 rounded-lg border border-[#DCE3DE] bg-[#F7F8F5] text-sm focus:outline-none focus:ring-2 focus:ring-[#00843D]"
+            />
+          </div>
+          <div className="inline-flex rounded-lg border border-[#DCE3DE] bg-[#F7F8F5] p-0.5">
+            {(
+              [
+                ["all", "Tất cả"],
+                ["en", "Anh"],
+                ["pali", "Pāli"],
+                ["sanskrit", "Phạn"],
+                ["zh", "Trung"],
+              ] as [typeof langFilter, string][]
+            ).map(([k, lbl]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setLangFilter(k)}
+                className={`px-2.5 py-1.5 rounded font-bold cursor-pointer ${
+                  langFilter === k ? "bg-[#00843D] text-white" : "text-[#5C6B62]"
+                }`}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[#5C6B62] font-semibold">Tra nhanh:</span>
+          {["Emptiness", "Paññā", "Śūnyatā", "四聖諦", "Mindfulness", "Anattā", "Kullūpama"].map((c) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => {
+                setLangFilter("all");
+                setTopicFilter("Tất cả");
+                setQuery(c);
+              }}
+              className="px-2.5 py-0.5 rounded-full bg-[#F7F8F5] border border-[#DCE3DE] hover:border-[#00843D] cursor-pointer"
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+
+        {/* Admin Add Entry Form */}
+        {showAdd && (
+          <form onSubmit={handleAddEntry} className="pt-3 border-t border-[#E8ECE9] space-y-2.5">
+            <div className="font-bold text-[#8E1B22]">Biên soạn mục từ mới (Tự động lưu CSDL &amp; đồng bộ Trình đọc)</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+              <input required value={inVn} onChange={(e) => setInVn(e.target.value)} placeholder="Tiếng Việt / Hán–Việt *" className="px-2.5 py-1.5 rounded border border-[#DCE3DE]" />
+              <input required value={inEn} onChange={(e) => setInEn(e.target.value)} placeholder="Tiếng Anh *" className="px-2.5 py-1.5 rounded border border-[#DCE3DE]" />
+              <input value={inPali} onChange={(e) => setInPali(e.target.value)} placeholder="Tiếng Pāli" className="px-2.5 py-1.5 rounded border border-[#DCE3DE]" />
+              <input value={inSkt} onChange={(e) => setInSkt(e.target.value)} placeholder="Tiếng Phạn (Sanskrit)" className="px-2.5 py-1.5 rounded border border-[#DCE3DE]" />
+              <input required value={inHan} onChange={(e) => setInHan(e.target.value)} placeholder="Tiếng Trung *" className="px-2.5 py-1.5 rounded border border-[#DCE3DE] han-text" />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <select value={inTopic} onChange={(e) => setInTopic(e.target.value)} className="sm:col-span-3 px-2.5 py-1.5 rounded border border-[#DCE3DE]">
+                <option>Giáo lý Cốt lõi</option>
+                <option>Bát-nhã &amp; Trung Quán</option>
+                <option>Thực hành &amp; Thiền quán</option>
+                <option>Nhân danh &amp; Địa danh</option>
+              </select>
+              <input required value={inDef} onChange={(e) => setInDef(e.target.value)} placeholder="Giải nghĩa Tiếng Việt học thuật *" className="sm:col-span-7 px-2.5 py-1.5 rounded border border-[#DCE3DE]" />
+              <button type="submit" className="sm:col-span-2 py-1.5 rounded bg-[#00843D] text-white font-bold cursor-pointer">
+                Lưu mục từ
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+
+      {/* Topic Pills */}
+      <div className="flex flex-wrap justify-between items-center gap-2 bg-white px-4 py-2.5 rounded-xl border border-[#DCE3DE]">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="font-bold text-[#5C6B62]">Chủ đề:</span>
+          {topics.map((tp) => (
+            <button
+              key={tp}
+              type="button"
+              onClick={() => setTopicFilter(tp)}
+              className={`px-2.5 py-1 rounded-full border cursor-pointer ${
+                topicFilter === tp
+                  ? "bg-[#00843D] text-white border-[#00843D] font-bold"
+                  : "bg-[#F7F8F5] border-[#DCE3DE] hover:border-[#00843D]"
+              }`}
+            >
+              {tp}
+            </button>
+          ))}
+        </div>
+        <span className="text-[#5C6B62] font-semibold">
+          Hiển thị {filtered.length} / {db.dictionary.length} mục từ
+        </span>
+      </div>
+
+      {/* Master-Detail Dictionary */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <aside className="lg:col-span-4 rounded-xl bg-white border border-[#DCE3DE] p-3 space-y-2 max-h-[560px] overflow-y-auto">
+          <div className="font-extrabold text-[#00843D] uppercase pb-1.5 border-b border-[#E8ECE9]">
+            Danh mục Thuật ngữ
+          </div>
+          {filtered.map((d) => (
+            <button
+              key={d.id}
+              type="button"
+              onClick={() => setSelectedId(d.id)}
+              className={`w-full text-left p-2.5 rounded-lg border transition cursor-pointer ${
+                activeEntry?.id === d.id
+                  ? "border-[#00843D] bg-[#E8F5EE]"
+                  : "border-[#DCE3DE] bg-[#F7F8F5] hover:border-[#00843D]"
+              }`}
+            >
+              <div className="flex justify-between items-baseline gap-2">
+                <strong className="text-sm text-[#00843D]">{d.hv}</strong>
+                <span className="han-text font-semibold">{d.han}</span>
+              </div>
+              <div className="text-[#5C6B62] truncate mt-0.5">
+                Pāli: {d.pali} · Phạn: {d.sanskrit}
+              </div>
+              <div className="italic text-[#5C6B62] truncate">EN: {d.en}</div>
+            </button>
+          ))}
+        </aside>
+
+        <div className="lg:col-span-8 rounded-xl bg-white border border-[#DCE3DE] p-5 space-y-4">
+          {activeEntry ? (
+            <>
+              <div className="flex flex-wrap justify-between items-start gap-2 pb-3 border-b border-[#E8ECE9]">
+                <div>
+                  <span className="px-2 py-0.5 rounded-full bg-[#E8F5EE] text-[#00843D] font-bold">{activeEntry.topic}</span>
+                  <h2 className="text-xl sm:text-2xl font-extrabold sutra-serif text-[#1F2924] mt-1">{activeEntry.hv}</h2>
+                </div>
+                <div className="flex gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const txt = `${activeEntry.hv} | Trung: ${activeEntry.han} | Pāli: ${activeEntry.pali} | Phạn: ${activeEntry.sanskrit} | Anh: ${activeEntry.en}\nNghĩa: ${activeEntry.vn}`;
+                      navigator.clipboard?.writeText(txt).catch(() => {});
+                      showToast("Đã sao chép mục từ 5 ngôn ngữ!");
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#DCE3DE] bg-[#F7F8F5] hover:border-[#00843D] font-semibold cursor-pointer"
+                  >
+                    <Copy className="w-3.5 h-3.5" /> Sao chép
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onRunSearch(activeEntry.hv.split(" (")[0])}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-[#00843D] text-white font-bold cursor-pointer"
+                  >
+                    <Search className="w-3.5 h-3.5" /> Tìm trong Đại Tạng Kinh
+                  </button>
+                </div>
+              </div>
+
+              {/* 4 Source Languages + 🔊 Pronunciation Buttons + Devanāgarī */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="p-3 rounded-lg bg-[#F7F8F5] border border-[#DCE3DE] space-y-1">
+                  <div className="flex justify-between items-center">
+                    <span className="font-bold text-[#5C6B62]">Tiếng Trung (Phồn · Giản)</span>
+                    <button
+                      type="button"
+                      onClick={() => speakTerm("zh", activeEntry.han.split("・")[0])}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#00843D]/15 text-[#00843D] font-bold hover:bg-[#00843D] hover:text-white cursor-pointer"
+                    >
+                      <Volume2 className="w-3 h-3" /> Nghe
+                    </button>
+                  </div>
+                  <div className="han-text text-base font-bold text-[#00843D]">{activeEntry.han}</div>
+                </div>
+
+                <div className="p-3 rounded-lg bg-[#F7F8F5] border border-[#DCE3DE] space-y-1">
+                  <div className="flex justify-between items-center">
+                    <span className="font-bold text-[#5C6B62]">Tiếng Anh (English)</span>
+                    <button
+                      type="button"
+                      onClick={() => speakTerm("en", activeEntry.en.split("·")[0].trim())}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#00843D]/15 text-[#00843D] font-bold hover:bg-[#00843D] hover:text-white cursor-pointer"
+                    >
+                      <Volume2 className="w-3 h-3" /> Nghe
+                    </button>
+                  </div>
+                  <div className="text-sm font-bold">{activeEntry.en}</div>
+                </div>
+
+                <div className="p-3 rounded-lg bg-[#F7F8F5] border border-[#DCE3DE] space-y-1">
+                  <div className="flex justify-between items-center">
+                    <span className="font-bold text-[#5C6B62]">Tiếng Pāli (Nam truyền)</span>
+                    {activeEntry.pali !== "—" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const w = activeEntry.pali.split("(")[0].trim();
+                          setIndicLang("pali");
+                          setIndicText(w);
+                          speakTerm("pali", w, 0.88);
+                        }}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#D97706]/15 text-[#B45309] font-bold hover:bg-[#D97706] hover:text-white cursor-pointer"
+                      >
+                        <Volume2 className="w-3 h-3" /> Nghe Pāli
+                      </button>
+                    )}
+                  </div>
+                  <div className="pali-text text-sm font-bold italic">{activeEntry.pali}</div>
+                  {activeEntry.pali !== "—" && (
+                    <div className="text-[#00843D] font-semibold">
+                      Devanāgarī: {iastToDevanagari(activeEntry.pali.split("(")[0].trim())}
+                    </div>
+                  )}
+                </div>
+
+                <div className="p-3 rounded-lg bg-[#F7F8F5] border border-[#DCE3DE] space-y-1">
+                  <div className="flex justify-between items-center">
+                    <span className="font-bold text-[#5C6B62]">Tiếng Phạn (Sanskrit)</span>
+                    {activeEntry.sanskrit !== "—" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const w = activeEntry.sanskrit.split("(")[0].trim();
+                          setIndicLang("sanskrit");
+                          setIndicText(w);
+                          speakTerm("sanskrit", w, 0.88);
+                        }}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#8E1B22]/15 text-[#8E1B22] font-bold hover:bg-[#8E1B22] hover:text-white cursor-pointer"
+                      >
+                        <Volume2 className="w-3 h-3" /> Nghe Phạn
+                      </button>
+                    )}
+                  </div>
+                  <div className="pali-text text-sm font-bold italic">{activeEntry.sanskrit}</div>
+                  {activeEntry.sanskrit !== "—" && (
+                    <div className="text-[#8E1B22] font-semibold">
+                      Devanāgarī: {iastToDevanagari(activeEntry.sanskrit.split("(")[0].trim())}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <h3 className="font-extrabold uppercase tracking-wide text-[#00843D]">
+                  Giải nghĩa Tiếng Việt (Tuệ Minh Phật Học Đại Từ Điển)
+                </h3>
+                <p className="sutra-serif text-sm sm:text-base leading-relaxed">{activeEntry.vn}</p>
+              </div>
+
+              {activeEntry.etymology && (
+                <div className="p-3.5 rounded-lg bg-[#F7F8F5] border border-[#DCE3DE] space-y-1">
+                  <div className="font-bold text-[#1F2924]">Ngữ nguyên &amp; Đối chiếu Nam – Bắc truyền</div>
+                  <p className="text-[#5C6B62] leading-relaxed">{activeEntry.etymology}</p>
+                </div>
+              )}
+
+              <div className="pt-2 border-t border-[#E8ECE9] space-y-2">
+                <div className="font-bold">Kinh chứng liên kết trực tiếp trong Đại Tạng Kinh:</div>
+                <div className="flex flex-wrap gap-2">
+                  {activeEntry.refs.length ? (
+                    activeEntry.refs.map((r, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => onJumpSutra(r.sutraId, r.paraId)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#E8F5EE] text-[#00843D] border border-[#00843D]/30 font-semibold hover:bg-[#00843D] hover:text-white transition cursor-pointer"
+                      >
+                        <BookOpen className="w-3.5 h-3.5" /> {r.label}
+                      </button>
+                    ))
+                  ) : (
+                    <span className="text-[#5C6B62]">Nhấn “Tìm trong Đại Tạng Kinh” để tra toàn bộ xuất hiện.</span>
+                  )}
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="p-8 text-center text-[#5C6B62]">Không tìm thấy mục từ phù hợp.</div>
+          )}
+        </div>
+      </div>
+
+      {/* PĀLI & SANSKRIT AUDIO PRONUNCIATION & CHANTING STUDIO */}
+      <div className="rounded-xl bg-white border-2 border-[#00843D]/40 p-5 space-y-3.5 shadow-xs">
+        <div className="flex flex-wrap justify-between items-center gap-2 pb-2.5 border-b border-[#E8ECE9]">
+          <div>
+            <span className="px-2 py-0.5 rounded bg-[#8E1B22] text-white font-bold uppercase text-[10px]">
+              Phòng Tập Đọc &amp; Tụng Pāli · Phạn (IAST ↔ Devanāgarī)
+            </span>
+            <h2 className="text-base font-extrabold sutra-serif text-[#1F2924] mt-1">
+              Công Cụ Đọc Âm Thanh Tiếng Pāli &amp; Tiếng Phạn (Sanskrit)
+            </h2>
+          </div>
+          <div className="inline-flex rounded-lg border border-[#DCE3DE] bg-[#F7F8F5] p-0.5">
+            <button
+              type="button"
+              onClick={() => setIndicLang("pali")}
+              className={`px-3 py-1 rounded font-bold cursor-pointer ${
+                indicLang === "pali" ? "bg-[#00843D] text-white" : "text-[#5C6B62]"
+              }`}
+            >
+              ☸ Tiếng Pāli
+            </button>
+            <button
+              type="button"
+              onClick={() => setIndicLang("sanskrit")}
+              className={`px-3 py-1 rounded font-bold cursor-pointer ${
+                indicLang === "sanskrit" ? "bg-[#8E1B22] text-white" : "text-[#5C6B62]"
+              }`}
+            >
+              🕉 Tiếng Phạn (Sanskrit)
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-6 space-y-2.5">
+            <textarea
+              rows={3}
+              value={indicText}
+              onChange={(e) => setIndicText(e.target.value)}
+              className="w-full p-3 rounded-lg border border-[#DCE3DE] bg-[#F7F8F5] pali-text text-sm focus:outline-none focus:ring-2 focus:ring-[#00843D]"
+            />
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { l: "pali" as const, lbl: "Pāli: Namo tassa…", txt: "Namo tassa bhagavato arahato sammāsambuddhassa." },
+                { l: "pali" as const, lbl: "Pāli: Evaṃ me sutaṃ", txt: "Evaṃ me sutaṃ. Ekaṃ samayaṃ bhagavā sāvatthiyaṃ viharati." },
+                { l: "sanskrit" as const, lbl: "Phạn: Chú Tâm Kinh", txt: "Gate gate pāragate pārasaṃgate bodhi svāhā." },
+                { l: "sanskrit" as const, lbl: "Phạn: Ưng vô sở trụ", txt: "Apratiṣṭhitaṃ cittam utpādayitavyam." },
+              ].map((s) => (
+                <button
+                  key={s.lbl}
+                  type="button"
+                  onClick={() => {
+                    setIndicLang(s.l);
+                    setIndicText(s.txt);
+                    speakTerm(s.l, s.txt, 0.88);
+                  }}
+                  className="px-2.5 py-1 rounded-full bg-[#F7F8F5] border border-[#DCE3DE] hover:border-[#00843D] cursor-pointer"
+                >
+                  {s.lbl}
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => speakTerm(indicLang, indicText, 0.95)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#00843D] hover:bg-[#006830] text-white font-bold cursor-pointer"
+              >
+                <Volume2 className="w-4 h-4" /> Đọc chuẩn học thuật (0.95x)
+              </button>
+              <button
+                type="button"
+                onClick={() => speakTerm(indicLang, indicText, 0.74)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#D97706] hover:bg-[#B45309] text-white font-bold cursor-pointer"
+              >
+                ☸ Tụng đọc chậm (0.74x)
+              </button>
+              <button
+                type="button"
+                onClick={stopSpeech}
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-[#DCE3DE] bg-[#F7F8F5] cursor-pointer"
+              >
+                <Square className="w-3.5 h-3.5" /> Dừng
+              </button>
+            </div>
+          </div>
+
+          <div className="lg:col-span-6 space-y-2.5">
+            <div className="p-3.5 rounded-lg bg-[#E8F5EE] border border-[#00843D]/30 space-y-1">
+              <div className="font-bold text-[#00843D]">Chuyển tự tự động sang Devanāgarī (Cầu nối âm vị chuẩn Ấn Độ):</div>
+              <div className="text-lg font-bold text-[#1F2924] leading-relaxed">{iastToDevanagari(indicText) || "—"}</div>
+            </div>
+            <div className="p-3.5 rounded-lg bg-[#F7F8F5] border border-[#DCE3DE] space-y-1">
+              <div className="font-bold text-[#8E1B22]">Gợi ý phát âm gần âm Tiếng Việt (dành cho Tăng Ni &amp; học viên):</div>
+              <div className="sutra-serif text-sm leading-relaxed">{iastToVnPhonetic(indicText) || "—"}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
