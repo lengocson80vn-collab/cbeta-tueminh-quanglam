@@ -23,7 +23,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
   const [near2, setNear2] = useState("không");
   const [nearDist, setNearDist] = useState(15);
   const [hv2han, setHv2han] = useState(true);
-  const [resTab, setResTab] = useState<"text" | "title" | "notes" | "similar" | "ai">("text");
+  const [resTab, setResTab] = useState<"text" | "title" | "notes" | "books" | "similar" | "ai">("text");
   const [catFacet, setCatFacet] = useState<string | null>(null);
 
   const sutras = Object.values(db.sutras);
@@ -69,6 +69,8 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
           { l: "Hán", t: p.han },
           { l: "Hán–Việt", t: p.hv },
           { l: "Pāli", t: p.pali || "" },
+          { l: "Phạn", t: p.sanskrit || "" },
+          { l: "English", t: p.en || "" },
         ].filter((f) => f.t && hitStr(f.t));
 
         if (fields.length) {
@@ -81,8 +83,14 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
       });
     });
 
-    return { exp, textHits, titleHits, noteHits, similarHits };
-  }, [query, mode, advRows, near1, near2, nearDist, hv2han, sutras]);
+    const bookHits = db.books.flatMap((b) =>
+      b.pages
+        .filter((pg) => hitStr(`${pg.chapter} ${pg.text} ${pg.zh || ""} ${pg.en || ""}`))
+        .map((pg) => ({ book: b, pg }))
+    );
+
+    return { exp, textHits, titleHits, noteHits, similarHits, bookHits };
+  }, [query, mode, advRows, near1, near2, nearDist, hv2han, sutras, db.books]);
 
   const catCounts: Record<string, number> = {};
   results.textHits.forEach((h) => {
@@ -200,6 +208,10 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
         )}
       </div>
 
+      <a href={`/tra-cuu-cbeta?q=${encodeURIComponent(query.trim())}`} className="block p-3 rounded-xl border border-[#E0A94A]/40 bg-[#432817] font-bold text-[#F2BE5C]">
+        Tìm chữ Hán trên toàn bộ CBETA ▸
+      </a>
+
       {/* Result Tabs + Facets */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <aside className="lg:col-span-3 rounded-xl bg-white border border-[#5F3D23] p-3.5 space-y-2 h-fit">
@@ -233,6 +245,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                 ["text", `Kinh văn (${results.textHits.length})`],
                 ["title", `Tên kinh (${results.titleHits.length})`],
                 ["notes", `Hiệu chú (${results.noteHits.length})`],
+                ["books", `Sách (${results.bookHits.length})`],
                 ["similar", `Câu tương đồng (${results.similarHits.length})`],
                 ["ai", "Tổng hợp AI"],
               ] as [typeof resTab, string][]
@@ -278,6 +291,14 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
             ) : (
               <div className="p-8 text-center bg-white rounded-xl border border-[#5F3D23] text-[#CFB48E]">
                 Không tìm thấy kết quả. Thầy thử tìm “Tứ Thánh đế”, “ưng vô sở trụ”, hoặc “Paññā”.
+              </div>
+            ))}
+
+          {resTab === "books" &&
+            results.bookHits.map((x, i) => (
+              <div key={i} className="p-3.5 rounded-xl bg-white border border-[#5F3D23] space-y-1">
+                <strong className="text-[#F2BE5C]">{x.book.title}</strong> · trang {x.pg.page} · {x.book.author}
+                <div className="leading-relaxed">{x.pg.text}</div>
               </div>
             ))}
 

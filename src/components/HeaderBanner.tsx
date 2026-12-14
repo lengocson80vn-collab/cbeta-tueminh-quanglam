@@ -209,6 +209,15 @@ export function HeaderBanner({
               <span>{t.nav_source}</span>
             </a>
           )}
+          {[
+            ["/dai-tang", "Đại Tạng chữ Hán"],
+            ["/tra-cuu-cbeta", "Tra cứu CBETA"],
+            ...(adminArea ? [["/quan-tri/dai-tang", "Nhập kinh hàng loạt"]] : []),
+          ].map(([href, label]) => (
+            <a key={href} href={href} className="px-2.5 py-2 rounded text-xs font-bold uppercase tracking-wide text-[#FFE7A8] hover:bg-[#70141A]">
+              {label}
+            </a>
+          ))}
         </div>
       </nav>
     </header>
