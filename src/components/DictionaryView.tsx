@@ -4,9 +4,11 @@ import React, { useMemo, useState } from "react";
 import { Volume2, Square, Plus, BookOpen, Copy, Search } from "lucide-react";
 import { iastToDevanagari, iastToVnPhonetic, stripDiacritics } from "@/lib/indic";
 import { prepareIndicPayload } from "./AudioPlayerBar";
+import { EditModal } from "./EditModal";
 import type { AudioLang, MemberAccount, TueMinhDatabase } from "@/types/tueminh";
 
 interface DictionaryViewProps {
+  adminArea?: boolean;
   db: TueMinhDatabase;
   initialQuery: string;
   user: MemberAccount | null;
@@ -18,6 +20,7 @@ interface DictionaryViewProps {
 }
 
 export function DictionaryView({
+  adminArea = false,
   db,
   initialQuery,
   user,
@@ -32,6 +35,8 @@ export function DictionaryView({
   const [topicFilter, setTopicFilter] = useState("Tất cả");
   const [selectedId, setSelectedId] = useState(db.dictionary[0]?.id || "");
   const [showAdd, setShowAdd] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const canEdit = adminArea && (user?.role === "admin" || user?.role === "editor");
 
   // Add entry state
   const [inVn, setInVn] = useState("");
@@ -131,6 +136,22 @@ export function DictionaryView({
     showToast(`Đã lưu “${data.entry.hv}” vào Tuệ Minh Phật Học Đại Từ Điển!`);
   };
 
+  const sendEntry = async (method: "PUT" | "DELETE", payload: Record<string, string>) => {
+    const res = await fetch("/api/dictionary", {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast(data.error || "Chưa lưu được, vui lòng thử lại.");
+      return false;
+    }
+    onDbUpdated(data.db);
+    showToast(method === "PUT" ? "Đã lưu thay đổi." : "Đã xoá mục từ.");
+    return true;
+  };
+
   return (
     <div className="max-w-[1340px] w-full mx-auto px-4 py-5 space-y-5 text-xs">
       {/* Header & Search Bar */}
@@ -144,6 +165,7 @@ export function DictionaryView({
               Tuệ Minh Phật Học Đại Từ Điển (Anh · Pāli · Phạn · Trung → Tiếng Việt)
             </h1>
           </div>
+          {canEdit && (
           <button
             type="button"
             onClick={() => setShowAdd((v) => !v)}
@@ -151,6 +173,7 @@ export function DictionaryView({
           >
             <Plus className="w-3.5 h-3.5" /> Thêm mục từ mới (Admin)
           </button>
+          )}
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -292,7 +315,25 @@ export function DictionaryView({
                   <span className="px-2 py-0.5 rounded-full bg-[#432817] text-[#F2BE5C] font-bold">{activeEntry.topic}</span>
                   <h2 className="text-xl sm:text-2xl font-extrabold sutra-serif text-[#F3E6CC] mt-1">{activeEntry.hv}</h2>
                 </div>
-                <div className="flex gap-1.5">
+                <div className="flex flex-wrap gap-1.5">
+                  {canEdit && (
+                    <>
+                      <button type="button" onClick={() => setEditing(true)} className="px-3 py-1.5 rounded border border-[#E0A94A] font-bold cursor-pointer">
+                        Sửa
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.confirm(`Xoá hẳn mục từ “${activeEntry.hv}”? Không lấy lại được.`)) {
+                            sendEntry("DELETE", { id: activeEntry.id });
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded border border-red-400 text-red-300 font-bold cursor-pointer"
+                      >
+                        Xoá
+                      </button>
+                    </>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
@@ -536,6 +577,22 @@ export function DictionaryView({
           </div>
         </div>
       </div>
+      {editing && activeEntry && (
+        <EditModal
+          title={`Sửa mục từ: ${activeEntry.hv}`}
+          fields={[
+            { key: "hv", label: "Tiếng Việt / Hán–Việt", value: activeEntry.hv },
+            { key: "en", label: "Tiếng Anh", value: activeEntry.en },
+            { key: "pali", label: "Tiếng Pāli", value: activeEntry.pali },
+            { key: "sanskrit", label: "Tiếng Phạn", value: activeEntry.sanskrit },
+            { key: "han", label: "Tiếng Trung", value: activeEntry.han },
+            { key: "topic", label: "Chủ đề", value: activeEntry.topic },
+            { key: "vn", label: "Giải nghĩa", value: activeEntry.vn, rows: 4 },
+          ]}
+          onSave={(changed) => sendEntry("PUT", { id: activeEntry.id, ...changed })}
+          onClose={() => setEditing(false)}
+        />
+      )}
     </div>
   );
 }

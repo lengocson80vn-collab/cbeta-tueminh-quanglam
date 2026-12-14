@@ -209,6 +209,7 @@ export function TueMinhApp({ initialDb, initialUser, adminArea = false }: TueMin
 
         {view === "dict" && (
           <DictionaryView
+            adminArea={adminArea}
             db={db}
             initialQuery={dictQuery}
             user={user}
@@ -225,6 +226,7 @@ export function TueMinhApp({ initialDb, initialUser, adminArea = false }: TueMin
 
         {view === "scholar" && (
           <ScholarLibraryView
+            adminArea={adminArea}
             key={`${scholarTab}-${scholarBookId || "shelf"}`}
             db={db}
             initialTab={scholarTab}

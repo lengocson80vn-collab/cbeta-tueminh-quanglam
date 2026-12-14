@@ -54,7 +54,10 @@ export function HeaderBanner({
     { id: "studio", label: t.nav_studio, icon: <PenTool className="w-3.5 h-3.5" />, badge: repoBadge },
     { id: "admin", label: t.nav_admin, icon: <ShieldCheck className="w-3.5 h-3.5" />, badge: String(socialQueueCount) },
   ];
-  const navItems = adminArea ? adminItems : publicItems;
+  // Khu quản trị có thêm Từ điển và Thư viện để sửa, xoá
+  const navItems = adminArea
+    ? [...adminItems, ...publicItems.filter((i) => i.id === "dict" || i.id === "scholar")]
+    : publicItems;
 
   return (
     <header className="w-full shadow-md z-30">

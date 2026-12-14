@@ -1,5 +1,6 @@
 "use client";
 
+import { EditModal } from "./EditModal";
 import React, { useState } from "react";
 import { Search, Headphones, BookOpen, Quote, ArrowLeft, Eye, Upload } from "lucide-react";
 import { stripDiacritics } from "@/lib/indic";
@@ -8,6 +9,7 @@ import { verifyPassageInDb, type PassageVerificationResult } from "@/lib/search"
 import type { LibraryBook, MemberAccount, TueMinhDatabase } from "@/types/tueminh";
 
 interface ScholarLibraryViewProps {
+  adminArea?: boolean;
   db: TueMinhDatabase;
   initialTab: "finder" | "library" | "addbook";
   initialBookId: string | null;
@@ -20,6 +22,7 @@ interface ScholarLibraryViewProps {
 }
 
 export function ScholarLibraryView({
+  adminArea = false,
   db,
   initialTab,
   initialBookId,
@@ -38,6 +41,8 @@ export function ScholarLibraryView({
 
   // Library state
   const [libSearch, setLibSearch] = useState("");
+  const [editBook, setEditBook] = useState<LibraryBook | null>(null);
+  const canEdit = adminArea && (user?.role === "admin" || user?.role === "editor");
   const [libTopic, setLibTopic] = useState("all");
   const [activeBookId, setActiveBookId] = useState<string | null>(initialBookId);
   const [bookSearch, setBookSearch] = useState("");
@@ -142,6 +147,39 @@ export function ScholarLibraryView({
     showToast(`Đã đưa “${data.book.title}” lên Thư viện Online & lập chỉ mục Học giả!`);
   };
 
+  const sendBook = async (method: "PUT" | "DELETE", payload: Record<string, string>) => {
+    const res = await fetch("/api/books", {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast(data.error || "Chưa lưu được, vui lòng thử lại.");
+      return false;
+    }
+    onDbUpdated(data.db);
+    showToast(method === "PUT" ? "Đã lưu thay đổi." : "Đã xoá sách.");
+    return true;
+  };
+
+  const deleteBook = async (book: LibraryBook) => {
+    if (!window.confirm(`Xoá hẳn sách “${book.title}”? Không lấy lại được.`)) return;
+    if (await sendBook("DELETE", { id: book.id })) setActiveBookId(null);
+  };
+
+  const adminButtons = (book: LibraryBook) =>
+    canEdit && (
+      <>
+        <button type="button" onClick={() => setEditBook(book)} className="px-2.5 py-1.5 rounded-lg border border-[#E0A94A] font-bold cursor-pointer">
+          Sửa
+        </button>
+        <button type="button" onClick={() => deleteBook(book)} className="px-2.5 py-1.5 rounded-lg border border-red-400 text-red-300 font-bold cursor-pointer">
+          Xoá
+        </button>
+      </>
+    );
+
   const filteredBooks = db.books.filter((bk) => {
     if (libTopic !== "all" && bk.topic !== libTopic) return false;
     const q = stripDiacritics(libSearch.trim());
@@ -188,6 +226,7 @@ export function ScholarLibraryView({
           >
             2. Thư viện Sách Online ({db.books.length})
           </button>
+          {canEdit && (
           <button
             type="button"
             onClick={() => setTab("addbook")}
@@ -197,6 +236,7 @@ export function ScholarLibraryView({
           >
             3. Đưa Sách mới vào Kho (Admin)
           </button>
+          )}
         </div>
       </div>
 
@@ -451,6 +491,7 @@ export function ScholarLibraryView({
                     >
                       Chi tiết
                     </button>
+                    {adminButtons(bk)}
                   </div>
                 </div>
               ))}
@@ -505,6 +546,7 @@ export function ScholarLibraryView({
                 >
                   <Quote className="w-3.5 h-3.5" /> APA / BibTeX
                 </button>
+                {adminButtons(activeBook)}
               </div>
             </div>
 
@@ -682,6 +724,23 @@ export function ScholarLibraryView({
             </div>
           </div>
         </div>
+      )}
+      {editBook && (
+        <EditModal
+          title={`Sửa sách: ${editBook.title}`}
+          fields={[
+            { key: "title", label: "Tên sách", value: editBook.title },
+            { key: "author", label: "Tác giả / Dịch giả", value: editBook.author },
+            { key: "publisher", label: "Nhà xuất bản", value: editBook.publisher },
+            { key: "year", label: "Năm", value: String(editBook.year) },
+            { key: "isbn", label: "ISBN", value: editBook.isbn },
+            { key: "topic", label: "Chủ đề", value: editBook.topic },
+            { key: "summary", label: "Tóm tắt", value: editBook.summary, rows: 3 },
+            { key: "content", label: "Nội dung (mỗi dòng là một trang)", value: editBook.pages.map((pg) => pg.text).join("\n"), rows: 10 },
+          ]}
+          onSave={(changed) => sendBook("PUT", { id: editBook.id, ...changed })}
+          onClose={() => setEditBook(null)}
+        />
       )}
     </div>
   );
