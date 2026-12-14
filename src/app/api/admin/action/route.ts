@@ -1,9 +1,18 @@
 import { NextResponse } from "next/server";
 import { readDb, writeDb, nowViTime } from "@/lib/db";
+import { getSessionUser, hasRole, forbidden, publicDb } from "@/lib/guard";
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+    const user = await getSessionUser();
+    // Độc giả được đánh dấu và báo lỗi; còn lại cần quyền
+    const open = ["toggle_bookmark", "report_error"];
+    const editorial = ["resolve_error", "dispatch_social", "add_glossary", "delete_glossary"];
+    if (!open.includes(body.action)) {
+      const ok = editorial.includes(body.action) ? hasRole(user, "admin", "editor") : hasRole(user, "admin");
+      if (!ok) return forbidden();
+    }
     const db = readDb();
 
     switch (body.action) {
@@ -13,7 +22,7 @@ export async function POST(req: Request) {
         if (idx >= 0) db.bookmarks.splice(idx, 1);
         else db.bookmarks.unshift({ sutraId, paraId, anchor, label, note });
         writeDb(db);
-        return NextResponse.json({ ok: true, db });
+        return NextResponse.json({ ok: true, db: publicDb(db, user) });
       }
       case "report_error": {
         db.errorReports.unshift({
@@ -28,14 +37,14 @@ export async function POST(req: Request) {
         });
         db.adminLogs.unshift(`${nowViTime()} · Tiếp nhận báo lỗi hiệu đính mới cho ${body.sutraId} [${body.anchor}].`);
         writeDb(db);
-        return NextResponse.json({ ok: true, db });
+        return NextResponse.json({ ok: true, db: publicDb(db, user) });
       }
       case "resolve_error": {
         const rep = db.errorReports.find((r) => r.id === body.id);
         if (rep) rep.status = "Đã sửa";
         db.adminLogs.unshift(`${nowViTime()} · Đã duyệt và đánh dấu hiệu đính xong mã ${body.id}.`);
         writeDb(db);
-        return NextResponse.json({ ok: true, db });
+        return NextResponse.json({ ok: true, db: publicDb(db, user) });
       }
       case "dispatch_social": {
         const id = `POST-${104 + db.socialQueue.length}`;
@@ -54,13 +63,13 @@ export async function POST(req: Request) {
           `${nowViTime()} · ${status} ${id} (${(body.langs || []).join("/")}) lên ${(body.platforms || []).join(", ")}.`
         );
         writeDb(db);
-        return NextResponse.json({ ok: true, db });
+        return NextResponse.json({ ok: true, db: publicDb(db, user) });
       }
       case "toggle_channel": {
         const ch = db.socialChannels.find((c) => c.id === body.channelId);
         if (ch) ch.connected = !ch.connected;
         writeDb(db);
-        return NextResponse.json({ ok: true, db });
+        return NextResponse.json({ ok: true, db: publicDb(db, user) });
       }
       case "add_glossary": {
         db.glossary.unshift({
@@ -70,7 +79,7 @@ export async function POST(req: Request) {
           note: String(body.note || "").trim(),
         });
         writeDb(db);
-        return NextResponse.json({ ok: true, db });
+        return NextResponse.json({ ok: true, db: publicDb(db, user) });
       }
       case "delete_glossary": {
         const idx = Number(body.index);
@@ -78,25 +87,25 @@ export async function POST(req: Request) {
           db.glossary.splice(idx, 1);
           writeDb(db);
         }
-        return NextResponse.json({ ok: true, db });
+        return NextResponse.json({ ok: true, db: publicDb(db, user) });
       }
       case "sync_cbeta": {
         db.adminLogs.unshift(`${nowViTime()} · Kiểm tra nguồn GitHub cbeta-org/xml-p5: Đang đồng bộ bản CBETA 2026.R3 (Nhóm A hợp lệ).`);
         writeDb(db);
-        return NextResponse.json({ ok: true, db });
+        return NextResponse.json({ ok: true, db: publicDb(db, user) });
       }
       case "reindex_search": {
         db.adminLogs.unshift(
           `${nowViTime()} · Tái lập chỉ mục tìm kiếm hoàn tất cho ${Object.keys(db.sutras).length} bộ kinh, ${db.books.length} cuốn sách và ${db.dictionary.length} mục từ.`
         );
         writeDb(db);
-        return NextResponse.json({ ok: true, db });
+        return NextResponse.json({ ok: true, db: publicDb(db, user) });
       }
       case "save_settings": {
         db.settings = { ...db.settings, ...(body.settings || {}) };
         db.adminLogs.unshift(`${nowViTime()} · Cập nhật cấu hình cổng OTP & chính sách bản quyền CC BY-NC-SA 4.0.`);
         writeDb(db);
-        return NextResponse.json({ ok: true, db });
+        return NextResponse.json({ ok: true, db: publicDb(db, user) });
       }
       default:
         return NextResponse.json({ error: "Hành động quản trị không hợp lệ." }, { status: 400 });
