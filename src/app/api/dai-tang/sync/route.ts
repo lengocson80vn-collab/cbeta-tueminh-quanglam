@@ -71,25 +71,30 @@ export async function POST(req: Request) {
     }
 
     // Giới hạn khối lượng mỗi lần gọi để tránh vượt quá thời gian xử lý của Vercel
-    const maxWorks = Math.min(Math.max(Number(body.batchSize) || 6, 1), 12);
+    const maxWorks = Math.min(Math.max(Number(body.batchSize) || 15, 1), 25);
     const lo: MucKinh[] = [];
     let tongQuyen = 0;
     for (const m of thieu) {
-      if (lo.length && (lo.length >= maxWorks || tongQuyen + m.juans.length > 60)) break;
+      if (lo.length && (lo.length >= maxWorks || tongQuyen + m.juans.length > 100)) break;
       lo.push(m);
       tongQuyen += m.juans.length;
     }
 
     const daGhi: MucKinh[] = [];
     const loi: string[] = [];
-    for (const m of lo) {
-      try {
-        const kq = await dongBoMotKinhVaoR2(m);
-        daGhi.push(kq);
-      } catch (e) {
-        loi.push(`${m.id}: ${e instanceof Error ? e.message : String(e)}`);
+    let idx = 0;
+    const worker = async () => {
+      while (idx < lo.length) {
+        const m = lo[idx++];
+        try {
+          const kq = await dongBoMotKinhVaoR2(m);
+          daGhi.push(kq);
+        } catch (e) {
+          loi.push(`${m.id}: ${e instanceof Error ? e.message : String(e)}`);
+        }
       }
-    }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
 
     let r2Total = r2.length;
     if (daGhi.length) {

@@ -65,7 +65,7 @@ export function DaiTangAdmin() {
     try {
       while (!dungSync.current) {
         setTienSync(`Đang đồng bộ ${maTang || "toàn bộ các tạng còn thiếu"} vào R2 (đã xong ${daDongBo} bộ)...`);
-        const res = await goi("POST", { action: "sync", canon: maTang, batchSize: 6 }, false, "/api/dai-tang/sync");
+        const res = await goi("POST", { action: "sync", canon: maTang, batchSize: 15 }, false, "/api/dai-tang/sync");
         daDongBo += (res.synced || []).length;
         if (Array.isArray(res.errors) && res.errors.length) {
           setLoi((l) => [...l, ...res.errors]);
