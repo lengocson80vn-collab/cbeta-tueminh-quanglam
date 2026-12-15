@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import React from "react";
-import { docMucLuc, docQuyen } from "@/lib/daitang";
+import { docMucLucDayDu, docQuyenDayDu } from "@/lib/cbeta-server";
 import { TrangKho } from "@/components/TrangKho";
 
 export const dynamic = "force-dynamic";
@@ -10,16 +10,16 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ quyen?: 
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const m = (await docMucLuc()).find((x) => x.id === id);
+  const m = (await docMucLucDayDu()).find((x) => x.id === id);
   return { title: m ? `${m.vn || m.han} (${m.id}) · Tuệ Minh` : "Kinh · Tuệ Minh" };
 }
 
 export default async function KinhPage({ params, searchParams }: Props) {
   const { id } = await params;
-  const m = (await docMucLuc()).find((x) => x.id === id);
+  const m = (await docMucLucDayDu()).find((x) => x.id === id);
   if (!m) notFound();
-  const quyen = Number((await searchParams).quyen) || m.juans[0];
-  const doan = m.juans.includes(quyen) ? await docQuyen(m.id, quyen) : null;
+  const quyen = Number((await searchParams).quyen) || m.juans[0] || 1;
+  const doan = m.juans.includes(quyen) ? await docQuyenDayDu(m, quyen) : null;
   const i = m.juans.indexOf(quyen);
   const link = (n: number) => `/dai-tang/${m.id}?quyen=${n}`;
 

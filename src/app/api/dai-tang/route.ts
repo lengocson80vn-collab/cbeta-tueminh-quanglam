@@ -2,12 +2,13 @@ import { NextResponse } from "next/server";
 import { gunzipSync } from "zlib";
 import { getSessionUser, hasRole, forbidden } from "@/lib/guard";
 import { docMucLuc, ghiQuyen, suaMucLuc, ID_HOP_LE, type MucKinh, type Doan } from "@/lib/daitang";
+import { CATALOG_MAP, docMucLucDayDu } from "@/lib/cbeta-server";
 
 const loi = (e: unknown) => NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 });
 const chiAdmin = async () => hasRole(await getSessionUser(), "admin");
 
 export async function GET() {
-  return NextResponse.json({ muc: await docMucLuc() });
+  return NextResponse.json({ muc: await docMucLucDayDu() });
 }
 
 /** Lưu một quyển, hoặc ghi một lô mục vào mục lục. */
@@ -25,11 +26,12 @@ export async function POST(req: Request) {
         const map = new Map(ds.map((m) => [m.id, m]));
         for (const m of moi) {
           const cu = map.get(m.id);
+          const boTuMeta = CATALOG_MAP.get(m.id)?.bo || "";
           map.set(m.id, {
             ...m,
             // Giữ phần quản trị đã sửa tay
             vn: cu?.vn || m.vn || "",
-            bo: cu?.bo || m.bo || "",
+            bo: cu?.bo || m.bo || boTuMeta || "",
             juans: [...new Set([...(cu?.juans || []), ...m.juans])].sort((a, b) => a - b),
             tep: [...new Set([...(cu?.tep || []), ...m.tep])],
           });

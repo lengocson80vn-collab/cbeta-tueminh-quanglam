@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import React from "react";
-import { docMucLuc } from "@/lib/daitang";
+import { docMucLucDayDu } from "@/lib/cbeta-server";
 import { TrangKho } from "@/components/TrangKho";
 
 export const dynamic = "force-dynamic";
@@ -71,7 +71,7 @@ export default async function TraCuuPage({ searchParams }: { searchParams: Promi
     } catch {
       data = { error: "Chưa liên lạc được với máy tìm kiếm CBETA, xin thử lại." };
     }
-    trongKho = new Map((await docMucLuc()).map((m) => [m.id, m.juans]));
+    trongKho = new Map((await docMucLucDayDu()).map((m) => [m.id, m.juans]));
   }
 
   /** Kinh đã có trong kho thì mở tại đây, chưa có thì mở ở CBETA Online. */

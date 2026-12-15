@@ -25,18 +25,33 @@ export const CATEGORIES_22 = [
   { id: "22", name: "22. Nam Truyền (Tạng N — Pāli)", han: "南傳大藏經", works: 70 },
 ];
 
+export const CBETA_TOTAL_WORKS = 4806;
+export const CBETA_TOTAL_CANONS = 22;
+
 export const CANONS_GROUP_A = [
-  { code: "T", name: "Đại Chính Tân Tu Đại Tạng Kinh", han: "大正新脩大藏經", vols: "T01–T85", works: "2.920 bộ", group: "A", enabled: true },
-  { code: "X", name: "Vạn Tân Tuản Tục Tạng Kinh", han: "卍新纂續藏經", vols: "X01–X88", works: "1.613 bộ", group: "A", enabled: true },
-  { code: "N", name: "Hán Dịch Nam Truyền Đại Tạng Kinh (Pāli)", han: "漢譯南傳大藏經 (元亨寺)", vols: "N01–N70", works: "70 tập", group: "A", enabled: true },
-  { code: "J", name: "Gia Hưng Đại Tạng Kinh", han: "嘉興大藏經", vols: "J01–J40", works: "285 bộ", group: "A", enabled: true },
-  { code: "K", name: "Cao Ly Đại Tạng Kinh", han: "高麗大藏經", vols: "K01–K42", works: "42 tập", group: "A", enabled: true },
-  { code: "F", name: "Phòng Sơn Thạch Kinh", han: "房山石經", vols: "F01–F30", works: "30 tập", group: "A", enabled: true },
-  { code: "D", name: "Quốc Đồ Thiện Bản Phật Điển", han: "國圖善本佛典", vols: "D01–D64", works: "64 tập", group: "A", enabled: true },
-  { code: "ZW", name: "Tạng Ngoại Phật Giáo Văn Hiến", han: "藏外佛教文獻", vols: "ZW01–ZW11", works: "11 tập", group: "A", enabled: true },
-  { code: "B", name: "Đại Tạng Kinh Bổ Biên", han: "大藏經補編", vols: "B01–B36", works: "36 tập", group: "A", enabled: true },
-  { code: "GA", name: "Trung Quốc Phật Tự Chí Hối San", han: "中國佛寺史志彙刊", vols: "GA01–GA90", works: "90 tập", group: "A", enabled: true },
-  { code: "Y/LC/TX/YP", name: "Nhóm B (Không thuộc CC BY-NC-SA — Tự động chặn)", han: "印順・呂澂・太虛・正史", vols: "Chặn bản quyền", works: "0 (Khóa)", group: "B", enabled: false },
+  { code: "T", name: "Đại Chính Tân Tu Đại Tạng Kinh", han: "大正新脩大藏經", vols: "T01–T85", works: "2.457 bộ", count: 2457, group: "A", enabled: true },
+  { code: "X", name: "Vạn Tân Tuản Tục Tạng Kinh", han: "卍新纂大日本續藏經", vols: "X01–X88", works: "1.230 bộ", count: 1230, group: "A", enabled: true },
+  { code: "J", name: "Gia Hưng Đại Tạng Kinh", han: "嘉興大藏經（新文豐版）", vols: "J01–J40", works: "285 bộ", count: 285, group: "A", enabled: true },
+  { code: "ZW", name: "Tạng Ngoại Phật Giáo Văn Hiến", han: "藏外佛教文獻", vols: "ZW01–ZW12", works: "202 bộ", count: 202, group: "A", enabled: true },
+  { code: "B", name: "Đại Tạng Kinh Bổ Biên", han: "大藏經補編", vols: "B00–B36", works: "200 bộ", count: 200, group: "A", enabled: true },
+  { code: "I", name: "Bắc Triều Phật Giáo Thạch Khắc", han: "北朝佛教石刻拓片百品", vols: "I00–I01", works: "101 bộ", count: 101, group: "A", enabled: true },
+  { code: "G", name: "Phật Giáo Đại Tạng Kinh", han: "佛教大藏經", vols: "G052–G160", works: "74 bộ", count: 74, group: "A", enabled: true },
+  { code: "D", name: "Quốc Đồ Thiện Bản Phật Điển", han: "國家圖書館善本佛典", vols: "D01–D64", works: "64 bộ", count: 64, group: "A", enabled: true },
+  { code: "GA", name: "Trung Quốc Phật Tự Sử Chí Hối San", han: "中國佛寺史志彙刊", vols: "GA000–GA090", works: "51 bộ", count: 51, group: "A", enabled: true },
+  { code: "N", name: "Hán Dịch Nam Truyền Đại Tạng Kinh (Pāli)", han: "漢譯南傳大藏經（元亨寺版）", vols: "N01–N70", works: "38 bộ · 70 tập", count: 38, group: "A", enabled: true },
+  { code: "F", name: "Phòng Sơn Thạch Kinh", han: "房山石經", vols: "F01–F29", works: "27 bộ", count: 27, group: "A", enabled: true },
+  { code: "L", name: "Càn Long Đại Tạng Kinh", han: "乾隆大藏經（新文豐版）", vols: "L115–L164", works: "21 bộ", count: 21, group: "A", enabled: true },
+  { code: "P", name: "Vĩnh Lạc Bắc Tạng", han: "永樂北藏", vols: "P154–P189", works: "13 bộ", count: 13, group: "A", enabled: true },
+  { code: "C", name: "Trung Hoa Đại Tạng Kinh", han: "中華大藏經（中華書局版）", vols: "C056–C106", works: "11 bộ", count: 11, group: "A", enabled: true },
+  { code: "A", name: "Triệu Thành Kim Tạng", han: "趙城金藏", vols: "A091–A121", works: "9 bộ", count: 9, group: "A", enabled: true },
+  { code: "K", name: "Cao Ly Đại Tạng Kinh", han: "高麗大藏經（新文豐版）", vols: "K05–K41", works: "9 bộ", count: 9, group: "A", enabled: true },
+  { code: "CC", name: "CBETA Tuyển Tập", han: "CBETA 選集", vols: "CC001–CC006", works: "6 bộ", count: 6, group: "A", enabled: true },
+  { code: "GB", name: "Trung Quốc Phật Tự Chí Tùng San", han: "中國佛寺志叢刊", vols: "GB000–GB078", works: "2 bộ", count: 2, group: "A", enabled: true },
+  { code: "S", name: "Tống Tạng Di Trân", han: "宋藏遺珍（新文豐版）", vols: "S06", works: "2 bộ", count: 2, group: "A", enabled: true },
+  { code: "U", name: "Hồng Vũ Nam Tạng", han: "洪武南藏", vols: "U205–U223", works: "2 bộ", count: 2, group: "A", enabled: true },
+  { code: "M", name: "Vạn Chính Tạng Kinh", han: "卍正藏經（新文豐版）", vols: "M59", works: "1 bộ", count: 1, group: "A", enabled: true },
+  { code: "ZS", name: "Chính Sử Phật Giáo Tư Liệu Loại Biên", han: "正史佛教資料類編", vols: "ZS01", works: "1 bộ", count: 1, group: "A", enabled: true },
+  { code: "Y/LC/TX/YP", name: "Nhóm B (Không thuộc CC BY-NC-SA — Tự động chặn)", han: "印順・呂澂・太虛・演培", vols: "Chặn bản quyền", works: "0 (Khóa)", count: 0, group: "B", enabled: false },
 ];
 
 export const GROUP_B_BLOCKED_CODES = new Set(["Y", "LC", "TX", "YP"]);

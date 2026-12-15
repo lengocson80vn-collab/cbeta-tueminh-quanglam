@@ -3,7 +3,7 @@ import { r2Request, r2WriteKeys, r2Json } from "@/lib/r2";
 /** Đại Tạng nhập hàng loạt: mỗi quyển một tệp trong kho R2, kèm một tệp mục lục. */
 export const KHOA_MUC_LUC = "dai-tang/muc-luc.json";
 export const khoaQuyen = (id: string, quyen: number) => `dai-tang/${id}/${quyen}.json`;
-export const ID_HOP_LE = /^[A-Z]{1,3}[AB]?\d{2,4}[A-Za-z]?$/;
+export const ID_HOP_LE = /^[A-Z]{1,3}[ABa-z]?\d{2,4}[A-Za-z]?$/;
 
 export interface MucKinh {
   id: string;
@@ -17,8 +17,12 @@ export interface MucKinh {
   juans: number[];
   /** Tên các tệp XML đã nhập, để lần sau bỏ qua */
   tep: string[];
+  /** Phạm vi quyển theo từng tệp khi một bộ chia nhiều tập */
+  phamVi?: Record<string, [number, number]>;
   /** Ngày bản XML của CBETA */
   ngay: string;
+  /** Chỉ dùng ở giao diện: đã lưu sẵn bản JSON trong kho R2 hay đọc trực tiếp từ CBETA */
+  trongKho?: boolean;
 }
 
 /** Một đoạn: k là loại (p, h, b, v, j), s là các dòng [mã dòng, chữ] */

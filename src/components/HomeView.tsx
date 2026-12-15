@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Search, Headphones, BookOpen, PenTool, Share2, ShieldCheck, BookMarked, GraduationCap, Library, ChevronRight } from "lucide-react";
-import { CANONS_GROUP_A } from "@/lib/constants";
+import { CANONS_GROUP_A, CBETA_TOTAL_CANONS, CBETA_TOTAL_WORKS } from "@/lib/constants";
 import type { LibraryBook, MemberAccount, SutraWork, TueMinhDatabase } from "@/types/tueminh";
 import type { ActiveView } from "./HeaderBanner";
 import type { SelectorMode } from "./SelectorDrawer";
@@ -110,10 +110,12 @@ export function HomeView({
 
             {/* Live KPI Strip */}
             <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#5F3D23] bg-white text-xs">
-              <div className="p-3.5">
-                <div className="text-[#CFB48E]">Nền CBETA Nhóm A</div>
-                <div className="text-base font-extrabold font-mono text-[#F2BE5C] mt-0.5">4.758 bộ</div>
-              </div>
+              <a href="/dai-tang" className="p-3.5 block hover:bg-[#432817]/40 transition">
+                <div className="text-[#CFB48E]">Nền CBETA Nhóm A ({CBETA_TOTAL_CANONS} Tạng)</div>
+                <div className="text-base font-extrabold font-mono text-[#F2BE5C] mt-0.5">
+                  {CBETA_TOTAL_WORKS.toLocaleString("vi-VN")} bộ
+                </div>
+              </a>
               <div className="p-3.5">
                 <div className="text-[#CFB48E]">Kinh trong Kho Việt</div>
                 <div className="text-base font-extrabold font-mono text-[#F2BE5C] mt-0.5">
@@ -227,25 +229,27 @@ export function HomeView({
 
           {/* SECTION 3: PHẠM VI TẠNG MỞ NHÓM A */}
           <section className="space-y-3">
-            <div className="section-heading-crimson pb-2">
+            <div className="section-heading-crimson pb-2 flex items-center justify-between gap-2">
               <h2 className="text-sm sm:text-base font-extrabold uppercase tracking-wide">
-                Phạm Vi Kho Tạng Mở Nhóm A (CC BY-NC-SA 4.0 · Gồm Bộ N Nam Truyền Pāli)
+                Phạm Vi Kho Tạng Mở Nhóm A ({CBETA_TOTAL_CANONS} Tạng · {CBETA_TOTAL_WORKS.toLocaleString("vi-VN")} bộ · CC BY-NC-SA 4.0)
               </h2>
+              <a href="/dai-tang" className="text-xs font-bold text-[#F2BE5C] hover:underline shrink-0">
+                Mở toàn bộ →
+              </a>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 text-xs">
               {CANONS_GROUP_A.filter((c) => c.enabled).map((c) => (
-                <button
+                <a
                   key={c.code}
-                  type="button"
-                  onClick={() => onOpenSelector("canon")}
-                  className="text-left p-2.5 rounded-lg bg-white border border-[#5F3D23] hover:border-[#E0A94A] hover:bg-[#432817]/50 transition cursor-pointer"
+                  href={`/dai-tang?tang=${c.code}`}
+                  className="text-left p-2.5 rounded-lg bg-white border border-[#5F3D23] hover:border-[#E0A94A] hover:bg-[#432817]/50 transition block"
                 >
                   <div className="flex justify-between font-mono font-extrabold text-[#F2BE5C]">
                     <span>{c.code}</span>
                     <span className="text-[#CFB48E] font-normal">{c.works}</span>
                   </div>
                   <div className="truncate font-semibold text-[#F3E6CC] mt-0.5">{c.name}</div>
-                </button>
+                </a>
               ))}
             </div>
           </section>

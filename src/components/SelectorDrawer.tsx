@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
-import { CATEGORIES_22, CANONS_GROUP_A, DYNASTIES } from "@/lib/constants";
+import { CATEGORIES_22, CANONS_GROUP_A, DYNASTIES, GROUP_B_BLOCKED_CODES } from "@/lib/constants";
 import { stripDiacritics } from "@/lib/indic";
 import type { SutraWork } from "@/types/tueminh";
+import type { MucKinh } from "@/lib/daitang";
 
 export type SelectorMode = "category" | "canon" | "catalog" | "goto" | "author" | "dynasty";
 
@@ -15,6 +16,8 @@ interface SelectorDrawerProps {
   onClose: () => void;
   onSelectSutra: (sutraId: string, paraId?: string) => void;
 }
+
+let cachedMuc: MucKinh[] | null = null;
 
 export function SelectorDrawer({
   open,
@@ -31,12 +34,78 @@ export function SelectorDrawer({
   const [volFrom, setVolFrom] = useState("");
   const [volTo, setVolTo] = useState("");
   const [gotoPaste, setGotoPaste] = useState("CBETA, T08, no. 235, p. 749c20");
+  const [muc, setMuc] = useState<MucKinh[]>(cachedMuc || []);
+  const [loadingMuc, setLoadingMuc] = useState(false);
+
+  useEffect(() => {
+    setMode(initialMode);
+  }, [initialMode]);
+
+  useEffect(() => {
+    if (!open || cachedMuc) return;
+    setLoadingMuc(true);
+    fetch("/api/dai-tang")
+      .then((r) => r.json())
+      .then((d) => {
+        if (Array.isArray(d.muc)) {
+          cachedMuc = d.muc;
+          setMuc(d.muc);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoadingMuc(false));
+  }, [open]);
+
+  const sutraMap = useMemo(() => new Map(sutras.map((s) => [s.id, s])), [sutras]);
+
+  const catCounts = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const item of muc) m.set(item.bo || "", (m.get(item.bo || "") || 0) + 1);
+    return m;
+  }, [muc]);
+
+  const canonCounts = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const item of muc) m.set(item.canon, (m.get(item.canon) || 0) + 1);
+    return m;
+  }, [muc]);
+
+  const authorMap = useMemo(() => {
+    const map: Record<string, SutraWork[]> = {};
+    sutras.forEach((s) => {
+      if (!map[s.translator]) map[s.translator] = [];
+      map[s.translator].push(s);
+      s.translations.forEach((tr) => {
+        if (!map[tr.translator]) map[tr.translator] = [];
+        if (!map[tr.translator].includes(s)) map[tr.translator].push(s);
+      });
+    });
+    return map;
+  }, [sutras]);
+
+  const filteredCatalog = useMemo(() => {
+    const v1 = Number(volFrom || 0);
+    const v2 = Number(volTo || 999);
+    const q = stripDiacritics(catQuery.trim());
+    if (muc.length && !volFrom && !volTo) {
+      return muc
+        .filter((m) => !q || stripDiacritics(`${m.id} ${m.canon} ${m.vol} ${m.han} ${m.vn} ${m.tacGia}`).includes(q))
+        .slice(0, 100);
+    }
+    return sutras.filter((s) => {
+      return (
+        s.volNum >= v1 &&
+        s.volNum <= v2 &&
+        (!q || stripDiacritics(`${s.id} ${s.titleVn} ${s.titleHan}`).includes(q))
+      );
+    });
+  }, [muc, sutras, volFrom, volTo, catQuery]);
 
   if (!open) return null;
 
   const modes: { id: SelectorMode; label: string }[] = [
     { id: "category", label: "1. Theo Bộ loại (22)" },
-    { id: "canon", label: "2. Theo Tạng / Tập" },
+    { id: "canon", label: "2. Theo Tạng / Tập (22)" },
     { id: "catalog", label: "3. Kinh mục & Khoảng số" },
     { id: "goto", label: "4. Goto (3 kiểu · Dán mã)" },
     { id: "author", label: "5. Tác / Dịch giả (A–Z)" },
@@ -73,43 +142,93 @@ export function SelectorDrawer({
       <div className="p-4 text-[#CFB48E]">Chưa có bộ kinh mẫu trong mục này.</div>
     );
 
+  const renderMucRows = (items: MucKinh[], fullHref?: string) =>
+    items.length ? (
+      <div className="space-y-1.5">
+        {items.slice(0, 120).map((m) => {
+          const inDb = sutraMap.get(m.id);
+          return (
+            <div
+              key={m.id}
+              className="p-2.5 rounded-lg border border-[#5F3D23] bg-[#2A170D] flex justify-between items-center gap-2"
+            >
+              <div className="min-w-0">
+                <span className="font-mono font-bold text-[#F2BE5C]">{m.id}</span>{" "}
+                <span className="text-[11px] font-mono text-[#CFB48E]">[{m.vol}]</span>{" "}
+                {inDb ? (
+                  <strong className="text-[#F3E6CC]">{inDb.titleVn} · </strong>
+                ) : m.vn ? (
+                  <strong className="text-[#F3E6CC]">{m.vn} · </strong>
+                ) : null}
+                <span className="han-text text-[#F3E6CC]">{m.han}</span>
+                {m.tacGia && <span className="text-[#CFB48E]"> · {m.tacGia}</span>}
+              </div>
+              {inDb ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelectSutra(m.id);
+                    onClose();
+                  }}
+                  className="px-3 py-1 rounded bg-[#8E1B22] hover:bg-[#70141A] text-white font-semibold cursor-pointer shrink-0"
+                >
+                  Đọc đối chiếu
+                </button>
+              ) : (
+                <a
+                  href={`/dai-tang/${m.id}?quyen=${m.juans[0] || 1}`}
+                  className="px-3 py-1 rounded bg-[#4A1A0C] border border-[#E0A94A]/50 hover:bg-[#8E1B22] text-[#FFE7A8] font-semibold shrink-0"
+                >
+                  Mở kinh Hán
+                </a>
+              )}
+            </div>
+          );
+        })}
+        {items.length > 120 && (
+          <a
+            href={fullHref || "/dai-tang"}
+            className="block text-center py-2 rounded border border-[#E0A94A]/50 bg-[#432817] text-[#FFE7A8] font-bold"
+          >
+            Xem toàn bộ {items.length} bộ tại Kho Đại Tạng →
+          </a>
+        )}
+      </div>
+    ) : loadingMuc ? (
+      <div className="p-4 text-[#CFB48E]">Đang tải thư mục 4.806 bộ kinh CBETA...</div>
+    ) : (
+      <div className="p-4 text-[#CFB48E]">Chưa có bộ kinh nào trong mục này.</div>
+    );
+
   const handleGotoSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const m = gotoPaste.trim().match(/([A-Z]+)\d+(?:n|,\s*no\.\s*)(\d+)/i);
-    const sid = m ? m[1].toUpperCase() + String(Number(m[2])).padStart(4, "0") : "T0235";
-    onSelectSutra(sid);
+    const raw = gotoPaste.trim();
+    const m = raw.match(/([A-Z]+)\d+(?:n|,\s*no\.\s*)([A-Za-z]?\d+[A-Za-z]?)/i);
+    if (m) {
+      const canon = m[1].toUpperCase();
+      if (GROUP_B_BLOCKED_CODES.has(canon)) return;
+      const so = m[2];
+      const padded = /^\d/.test(so) ? so.replace(/^\d+/, (d) => d.padStart(4, "0")) : so;
+      const sid = canon + padded;
+      if (sutraMap.has(sid)) {
+        onSelectSutra(sid);
+        onClose();
+        return;
+      }
+      window.location.href = `/dai-tang/${sid}`;
+      return;
+    }
+    onSelectSutra("T0235");
     onClose();
   };
-
-  // Author grouping
-  const authorMap: Record<string, SutraWork[]> = {};
-  sutras.forEach((s) => {
-    if (!authorMap[s.translator]) authorMap[s.translator] = [];
-    authorMap[s.translator].push(s);
-    s.translations.forEach((tr) => {
-      if (!authorMap[tr.translator]) authorMap[tr.translator] = [];
-      if (!authorMap[tr.translator].includes(s)) authorMap[tr.translator].push(s);
-    });
-  });
-
-  const filteredCatalog = sutras.filter((s) => {
-    const v1 = Number(volFrom || 0);
-    const v2 = Number(volTo || 999);
-    const q = stripDiacritics(catQuery.trim());
-    return (
-      s.volNum >= v1 &&
-      s.volNum <= v2 &&
-      (!q || stripDiacritics(`${s.id} ${s.titleVn} ${s.titleHan}`).includes(q))
-    );
-  });
 
   return (
     <div className="fixed inset-0 z-50 bg-black/55 flex">
       <div className="w-full max-w-4xl bg-white h-full shadow-2xl flex flex-col border-r-2 border-[#E0A94A]">
         <div className="px-4 py-3 buddhist-banner-bg text-white flex justify-between items-center border-b-2 border-[#E0A94A]">
           <div>
-            <h2 className="text-sm font-bold text-[#FFE7A8]">Ngăn kéo Chọn Kinh — 6 Chế độ Chuẩn CBETA</h2>
-            <p className="text-[11px] text-white/85">Tự động đồng bộ ngay khi Kho công bố bản dịch Việt mới</p>
+            <h2 className="text-sm font-bold text-[#FFE7A8]">Ngăn kéo Chọn Kinh — 6 Chế độ Chuẩn CBETA (4.806 bộ · 22 Tạng)</h2>
+            <p className="text-[11px] text-white/85">Tự động đồng bộ toàn bộ Tạng mở Nhóm A (CC BY-NC-SA 4.0) và bản dịch Việt</p>
           </div>
           <button
             type="button"
@@ -146,7 +265,7 @@ export function SelectorDrawer({
               (!selectedCat ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {CATEGORIES_22.map((c) => {
-                    const count = sutras.filter((s) => s.categoryId === c.id).length;
+                    const count = catCounts.get(c.id) || sutras.filter((s) => s.categoryId === c.id).length;
                     return (
                       <button
                         key={c.id}
@@ -165,13 +284,20 @@ export function SelectorDrawer({
                 </div>
               ) : (
                 <div className="space-y-2.5">
-                  <div className="pb-2 border-b border-[#5F3D23]">
-                    <button type="button" onClick={() => setSelectedCat(null)} className="text-[#F2BE5C] font-semibold cursor-pointer">
-                      ← Tất cả 22 Bộ loại
-                    </button>{" "}
-                    / <strong>{CATEGORIES_22.find((c) => c.id === selectedCat)?.name}</strong>
+                  <div className="pb-2 border-b border-[#5F3D23] flex justify-between items-center">
+                    <div>
+                      <button type="button" onClick={() => setSelectedCat(null)} className="text-[#F2BE5C] font-semibold cursor-pointer">
+                        ← Tất cả 22 Bộ loại
+                      </button>{" "}
+                      / <strong>{CATEGORIES_22.find((c) => c.id === selectedCat)?.name}</strong>
+                    </div>
+                    <a href={`/dai-tang?bo=${selectedCat}`} className="text-[#F2BE5C] font-bold hover:underline">
+                      Mở toàn bộ →
+                    </a>
                   </div>
-                  {renderSutraRows(sutras.filter((s) => s.categoryId === selectedCat))}
+                  {muc.length
+                    ? renderMucRows(muc.filter((m) => m.bo === selectedCat), `/dai-tang?bo=${selectedCat}`)
+                    : renderSutraRows(sutras.filter((s) => s.categoryId === selectedCat))}
                 </div>
               ))}
 
@@ -185,7 +311,10 @@ export function SelectorDrawer({
                       onClick={() => setSelectedCanon(c.code)}
                       className="text-left p-3 rounded-lg border border-[#5F3D23] bg-[#2A170D] hover:border-[#E0A94A] cursor-pointer"
                     >
-                      <div className="font-mono font-bold text-[#F2BE5C]">{c.code} · {c.vols}</div>
+                      <div className="flex justify-between font-mono font-bold text-[#F2BE5C]">
+                        <span>{c.code} · {c.vols}</span>
+                        <span>{canonCounts.get(c.code) || c.works}</span>
+                      </div>
                       <div className="font-semibold text-[#F3E6CC]">{c.name}</div>
                       <div className="han-text text-[#CFB48E]">{c.han}</div>
                     </button>
@@ -193,13 +322,20 @@ export function SelectorDrawer({
                 </div>
               ) : (
                 <div className="space-y-2.5">
-                  <div className="pb-2 border-b border-[#5F3D23]">
-                    <button type="button" onClick={() => setSelectedCanon(null)} className="text-[#F2BE5C] font-semibold cursor-pointer">
-                      ← Tất cả Tạng mở Nhóm A
-                    </button>{" "}
-                    / <strong>{selectedCanon}</strong>
+                  <div className="pb-2 border-b border-[#5F3D23] flex justify-between items-center">
+                    <div>
+                      <button type="button" onClick={() => setSelectedCanon(null)} className="text-[#F2BE5C] font-semibold cursor-pointer">
+                        ← Tất cả 22 Tạng mở Nhóm A
+                      </button>{" "}
+                      / <strong>{selectedCanon}</strong>
+                    </div>
+                    <a href={`/dai-tang?tang=${selectedCanon}`} className="text-[#F2BE5C] font-bold hover:underline">
+                      Mở toàn bộ tạng {selectedCanon} →
+                    </a>
                   </div>
-                  {renderSutraRows(sutras.filter((s) => s.canon === selectedCanon))}
+                  {muc.length
+                    ? renderMucRows(muc.filter((m) => m.canon === selectedCanon), `/dai-tang?tang=${selectedCanon}`)
+                    : renderSutraRows(sutras.filter((s) => s.canon === selectedCanon))}
                 </div>
               ))}
 
@@ -209,32 +345,34 @@ export function SelectorDrawer({
                   <input
                     value={catQuery}
                     onChange={(e) => setCatQuery(e.target.value)}
-                    placeholder="Lọc theo tên kinh hoặc mã CBETA..."
+                    placeholder="Lọc theo tên kinh hoặc mã CBETA (VD: X0001, N0001, ZWa001)..."
                     className="sm:col-span-6 px-2.5 py-1.5 rounded border border-[#5F3D23]"
                   />
                   <input
                     type="number"
                     value={volFrom}
                     onChange={(e) => setVolFrom(e.target.value)}
-                    placeholder="Tập từ"
+                    placeholder="Tập từ (kho Việt)"
                     className="sm:col-span-3 px-2.5 py-1.5 rounded border border-[#5F3D23] font-mono"
                   />
                   <input
                     type="number"
                     value={volTo}
                     onChange={(e) => setVolTo(e.target.value)}
-                    placeholder="Đến tập"
+                    placeholder="Đến tập (kho Việt)"
                     className="sm:col-span-3 px-2.5 py-1.5 rounded border border-[#5F3D23] font-mono"
                   />
                 </div>
-                {renderSutraRows(filteredCatalog)}
+                {muc.length && !volFrom && !volTo
+                  ? renderMucRows(filteredCatalog as MucKinh[], `/dai-tang?q=${encodeURIComponent(catQuery)}`)
+                  : renderSutraRows(filteredCatalog as SutraWork[])}
               </div>
             )}
 
             {mode === "goto" && (
               <div className="space-y-3">
                 <form onSubmit={handleGotoSubmit} className="p-3.5 rounded-lg border border-[#E0A94A]/40 bg-[#432817] space-y-2">
-                  <div className="font-bold text-[#F2BE5C]">Kiểu 1: Dán trực tiếp mã dòng hoặc câu trích dẫn CBETA</div>
+                  <div className="font-bold text-[#F2BE5C]">Kiểu 1: Dán trực tiếp mã dòng hoặc câu trích dẫn CBETA (hỗ trợ cả 22 tạng)</div>
                   <div className="flex gap-2">
                     <input
                       value={gotoPaste}

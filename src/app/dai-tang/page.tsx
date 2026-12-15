@@ -1,17 +1,31 @@
 import type { Metadata } from "next";
 import React from "react";
-import { docMucLuc } from "@/lib/daitang";
+import { docMucLucDayDu } from "@/lib/cbeta-server";
 import { TrangKho } from "@/components/TrangKho";
 import { DaiTangList } from "@/components/DaiTangList";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Đại Tạng Kinh chữ Hán · Tuệ Minh", alternates: { canonical: "/dai-tang" } };
+export const metadata: Metadata = { title: "Đại Tạng Kinh chữ Hán (22 Tạng CBETA) · Tuệ Minh", alternates: { canonical: "/dai-tang" } };
 
-export default async function DaiTangPage() {
-  const muc = await docMucLuc();
+export default async function DaiTangPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tang?: string; bo?: string; q?: string }>;
+}) {
+  const sp = await searchParams;
+  const muc = await docMucLucDayDu();
   return (
-    <TrangKho tieuDe="Đại Tạng Kinh chữ Hán">
-      {muc.length ? <DaiTangList muc={muc} /> : <p>Chưa có bộ kinh nào được nhập.</p>}
+    <TrangKho tieuDe="Đại Tạng Kinh chữ Hán · 22 Tạng Nhóm A">
+      {muc.length ? (
+        <DaiTangList
+          muc={muc}
+          initialCanon={sp.tang?.toUpperCase() || "all"}
+          initialBo={sp.bo ?? "all"}
+          initialQuery={sp.q || ""}
+        />
+      ) : (
+        <p>Chưa có bộ kinh nào được nhập.</p>
+      )}
     </TrangKho>
   );
 }

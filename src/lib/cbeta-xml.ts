@@ -19,20 +19,26 @@ const HET_BO = [151, 219, 261, 277, 309, 373, 396, 424, 847, 1420, 1504, 1535, 1
 
 export function doanBo(canon: string, so: number): string {
   if (canon === "N") return "22";
+  if (canon === "GA" || canon === "GB" || canon === "ZS" || canon === "I") return "20";
+  if (canon === "B" || canon === "ZW" || canon === "CC") return "21";
   if (canon !== "T") return "";
   const i = HET_BO.findIndex((het) => so <= het);
-  return i < 0 ? "" : String(i + 1).padStart(2, "0");
+  return i < 0 ? "21" : String(i + 1).padStart(2, "0");
 }
 
 const KHOI: Record<string, string> = { p: "p", head: "h", byline: "b", l: "v", "cb:jhead": "j", item: "p", row: "p", "cb:docNumber": "b" };
 const BO_QUA = new Set(["cb:mulu", "rdg", "back", "teiHeader", "figure"]);
 
-export function docXmlCbeta(xml: string, tenTep: string): TepKinh {
-  const doc = new DOMParser().parseFromString(xml, "application/xml");
+export function docXmlCbeta(
+  xml: string,
+  tenTep: string,
+  parseXml?: (s: string) => Document
+): TepKinh {
+  const doc = parseXml ? parseXml(xml) : new DOMParser().parseFromString(xml, "application/xml");
   if (doc.getElementsByTagName("parsererror").length) throw new Error("Tệp XML bị lỗi, không đọc được.");
   const goc = doc.documentElement;
   const ma = goc.getAttribute("xml:id") || "";
-  const m = ma.match(/^([A-Z]+?)(\d+)n([AB]?\d+[A-Za-z]?)$/);
+  const m = ma.match(/^([A-Z]+?)(\d+)n([A-Za-z]?\d+[A-Za-z]?)$/);
   const body = doc.getElementsByTagName("body")[0];
   if (!m || !body) throw new Error("Không phải tệp kinh XML của CBETA.");
   const [, canon, tap, so] = m;
@@ -58,7 +64,8 @@ export function docXmlCbeta(xml: string, tenTep: string): TepKinh {
   }
 
   const quyen = new Map<number, Doan[]>();
-  let soQuyen = 1;
+  const dauQuyen = Array.from(body.getElementsByTagName("milestone")).find((el) => el.getAttribute("unit") === "juan");
+  let soQuyen = Number(dauQuyen?.getAttribute("n")) || 1;
   let dong = "";
   let khoi: Doan | null = null;
 
