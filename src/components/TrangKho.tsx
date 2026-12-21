@@ -7,10 +7,11 @@ export function TrangKho({ tieuDe, children }: { tieuDe: string; children: React
       <header className="buddhist-banner-bg border-b-2 border-[#E0A94A]">
         <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
           <strong className="text-base text-[#FFE7A8]">{tieuDe}</strong>
-          <nav className="flex gap-4 font-bold text-[#FFE7A8]">
+          <nav className="flex flex-wrap gap-4 font-bold text-[#FFE7A8]">
             <a href="/">Trang chính</a>
             <a href="/dai-tang">Đại Tạng chữ Hán</a>
             <a href="/tra-cuu-cbeta">Tra cứu CBETA</a>
+            <a href="/huong-dan">Hướng dẫn</a>
           </nav>
         </div>
       </header>
