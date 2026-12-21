@@ -16,7 +16,15 @@ export async function openDb(): Promise<Store> {
   const keys = r2WriteKeys();
   if (!keys) {
     const db = readDb();
-    return { db, save: async () => writeDb(db) };
+    return {
+      db,
+      save: async () => {
+        if (process.env.VERCEL) {
+          throw new Error("Chưa cài khóa ghi R2 (R2_WRITE_ACCESS_KEY_ID / R2_WRITE_SECRET_ACCESS_KEY) trên Vercel nên không thể lưu dữ liệu lâu dài.");
+        }
+        writeDb(db);
+      },
+    };
   }
 
   const res = await r2Request(keys, "GET", KEY);

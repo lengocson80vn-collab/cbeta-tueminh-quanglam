@@ -116,8 +116,59 @@ export async function POST(req: Request) {
       }
       case "save_settings": {
         db.settings = { ...db.settings, ...(body.settings || {}) };
-        db.adminLogs.unshift(`${nowViTime()} · Cập nhật cấu hình cổng OTP & chính sách bản quyền CC BY-NC-SA 4.0.`);
+        db.adminLogs.unshift(`${nowViTime()} · Cập nhật cấu hình hệ thống & bản quyền.`);
         await save();
+        return NextResponse.json({ ok: true, db: publicDb(db, user) });
+      }
+      case "add_member": {
+        const email = String(body.email || "").trim().toLowerCase();
+        const name = String(body.name || "").trim();
+        const phone = String(body.phone || "").trim();
+        const role = ["admin", "editor", "member"].includes(body.role) ? body.role : "member";
+        if (!email || !name) {
+          return NextResponse.json({ error: "Vui lòng nhập đầy đủ Họ tên và Email." }, { status: 400 });
+        }
+        if (db.members.some((m) => m.email.toLowerCase() === email)) {
+          return NextResponse.json({ error: "Email này đã có trong danh sách hội viên." }, { status: 409 });
+        }
+        const id = `U-${String(db.members.length + 1).padStart(2, "0")}-${Date.now().toString().slice(-3)}`;
+        db.members.unshift({ id, name, email, phone, role, status: "Hoạt động" });
+        db.adminLogs.unshift(`${nowViTime()} · Thêm tài khoản ${name} (${email} · ${role}).`);
+        await save();
+        return NextResponse.json({ ok: true, db: publicDb(db, user) });
+      }
+      case "update_member": {
+        const m = db.members.find((x) => x.id === body.id);
+        if (!m) return NextResponse.json({ error: "Không tìm thấy hội viên." }, { status: 404 });
+        if (["admin", "editor", "member"].includes(body.role)) m.role = body.role;
+        if (["Hoạt động", "Tạm khóa"].includes(body.status)) m.status = body.status;
+        db.adminLogs.unshift(`${nowViTime()} · Cập nhật quyền tài khoản ${m.email} → ${m.role} (${m.status}).`);
+        await save();
+        return NextResponse.json({ ok: true, db: publicDb(db, user) });
+      }
+      case "delete_member": {
+        const idx = db.members.findIndex((x) => x.id === body.id);
+        if (idx >= 0) {
+          const [removed] = db.members.splice(idx, 1);
+          db.adminLogs.unshift(`${nowViTime()} · Xóa tài khoản ${removed.email}.`);
+          await save();
+        }
+        return NextResponse.json({ ok: true, db: publicDb(db, user) });
+      }
+      case "delete_social": {
+        const idx = db.socialQueue.findIndex((x) => x.id === body.id);
+        if (idx >= 0) {
+          db.socialQueue.splice(idx, 1);
+          await save();
+        }
+        return NextResponse.json({ ok: true, db: publicDb(db, user) });
+      }
+      case "delete_error": {
+        const idx = db.errorReports.findIndex((x) => x.id === body.id);
+        if (idx >= 0) {
+          db.errorReports.splice(idx, 1);
+          await save();
+        }
         return NextResponse.json({ ok: true, db: publicDb(db, user) });
       }
       default:

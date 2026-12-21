@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { ScrollText, Search, BookOpen, Library, BookMarked, PenTool, ShieldCheck, Layers, UserCheck, LogIn } from "lucide-react";
+import { Search, BookOpen, Library, BookMarked, PenTool, ShieldCheck, Layers, UserCheck, LogIn } from "lucide-react";
 import { I18N } from "@/lib/constants";
 import type { MemberAccount, UILang } from "@/types/tueminh";
 
@@ -203,17 +203,11 @@ export function HeaderBanner({
               </button>
             );
           })}
-          {!adminArea && (
-            <a href="/kinh-thu" className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded text-xs font-bold uppercase tracking-wide text-white hover:bg-[#70141A] transition">
-              <ScrollText className="w-3.5 h-3.5" />
-              <span>{t.nav_source}</span>
-            </a>
-          )}
           {[
             ["/dai-tang", "Đại Tạng chữ Hán"],
             ["/tra-cuu-cbeta", "Tra cứu CBETA"],
             ["/lo-trinh", "Lộ trình & So sánh"],
-            ["/huong-dan", "Giới thiệu & Hướng dẫn"],
+            ["/huong-dan", "Hướng dẫn"],
             ...(adminArea ? [["/quan-tri/dai-tang", "Nhập kinh hàng loạt"]] : []),
           ].map(([href, label]) => (
             <a key={href} href={href} className="px-2.5 py-2 rounded text-xs font-bold uppercase tracking-wide text-[#FFE7A8] hover:bg-[#70141A]">

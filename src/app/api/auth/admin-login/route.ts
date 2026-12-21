@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "crypto";
 import { NextResponse } from "next/server";
-import { readDb } from "@/lib/db";
+import { loadDb } from "@/lib/store";
 import { signSessionToken } from "@/lib/auth";
 
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "thichquanglam@gmail.com").trim().toLowerCase();
@@ -30,7 +30,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Email hoặc mật khẩu không đúng." }, { status: 401 });
   }
 
-  const member = readDb().members.find((m) => m.email.toLowerCase() === ADMIN_EMAIL);
+  const member = (await loadDb()).members.find((m) => m.email.toLowerCase() === ADMIN_EMAIL);
   const token = signSessionToken({
     id: member?.id || "U-01",
     name: member?.name || "Quản trị viên",

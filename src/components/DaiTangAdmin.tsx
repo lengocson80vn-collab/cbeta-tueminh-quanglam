@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { CANONS_GROUP_A, CATEGORIES_22 } from "@/lib/constants";
+import { ALL_CANONS, CATEGORIES_22 } from "@/lib/constants";
 import { stripDiacritics } from "@/lib/indic";
 import { docXmlCbeta } from "@/lib/cbeta-xml";
 import type { MucKinh } from "@/lib/daitang";
@@ -47,7 +47,7 @@ export function DaiTangAdmin() {
       if (m.trongKho !== false) cur.trongKho++;
       map.set(m.canon, cur);
     }
-    return CANONS_GROUP_A.filter((c) => c.enabled).map((c) => ({
+    return ALL_CANONS.map((c) => ({
       ...c,
       tong: map.get(c.code)?.tong || 0,
       trongKho: map.get(c.code)?.trongKho || 0,

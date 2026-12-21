@@ -51,9 +51,9 @@ export function r2Request(
   });
 }
 
-/** Đọc một tệp JSON trong kho R2. Trả null khi chưa có khoá hoặc đọc lỗi. */
+/** Đọc một tệp JSON trong kho R2 (ưu tiên khóa đọc, tự dự phòng sang khóa ghi nếu cần). */
 export async function r2Json<T>(key: string): Promise<T | null> {
-  const keys = envKeys("R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY");
+  const keys = envKeys("R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY") || r2WriteKeys();
   if (!keys) return null;
   try {
     const res = await r2Request(keys, "GET", key);

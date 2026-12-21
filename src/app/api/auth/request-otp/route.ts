@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { readDb, writeDb, nowViTime } from "@/lib/db";
+import { nowViTime } from "@/lib/db";
+import { openDb } from "@/lib/store";
 import { issueOtp, maskPhone } from "@/lib/auth";
 
 export async function POST(req: Request) {
@@ -16,7 +17,7 @@ export async function POST(req: Request) {
     }
 
     const { code, expiresInSec, channel } = issueOtp(email, phone);
-    const db = readDb();
+    const { db, save } = await openDb();
     db.otpLogs.unshift({
       time: nowViTime(),
       email,
@@ -24,7 +25,7 @@ export async function POST(req: Request) {
       channel,
       result: "Đã phát mã OTP (6 số)",
     });
-    writeDb(db);
+    await save();
 
     return NextResponse.json({
       ok: true,
