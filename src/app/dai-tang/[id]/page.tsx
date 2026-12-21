@@ -3,11 +3,13 @@ import { notFound } from "next/navigation";
 import React from "react";
 import { CANONS_GROUP_B } from "@/lib/constants";
 import { docMucLucDayDu, docQuyenDayDu } from "@/lib/cbeta-server";
+import { loadDb } from "@/lib/store";
 import { TrangKho } from "@/components/TrangKho";
+import { DaiTangReader } from "@/components/DaiTangReader";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ quyen?: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ quyen?: string; q?: string }> };
 
 const cbetaOnlineUrl = (id: string, quyen: number) =>
   `https://cbetaonline.dila.edu.tw/zh/${encodeURIComponent(id)}_${String(quyen).padStart(3, "0")}`;
@@ -20,9 +22,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function KinhPage({ params, searchParams }: Props) {
   const { id } = await params;
+  const sp = await searchParams;
   const m = (await docMucLucDayDu({ gomNhomB: true })).find((x) => x.id === id);
   if (!m) notFound();
-  const quyen = Number((await searchParams).quyen) || m.juans[0] || 1;
+  const quyen = Number(sp.quyen) || m.juans[0] || 1;
+  const initialQuery = (sp.q || "").trim();
 
   if (m.chiMucLuc) {
     const thongTinTang = CANONS_GROUP_B.find((c) => c.code === m.canon);
@@ -109,9 +113,13 @@ export default async function KinhPage({ params, searchParams }: Props) {
     );
   }
 
-  const doan = m.juans.includes(quyen) ? await docQuyenDayDu(m, quyen) : null;
+  const [doan, db] = await Promise.all([
+    m.juans.includes(quyen) ? docQuyenDayDu(m, quyen) : Promise.resolve(null),
+    loadDb(),
+  ]);
   const i = m.juans.indexOf(quyen);
-  const link = (n: number) => `/dai-tang/${m.id}?quyen=${n}`;
+  const qSuffix = initialQuery ? `&q=${encodeURIComponent(initialQuery)}` : "";
+  const link = (n: number) => `/dai-tang/${m.id}?quyen=${n}${qSuffix}`;
 
   const thanhQuyen = (
     <div className="flex flex-wrap items-center gap-2">
@@ -122,6 +130,7 @@ export default async function KinhPage({ params, searchParams }: Props) {
             <option key={n} value={n}>Quyển {n}</option>
           ))}
         </select>
+        {initialQuery && <input type="hidden" name="q" value={initialQuery} />}
         <button className="px-3 py-1.5 rounded bg-[#8E1B22] text-white font-bold cursor-pointer">Mở</button>
       </form>
       {i >= 0 && i < m.juans.length - 1 && <a className="px-3 py-1.5 rounded border border-[#5F3D23]" href={link(m.juans[i + 1])}>Quyển sau ▸</a>}
@@ -136,18 +145,13 @@ export default async function KinhPage({ params, searchParams }: Props) {
       </p>
       {thanhQuyen}
       {doan ? (
-        <article className="han-text text-lg leading-loose space-y-3">
-          {doan.map((d, x) => (
-            <p key={x} className={d.k === "h" || d.k === "j" ? "font-bold text-[#F2BE5C]" : d.k === "b" ? "text-right text-[#CFB48E]" : d.k === "v" ? "pl-8" : ""}>
-              <span className="line-anchor mr-2 select-none">{d.s[0][0]}</span>
-              {d.s.map(([dong, chu], y) => (
-                <span key={y} id={dong} title={`${m.id}, tr. ${dong}`} className="target:bg-[#8E1B22]">
-                  {chu}
-                </span>
-              ))}
-            </p>
-          ))}
-        </article>
+        <DaiTangReader
+          kinh={m}
+          quyen={quyen}
+          doan={doan}
+          initialQuery={initialQuery}
+          dictionary={db.dictionary}
+        />
       ) : (
         <p>Không mở được quyển này.</p>
       )}

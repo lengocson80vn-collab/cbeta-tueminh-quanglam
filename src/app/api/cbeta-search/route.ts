@@ -199,13 +199,14 @@ export async function GET(req: Request) {
 
     const mucMap = new Map(muc.map((m) => [m.id, m]));
 
+    const qParam = plainTerm ? `&q=${encodeURIComponent(plainTerm)}` : "";
     const makeHref = (work: string, juan: number, lb?: string) => {
       const local = mucMap.get(work);
       const canOpenLocal = Boolean(local && !local.chiMucLuc && local.juans.includes(juan));
       return {
         isExternal: !canOpenLocal,
         href: canOpenLocal
-          ? `/dai-tang/${work}?quyen=${juan}${lb ? `#${lb}` : ""}`
+          ? `/dai-tang/${work}?quyen=${juan}${qParam}${lb ? `#${lb}` : ""}`
           : `https://cbetaonline.dila.edu.tw/zh/${work}_${String(juan).padStart(3, "0")}${lb ? `#p${lb}` : ""}`,
       };
     };

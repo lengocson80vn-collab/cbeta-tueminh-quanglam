@@ -5,7 +5,7 @@ export function TrangKho({ tieuDe, children }: { tieuDe: string; children: React
   return (
     <div className="flex-1 text-xs text-[#F3E6CC]">
       <header className="buddhist-banner-bg border-b-2 border-[#E0A94A]">
-        <div className="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
           <strong className="text-base text-[#FFE7A8]">{tieuDe}</strong>
           <nav className="flex gap-4 font-bold text-[#FFE7A8]">
             <a href="/">Trang chính</a>
@@ -14,8 +14,8 @@ export function TrangKho({ tieuDe, children }: { tieuDe: string; children: React
           </nav>
         </div>
       </header>
-      <main className="max-w-5xl mx-auto px-4 py-4 space-y-3">{children}</main>
-      <footer className="max-w-5xl mx-auto px-4 py-4 text-[#CFB48E] border-t border-[#5F3D23]">
+      <main className="max-w-6xl mx-auto px-4 py-4 space-y-3">{children}</main>
+      <footer className="max-w-6xl mx-auto px-4 py-4 text-[#CFB48E] border-t border-[#5F3D23]">
         Kinh văn chữ Hán: CBETA 中華電子佛典協會, giấy phép CC BY-NC-SA 4.0, chỉ dùng phi thương mại.
       </footer>
     </div>

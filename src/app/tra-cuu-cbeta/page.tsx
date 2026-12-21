@@ -83,10 +83,11 @@ export default async function TraCuuPage({ searchParams }: { searchParams: Promi
     trongKho = new Map((await docMucLucDayDu()).map((m) => [m.id, m.juans]));
   }
 
-  /** Kinh đã có trong kho thì mở tại đây, chưa có thì mở ở CBETA Online. */
+  /** Kinh đã có trong kho thì mở tại đây (kèm tô sáng từ khóa), chưa có thì mở ở CBETA Online. */
+  const qLink = qCbeta ? `&q=${encodeURIComponent(qCbeta)}` : "";
   const duongDan = (work: string, juan: number, lb?: string) =>
     trongKho.get(work)?.includes(juan)
-      ? `/dai-tang/${work}?quyen=${juan}${lb ? `#${lb}` : ""}`
+      ? `/dai-tang/${work}?quyen=${juan}${qLink}${lb ? `#${lb}` : ""}`
       : `https://cbetaonline.dila.edu.tw/zh/${work}_${String(juan).padStart(3, "0")}${lb ? `#p${lb}` : ""}`;
 
   const link = (t: number) => `?${new URLSearchParams({ q, q2, kieu, n: String(n), trang: String(t) })}`;
