@@ -2,7 +2,8 @@ import { hasCjk, normalizeSearchText, simpToTrad } from "@/lib/indic";
 import type { TueMinhDatabase } from "@/types/tueminh";
 
 export interface PassageVerificationResult {
-  sourceType: "canon" | "book";
+  sourceType: "canon" | "book" | "cbeta-online" | "suttacentral";
+  sourceBadge?: string;
   score: number;
   title: string;
   subtitle: string;
@@ -17,6 +18,8 @@ export interface PassageVerificationResult {
   paraId?: string;
   bookId?: string;
   bookPage?: number;
+  href?: string;
+  isExternal?: boolean;
   cites: {
     cbeta: string;
     apa: string;

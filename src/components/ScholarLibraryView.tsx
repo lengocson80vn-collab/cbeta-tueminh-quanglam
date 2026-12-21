@@ -1,12 +1,24 @@
 "use client";
 
 import { EditModal } from "./EditModal";
+import { OpenLibraryPanel } from "./OpenLibraryPanel";
 import React, { useState } from "react";
-import { Search, Headphones, BookOpen, Quote, ArrowLeft, Eye, Upload } from "lucide-react";
-import { stripDiacritics } from "@/lib/indic";
+import { Search, Headphones, BookOpen, Quote, ArrowLeft, Eye, Upload, Globe, Library } from "lucide-react";
+import { hasCjk, stripDiacritics } from "@/lib/indic";
 import { extractDocxParagraphs } from "@/lib/docx";
 import { verifyPassageInDb, type PassageVerificationResult } from "@/lib/search";
 import type { LibraryBook, MemberAccount, TueMinhDatabase } from "@/types/tueminh";
+
+interface VerifyMeta {
+  counts?: {
+    localCanon: number;
+    localBooks: number;
+    cbeta: number;
+    suttacentral: number;
+  };
+  cbetaQueryUsed?: string;
+  scLangsQueried?: string[];
+}
 
 interface ScholarLibraryViewProps {
   adminArea?: boolean;
@@ -35,11 +47,14 @@ export function ScholarLibraryView({
 }: ScholarLibraryViewProps) {
   const [tab, setTab] = useState<"finder" | "library" | "addbook">(initialTab);
   const [pfQuery, setPfQuery] = useState("");
-  const [pfScope, setPfScope] = useState<"all" | "canon" | "books">("all");
+  const [pfScope, setPfScope] = useState<"all" | "canon" | "cbeta" | "pali" | "books">("all");
+  const [pfSourceFilter, setPfSourceFilter] = useState<"all" | "cbeta-online" | "suttacentral" | "local">("all");
   const [pfMatches, setPfMatches] = useState<PassageVerificationResult[] | null>(null);
+  const [pfMeta, setPfMeta] = useState<VerifyMeta | null>(null);
   const [pfLoading, setPfLoading] = useState(false);
 
-  // Library state
+  // Library state: chọn giữa Kho Sách Mở Quốc tế và Kệ sách nội bộ Tuệ Minh
+  const [libMode, setLibMode] = useState<"open" | "local">(initialBookId ? "local" : "open");
   const [libSearch, setLibSearch] = useState("");
   const [editBook, setEditBook] = useState<LibraryBook | null>(null);
   const canEdit = adminArea && (user?.role === "admin" || user?.role === "editor");
@@ -65,24 +80,31 @@ export function ScholarLibraryView({
     "Phương pháp đối chiếu song song A-hàm (Hán tạng) và Nikāya (Pāli) giúp nhà nghiên cứu nhận diện rõ tầng văn bản nguyên thủy nhất của lời Phật dạy.\nKhi tra cứu trích dẫn học thuật, học giả cần ghi rõ mã tạng CBETA (số tập, số kinh, trang, cột, dòng) song song với ký hiệu Nikāya và số trang bản in."
   );
 
-  const runVerify = async (qOverride?: string) => {
+  const runVerify = async (qOverride?: string, scopeOverride?: typeof pfScope) => {
     const q = (qOverride ?? pfQuery).trim();
-    if (q.length < 3) {
-      showToast("Vui lòng nhập hoặc dán ít nhất 3 ký tự để truy tìm xuất xứ!");
+    const sc = scopeOverride ?? pfScope;
+    const minLen = hasCjk(q) ? 2 : 3;
+    if (q.length < minLen) {
+      showToast("Vui lòng nhập hoặc dán ít nhất 2 chữ Hán hoặc 3 ký tự để truy tìm xuất xứ!");
       return;
     }
     setPfLoading(true);
+    setPfSourceFilter("all");
+    const fallbackScope: "all" | "canon" | "books" = sc === "books" ? "books" : sc === "all" ? "all" : "canon";
     try {
-      const params = new URLSearchParams({ q, scope: pfScope });
+      const params = new URLSearchParams({ q, scope: sc });
       const res = await fetch(`/api/scholar/verify?${params.toString()}`);
       if (res.ok) {
         const data = await res.json();
         setPfMatches(data.matches || []);
+        setPfMeta(data.meta || null);
       } else {
-        setPfMatches(verifyPassageInDb(db, q, pfScope));
+        setPfMatches(verifyPassageInDb(db, q, fallbackScope));
+        setPfMeta(null);
       }
     } catch {
-      setPfMatches(verifyPassageInDb(db, q, pfScope));
+      setPfMatches(verifyPassageInDb(db, q, fallbackScope));
+      setPfMeta(null);
     } finally {
       setPfLoading(false);
     }
@@ -224,7 +246,7 @@ export function ScholarLibraryView({
               tab === "library" ? "bg-[#8E1B22] text-white" : "text-[#CFB48E]"
             }`}
           >
-            2. Thư viện Sách Online ({db.books.length})
+            2. Thư viện Sách Online ({db.books.length} + Kho Mở)
           </button>
           {canEdit && (
           <button
@@ -240,22 +262,24 @@ export function ScholarLibraryView({
         </div>
       </div>
 
-      {/* TAB 1: PASSAGE VERIFIER */}
+      {/* TAB 1: PASSAGE VERIFIER (LIÊN HỢP: TUỆ MINH + CBETA 26 TẠNG + SUTTACENTRAL PĀLI) */}
       {tab === "finder" && (
         <div className="space-y-4">
           <div className="rounded-xl bg-white border border-[#5F3D23] p-5 space-y-3 shadow-xs">
             <div className="flex flex-wrap justify-between items-center gap-2">
               <strong className="text-sm text-[#F2BE5C]">
-                Dán một đoạn kinh hoặc câu trích dẫn bất kỳ (Việt · Hán–Việt · Hán · Pāli):
+                Dán một đoạn kinh hoặc câu trích dẫn bất kỳ (Hán · Việt · Hán–Việt · Pāli · Anh):
               </strong>
               <select
                 value={pfScope}
                 onChange={(e) => setPfScope(e.target.value as typeof pfScope)}
                 className="px-2.5 py-1.5 rounded border border-[#5F3D23] bg-[#2A170D]"
               >
-                <option value="all">Quét cả Đại Tạng Kinh CBETA + Thư viện Sách</option>
-                <option value="canon">Chỉ quét Kho Đại Tạng Kinh</option>
-                <option value="books">Chỉ quét Thư viện Sách Phật học</option>
+                <option value="all">Quét Tất cả (Tuệ Minh + Toàn tạng CBETA + Pāli SuttaCentral + Sách)</option>
+                <option value="canon">Chỉ Đại Tạng Kinh (CBETA 26 Tạng + Pāli Nikāya + Tuệ Minh)</option>
+                <option value="cbeta">Chỉ Đại Tạng Kinh CBETA (Hán tạng · 4.921 bộ)</option>
+                <option value="pali">Chỉ Kinh tạng Pāli–Nikāya (SuttaCentral · Việt/Pāli/Anh)</option>
+                <option value="books">Chỉ Thư viện Sách Phật học Tuệ Minh</option>
               </select>
             </div>
 
@@ -263,7 +287,7 @@ export function ScholarLibraryView({
               rows={3}
               value={pfQuery}
               onChange={(e) => setPfQuery(e.target.value)}
-              placeholder="Ví dụ: không trụ vào bất cứ đâu mà sanh tâm ấy / 應無所住而生其心 / tánh không không phải là hư vô đoạn diệt..."
+              placeholder="Ví dụ: 諸佛世尊唯以一大事因緣故出現於世 / Này các Tỳ-kheo, Ta sẽ thuyết pháp ví dụ chiếc bè / Sabbe saṅkhārā aniccā ti / không trụ vào bất cứ đâu mà sanh tâm ấy..."
               className="w-full p-3 rounded-lg border border-[#5F3D23] bg-[#2A170D] sutra-serif text-sm focus:outline-none focus:ring-2 focus:ring-[#8E1B22]"
             />
 
@@ -271,10 +295,11 @@ export function ScholarLibraryView({
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[#CFB48E] font-semibold">Thử dán mẫu:</span>
                 {[
-                  { lbl: "Kinh Kim Cang (Việt)", txt: "chẳng nên trụ vào sắc mà sanh tâm, hãy không trụ vào bất cứ đâu mà sanh tâm ấy" },
-                  { lbl: "Tâm Kinh (Hán)", txt: "照見五蘊皆空，度一切苦厄" },
+                  { lbl: "Pháp Hoa (Hán CBETA)", txt: "諸佛世尊唯以一大事因緣故出現於世" },
+                  { lbl: "Tâm Kinh (Hán CBETA)", txt: "照見五蘊皆空，度一切苦厄" },
+                  { lbl: "Nikāya (Việt · SuttaCentral)", txt: "ví dụ chiếc bè" },
+                  { lbl: "Pāli gốc (SuttaCentral)", txt: "Sabbe saṅkhārā aniccā ti" },
                   { lbl: "Sách: Khảo luận Bát-nhã", txt: "tánh không không phải là hư vô đoạn diệt mà là duyên khởi vô tự tánh" },
-                  { lbl: "Sách: Đối chiếu A-hàm", txt: "giảng đường Ca-lê-la trong tinh xá Kỳ-viên nước Xá-vệ" },
                 ].map((sm) => (
                   <button
                     key={sm.lbl}
@@ -294,122 +319,237 @@ export function ScholarLibraryView({
                 type="button"
                 onClick={() => runVerify()}
                 disabled={pfLoading}
-                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold cursor-pointer disabled:opacity-60"
               >
                 <Search className="w-4 h-4" />
-                <span>{pfLoading ? "Đang đối chiếu..." : "Truy tìm Xuất xứ & Trích dẫn"}</span>
+                <span>{pfLoading ? "Đang đối chiếu liên tạng..." : "Truy tìm Xuất xứ & Trích dẫn"}</span>
               </button>
             </div>
           </div>
 
           {pfMatches === null ? (
-            <div className="rounded-xl bg-white border border-[#5F3D23] p-6 text-center text-[#CFB48E]">
-              Dán đoạn văn vào khung trên hoặc nhấn một <strong>nút mẫu</strong> để kiểm tra chính xác số trang, dòng, tác giả, nhà xuất bản, năm xuất bản và xuất trích dẫn <strong>CBETA / APA / Chicago / BibTeX</strong>.
+            <div className="rounded-xl bg-white border border-[#5F3D23] p-6 text-center text-[#CFB48E] space-y-1.5">
+              <div>
+                Dán đoạn văn bất kỳ (chữ <strong>Hán Phồn/Giản</strong>, <strong>tiếng Việt Nikāya</strong>, <strong>Pāli</strong> hoặc <strong>tiếng Anh</strong>) vào khung trên hoặc nhấn một <strong>nút mẫu</strong>.
+              </div>
+              <div className="text-[11px]">
+                Hệ thống tự động quét đồng thời <strong>Toàn tạng CBETA (26 Tạng · 4.921 bộ)</strong>, <strong>Kinh tạng Pāli–Nikāya (SuttaCentral)</strong> và <strong>Kho Sách Tuệ Minh</strong> để trả về đúng số trang, cột, dòng và trích dẫn <strong>CBETA / APA / Chicago / BibTeX</strong>.
+              </div>
             </div>
           ) : !pfMatches.length ? (
             <div className="rounded-xl bg-white border border-[#5F3D23] p-6 text-center text-[#F2BE5C] font-semibold">
-              Không tìm thấy đoạn văn khớp trong kho dữ liệu hiện có.
+              Không tìm thấy đoạn văn khớp trong các kho đã chọn. Hãy thử rút gọn còn 1 câu ngắn hoặc đổi phạm vi quét.
             </div>
           ) : (
             <div className="space-y-3">
-              {pfMatches.map((m, idx) => (
-                <div key={idx} className="rounded-xl bg-white border border-[#5F3D23] p-4 sm:p-5 space-y-3 shadow-xs">
-                  <div className="flex flex-wrap justify-between items-start gap-2 pb-2.5 border-b border-[#5F3D23]">
-                    <div>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span
-                          className={`px-2 py-0.5 rounded font-bold text-white ${
-                            m.sourceType === "canon" ? "bg-[#8E1B22]" : "bg-[#8E1B22]"
-                          }`}
-                        >
-                          {m.sourceType === "canon" ? "Đại Tạng Kinh CBETA" : "Thư viện Sách Phật học"}
-                        </span>
-                        <span className="px-2 py-0.5 rounded bg-[#432817] text-[#F2BE5C] font-bold">
-                          Độ khớp {m.score}% ({m.matchedField})
-                        </span>
-                      </div>
-                      <h3 className="text-base font-extrabold sutra-serif text-[#F3E6CC] mt-1">{m.title}</h3>
-                      <div className="text-[#CFB48E]">{m.subtitle}</div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (m.sourceType === "canon" && m.sutraId) onJumpSutra(m.sutraId, m.paraId);
-                        else if (m.bookId) {
-                          setActiveBookId(m.bookId);
-                          setTab("library");
-                        }
-                      }}
-                      className="px-3.5 py-1.5 rounded-lg bg-[#8E1B22] text-white font-bold cursor-pointer"
-                    >
-                      Mở đúng trang gốc ▸
-                    </button>
-                  </div>
-
-                  {/* Scholarly Bibliographic Grid */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                    <div className="p-2.5 rounded-lg bg-[#432817]/60 border border-[#E0A94A]/25">
-                      <div className="text-[#CFB48E]">Vị trí chính xác (Số trang / Cột / Dòng)</div>
-                      <div className="font-bold text-[#F2BE5C] mt-0.5">{m.location}</div>
-                    </div>
-                    <div className="p-2.5 rounded-lg bg-[#2A170D] border border-[#5F3D23]">
-                      <div className="text-[#CFB48E]">Tác giả / Dịch giả</div>
-                      <div className="font-bold mt-0.5">{m.author}</div>
-                    </div>
-                    <div className="p-2.5 rounded-lg bg-[#2A170D] border border-[#5F3D23]">
-                      <div className="text-[#CFB48E]">Nhà xuất bản / Nguồn tạng</div>
-                      <div className="font-bold mt-0.5">{m.publisher}</div>
-                    </div>
-                    <div className="p-2.5 rounded-lg bg-[#2A170D] border border-[#5F3D23]">
-                      <div className="text-[#CFB48E]">Năm xuất bản / Niên đại</div>
-                      <div className="font-bold mt-0.5">{m.year}</div>
-                    </div>
-                    <div className="p-2.5 rounded-lg bg-[#2A170D] border border-[#5F3D23] sm:col-span-2">
-                      <div className="text-[#CFB48E]">Mã định danh chuẩn / ISBN</div>
-                      <div className="font-mono font-semibold mt-0.5">{m.isbn}</div>
-                    </div>
-                  </div>
-
-                  <div className="p-3 rounded-lg bg-[#2A170D] border-l-4 border-[#E0A94A] sutra-serif text-sm leading-relaxed">
-                    “{m.snippet}”
-                  </div>
-
-                  <div className="flex flex-wrap justify-between items-center gap-2 pt-1">
-                    <span className="font-bold text-[#CFB48E]">Sao chép trích dẫn học thuật cho bài nghiên cứu:</span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {(["cbeta", "apa", "chicago"] as const).map((fmt) => (
-                        <button
-                          key={fmt}
-                          type="button"
-                          onClick={() => {
-                            navigator.clipboard?.writeText(m.cites[fmt]).catch(() => {});
-                            showToast(`Đã sao chép trích dẫn chuẩn ${fmt.toUpperCase()}!`);
-                          }}
-                          className="px-2.5 py-1 rounded border border-[#5F3D23] bg-[#2A170D] hover:border-[#E0A94A] font-bold uppercase cursor-pointer"
-                        >
-                          {fmt}
-                        </button>
-                      ))}
-                      <button
-                        type="button"
-                        onClick={() => downloadBib(`trich_dan_${idx + 1}.bib`, m.cites.bib)}
-                        className="px-2.5 py-1 rounded bg-[#8E1B22] text-white font-mono font-bold cursor-pointer"
-                      >
-                        Tải .BibTeX
-                      </button>
-                    </div>
-                  </div>
+              {/* Thanh thống kê & lọc nhanh theo nguồn */}
+              <div className="rounded-xl bg-white border border-[#5F3D23] px-4 py-2.5 flex flex-wrap justify-between items-center gap-2">
+                <div className="text-[#CFB48E]">
+                  Tìm thấy <strong className="text-[#F2BE5C]">{pfMatches.length}</strong> xuất xứ khớp
+                  {pfMeta?.cbetaQueryUsed ? (
+                    <span className="ml-2 text-[11px]">
+                      · CBETA: <span className="font-mono text-[#F3E6CC]">{pfMeta.cbetaQueryUsed}</span>
+                    </span>
+                  ) : null}
                 </div>
-              ))}
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { key: "all" as const, lbl: `Tất cả (${pfMatches.length})` },
+                    {
+                      key: "cbeta-online" as const,
+                      lbl: `CBETA 26 Tạng (${pfMatches.filter((x) => x.sourceType === "cbeta-online").length})`,
+                    },
+                    {
+                      key: "suttacentral" as const,
+                      lbl: `Pāli · SuttaCentral (${pfMatches.filter((x) => x.sourceType === "suttacentral").length})`,
+                    },
+                    {
+                      key: "local" as const,
+                      lbl: `Kho Tuệ Minh (${pfMatches.filter((x) => x.sourceType === "canon" || x.sourceType === "book").length})`,
+                    },
+                  ].map((f) => (
+                    <button
+                      key={f.key}
+                      type="button"
+                      onClick={() => setPfSourceFilter(f.key)}
+                      className={`px-2.5 py-1 rounded-full border cursor-pointer ${
+                        pfSourceFilter === f.key
+                          ? "bg-[#8E1B22] text-white border-[#E0A94A] font-bold"
+                          : "bg-[#2A170D] border-[#5F3D23] text-[#CFB48E] hover:border-[#E0A94A]"
+                      }`}
+                    >
+                      {f.lbl}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {pfMatches
+                .filter((m) => {
+                  if (pfSourceFilter === "all") return true;
+                  if (pfSourceFilter === "local") return m.sourceType === "canon" || m.sourceType === "book";
+                  return m.sourceType === pfSourceFilter;
+                })
+                .map((m, idx) => {
+                  const badgeText =
+                    m.sourceBadge ||
+                    (m.sourceType === "cbeta-online"
+                      ? "Đại Tạng Kinh CBETA (26 Tạng)"
+                      : m.sourceType === "suttacentral"
+                        ? "Kinh tạng Pāli · SuttaCentral"
+                        : m.sourceType === "canon"
+                          ? "Đại Tạng Kinh Tuệ Minh"
+                          : "Thư viện Sách Phật học");
+                  const badgeClass =
+                    m.sourceType === "suttacentral"
+                      ? "bg-emerald-900/90 text-emerald-100 border border-emerald-500/40"
+                      : m.sourceType === "cbeta-online"
+                        ? "bg-amber-900/90 text-amber-100 border border-amber-500/40"
+                        : "bg-[#8E1B22] text-white";
+
+                  return (
+                    <div key={idx} className="rounded-xl bg-white border border-[#5F3D23] p-4 sm:p-5 space-y-3 shadow-xs">
+                      <div className="flex flex-wrap justify-between items-start gap-2 pb-2.5 border-b border-[#5F3D23]">
+                        <div>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className={`px-2 py-0.5 rounded font-bold ${badgeClass}`}>
+                              {badgeText}
+                            </span>
+                            <span className="px-2 py-0.5 rounded bg-[#432817] text-[#F2BE5C] font-bold">
+                              Độ khớp {m.score}% ({m.matchedField})
+                            </span>
+                          </div>
+                          <h3 className="text-base font-extrabold sutra-serif text-[#F3E6CC] mt-1">{m.title}</h3>
+                          <div className="text-[#CFB48E]">{m.subtitle}</div>
+                        </div>
+
+                        {m.href ? (
+                          <a
+                            href={m.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-3.5 py-1.5 rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold cursor-pointer inline-block"
+                          >
+                            Mở đúng trang gốc ▸
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (m.sourceType === "canon" && m.sutraId) onJumpSutra(m.sutraId, m.paraId);
+                              else if (m.bookId) {
+                                setLibMode("local");
+                                setActiveBookId(m.bookId);
+                                setTab("library");
+                              }
+                            }}
+                            className="px-3.5 py-1.5 rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold cursor-pointer"
+                          >
+                            Mở đúng trang gốc ▸
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Scholarly Bibliographic Grid */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                        <div className="p-2.5 rounded-lg bg-[#432817]/60 border border-[#E0A94A]/25">
+                          <div className="text-[#CFB48E]">Vị trí chính xác (Số trang / Cột / Dòng)</div>
+                          <div className="font-bold text-[#F2BE5C] mt-0.5">{m.location}</div>
+                        </div>
+                        <div className="p-2.5 rounded-lg bg-[#2A170D] border border-[#5F3D23]">
+                          <div className="text-[#CFB48E]">Tác giả / Dịch giả</div>
+                          <div className="font-bold mt-0.5">{m.author}</div>
+                        </div>
+                        <div className="p-2.5 rounded-lg bg-[#2A170D] border border-[#5F3D23]">
+                          <div className="text-[#CFB48E]">Nhà xuất bản / Nguồn tạng</div>
+                          <div className="font-bold mt-0.5">{m.publisher}</div>
+                        </div>
+                        <div className="p-2.5 rounded-lg bg-[#2A170D] border border-[#5F3D23]">
+                          <div className="text-[#CFB48E]">Năm xuất bản / Niên đại</div>
+                          <div className="font-bold mt-0.5">{m.year}</div>
+                        </div>
+                        <div className="p-2.5 rounded-lg bg-[#2A170D] border border-[#5F3D23] sm:col-span-2">
+                          <div className="text-[#CFB48E]">Mã định danh chuẩn / ISBN</div>
+                          <div className="font-mono font-semibold mt-0.5">{m.isbn}</div>
+                        </div>
+                      </div>
+
+                      <div className="p-3 rounded-lg bg-[#2A170D] border-l-4 border-[#E0A94A] sutra-serif text-sm leading-relaxed">
+                        “{m.snippet}”
+                      </div>
+
+                      <div className="flex flex-wrap justify-between items-center gap-2 pt-1">
+                        <span className="font-bold text-[#CFB48E]">Sao chép trích dẫn học thuật cho bài nghiên cứu:</span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {(["cbeta", "apa", "chicago"] as const).map((fmt) => (
+                            <button
+                              key={fmt}
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard?.writeText(m.cites[fmt]).catch(() => {});
+                                showToast(`Đã sao chép trích dẫn chuẩn ${fmt.toUpperCase()}!`);
+                              }}
+                              className="px-2.5 py-1 rounded border border-[#5F3D23] bg-[#2A170D] hover:border-[#E0A94A] font-bold uppercase cursor-pointer"
+                            >
+                              {fmt === "cbeta" && m.sourceType === "suttacentral" ? "NIKĀYA" : fmt}
+                            </button>
+                          ))}
+                          <button
+                            type="button"
+                            onClick={() => downloadBib(`trich_dan_${idx + 1}.bib`, m.cites.bib)}
+                            className="px-2.5 py-1 rounded bg-[#8E1B22] text-white font-mono font-bold cursor-pointer"
+                          >
+                            Tải .BibTeX
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
             </div>
           )}
         </div>
       )}
 
       {/* TAB 2: ONLINE BUDDHIST BOOK LIBRARY & BOOK READER */}
-      {tab === "library" &&
-        (!activeBook ? (
+      {tab === "library" && (
+        <div className="space-y-4">
+          {/* Thanh chuyển đổi giữa Thư viện Mở Quốc tế và Kệ sách nội bộ Tuệ Minh */}
+          {!activeBook && (
+            <div className="rounded-xl bg-white border border-[#5F3D23] p-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex rounded-lg border border-[#5F3D23] bg-[#2A170D] p-1">
+                <button
+                  type="button"
+                  onClick={() => setLibMode("open")}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-bold cursor-pointer ${
+                    libMode === "open" ? "bg-[#8E1B22] text-white" : "text-[#CFB48E]"
+                  }`}
+                >
+                  <Globe className="w-3.5 h-3.5" />
+                  Thư viện Mở Quốc tế (Archive · Wikisource · Open Library)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLibMode("local")}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-bold cursor-pointer ${
+                    libMode === "local" ? "bg-[#8E1B22] text-white" : "text-[#CFB48E]"
+                  }`}
+                >
+                  <Library className="w-3.5 h-3.5" />
+                  Kệ sách Tuệ Minh ({db.books.length})
+                </button>
+              </div>
+              <span className="text-[11px] text-[#CFB48E] px-2">
+                {libMode === "open"
+                  ? "Đọc trực tiếp hàng ngàn ấn phẩm Phật học Public Domain & tra cứu thư mục ISBN"
+                  : "Ấn phẩm biên soạn, đối chiếu song ngữ và sách nói 5 ngôn ngữ của Trung tâm Tuệ Minh"}
+              </span>
+            </div>
+          )}
+
+          {libMode === "open" && !activeBook ? (
+            <OpenLibraryPanel onListenBook={onListenBook} showToast={showToast} />
+          ) : !activeBook ? (
           <div className="space-y-4">
             <div className="rounded-xl bg-white border border-[#5F3D23] p-4 flex flex-wrap gap-2">
               <input
@@ -622,7 +762,9 @@ export function ScholarLibraryView({
               </div>
             </div>
           </div>
-        ))}
+          )}
+        </div>
+      )}
 
       {/* TAB 3: ADMIN UPLOAD NEW BOOK */}
       {tab === "addbook" && (

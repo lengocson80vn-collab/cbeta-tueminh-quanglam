@@ -1,0 +1,183 @@
+import { NextResponse } from "next/server";
+import { DOMParser as LinkedomParser } from "linkedom";
+
+const UA = "TueMinh-CBETA/1.0 (https://quanglam.net; non-profit Buddhist digital library)";
+const parser = new LinkedomParser();
+
+export interface OpenBookReadPayload {
+  source: "wikisource-vi" | "wikisource-zh" | "archive";
+  title: string;
+  readKey: string;
+  externalUrl: string;
+  paragraphs: string[];
+  /** Các chương / quyển con trên Wikisource (nếu trang hiện tại là mục lục của cả bộ sách). */
+  subpages: { title: string; label: string }[];
+  embedUrl?: string;
+  description?: string;
+  creator?: string;
+  publisher?: string;
+  year?: string;
+  pdfUrl?: string;
+}
+
+async function readWikisource(lang: "vi" | "zh", title: string): Promise<OpenBookReadPayload | null> {
+  const host = lang === "vi" ? "vi.wikisource.org" : "zh.wikisource.org";
+  const params = new URLSearchParams({
+    action: "parse",
+    page: title,
+    prop: "text|displaytitle|links",
+    redirects: "1",
+    format: "json",
+    utf8: "1",
+  });
+
+  const res = await fetch(`https://${host}/w/api.php?${params.toString()}`, {
+    headers: { "User-Agent": UA, Accept: "application/json" },
+    next: { revalidate: 86400 },
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!res.ok) return null;
+
+  const data = (await res.json()) as {
+    parse?: {
+      title?: string;
+      text?: { "*"?: string };
+      links?: { ns: number; exists?: string; "*"?: string }[];
+    };
+    error?: unknown;
+  };
+  if (data.error || !data.parse?.text?.["*"]) return null;
+
+  const resolvedTitle = data.parse.title || title;
+  const html = data.parse.text["*"];
+  const doc = parser.parseFromString(`<div>${html}</div>`, "text/html");
+
+  // Loại bỏ các khối điều hướng / header / chú thích hệ thống của Wikisource
+  for (const sel of [
+    "script",
+    "style",
+    ".ws-noexport",
+    ".noprint",
+    ".mw-editsection",
+    ".headertemplate",
+    "#headerContainer",
+    ".licenseContainer",
+    "table.toc",
+    ".toc",
+  ]) {
+    doc.querySelectorAll(sel).forEach((el: { remove: () => void }) => el.remove());
+  }
+
+  const paragraphs: string[] = [];
+  const blocks = doc.querySelectorAll("h2, h3, h4, p, dd, blockquote, li");
+  for (const el of blocks) {
+    const txt = (el.textContent || "").replace(/\s+/g, " ").trim();
+    if (txt.length < 3) continue;
+    // Tránh lặp lại nội dung nếu <li> nằm lồng hoặc quá ngắn vô nghĩa
+    if (paragraphs[paragraphs.length - 1] === txt) continue;
+    paragraphs.push(txt);
+    if (paragraphs.length >= 260) break;
+  }
+
+  // Tìm các trang con (chương/quyển) thuộc bộ sách này: dạng "Tên sách/Chương 1"
+  const prefix = `${resolvedTitle}/`;
+  const subpages: { title: string; label: string }[] = [];
+  const seenSub = new Set<string>();
+  for (const lk of data.parse.links || []) {
+    if (lk.ns !== 0 || !lk["*"] || lk.exists === undefined) continue;
+    const target = lk["*"];
+    if (target.startsWith(prefix) && !seenSub.has(target)) {
+      seenSub.add(target);
+      subpages.push({
+        title: target,
+        label: target.slice(prefix.length).replace(/_/g, " "),
+      });
+    }
+  }
+
+  return {
+    source: lang === "vi" ? "wikisource-vi" : "wikisource-zh",
+    title: resolvedTitle,
+    readKey: resolvedTitle,
+    externalUrl: `https://${host}/wiki/${encodeURIComponent(resolvedTitle.replace(/ /g, "_"))}`,
+    paragraphs,
+    subpages: subpages.slice(0, 60),
+  };
+}
+
+async function readArchiveMeta(id: string): Promise<OpenBookReadPayload | null> {
+  if (!/^[a-zA-Z0-9._-]+$/.test(id)) return null;
+  const res = await fetch(`https://archive.org/metadata/${encodeURIComponent(id)}`, {
+    headers: { "User-Agent": UA, Accept: "application/json" },
+    next: { revalidate: 86400 },
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!res.ok) return null;
+
+  const data = (await res.json()) as {
+    metadata?: {
+      title?: string | string[];
+      creator?: string | string[];
+      publisher?: string | string[];
+      year?: string | number;
+      date?: string;
+      description?: string | string[];
+    };
+    files?: { name?: string; format?: string }[];
+  };
+  const m = data.metadata || {};
+  const first = (v: unknown) => (Array.isArray(v) ? String(v[0] ?? "") : String(v ?? "")).trim();
+  const title = first(m.title) || id;
+  const descRaw = first(m.description).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  const pdfFile = (data.files || []).find(
+    (f) => f.name && /\.pdf$/i.test(f.name) && !/_text\.pdf$/i.test(f.name)
+  );
+
+  return {
+    source: "archive",
+    title,
+    readKey: id,
+    externalUrl: `https://archive.org/details/${encodeURIComponent(id)}`,
+    embedUrl: `https://archive.org/embed/${encodeURIComponent(id)}`,
+    description: descRaw || undefined,
+    creator: first(m.creator) || undefined,
+    publisher: first(m.publisher) || undefined,
+    year: first(m.year) || first(m.date).slice(0, 4) || undefined,
+    pdfUrl: pdfFile?.name ? `https://archive.org/download/${encodeURIComponent(id)}/${encodeURIComponent(pdfFile.name)}` : undefined,
+    paragraphs: descRaw ? [descRaw] : [],
+    subpages: [],
+  };
+}
+
+export async function GET(req: Request) {
+  const sp = new URL(req.url).searchParams;
+  const source = sp.get("source") || "";
+  const key = (sp.get("key") || "").trim();
+
+  if (!key) {
+    return NextResponse.json({ error: "Thiếu mã hoặc tên sách cần đọc." }, { status: 400 });
+  }
+
+  try {
+    if (source === "wikisource-vi" || source === "wikisource-zh") {
+      const lang = source === "wikisource-vi" ? "vi" : "zh";
+      const payload = await readWikisource(lang, key);
+      if (!payload) {
+        return NextResponse.json({ error: "Không tải được toàn văn từ Wikisource." }, { status: 404 });
+      }
+      return NextResponse.json(payload);
+    }
+
+    if (source === "archive") {
+      const payload = await readArchiveMeta(key);
+      if (!payload) {
+        return NextResponse.json({ error: "Không tải được hồ sơ sách từ Internet Archive." }, { status: 404 });
+      }
+      return NextResponse.json(payload);
+    }
+
+    return NextResponse.json({ error: "Nguồn đọc không được hỗ trợ." }, { status: 400 });
+  } catch {
+    return NextResponse.json({ error: "Lỗi kết nối khi tải nội dung sách mở." }, { status: 504 });
+  }
+}
