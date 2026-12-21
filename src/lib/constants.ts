@@ -27,6 +27,8 @@ export const CATEGORIES_22 = [
 
 export const CBETA_TOTAL_WORKS = 4806;
 export const CBETA_TOTAL_CANONS = 22;
+export const CBETA_GROUP_B_WORKS = 115;
+export const CBETA_GROUP_B_CANONS = 4;
 
 export const CANONS_GROUP_A = [
   { code: "T", name: "Đại Chính Tân Tu Đại Tạng Kinh", han: "大正新脩大藏經", vols: "T01–T85", works: "2.457 bộ", count: 2457, group: "A", enabled: true },
@@ -51,8 +53,57 @@ export const CANONS_GROUP_A = [
   { code: "U", name: "Hồng Vũ Nam Tạng", han: "洪武南藏", vols: "U205–U223", works: "2 bộ", count: 2, group: "A", enabled: true },
   { code: "M", name: "Vạn Chính Tạng Kinh", han: "卍正藏經（新文豐版）", vols: "M59", works: "1 bộ", count: 1, group: "A", enabled: true },
   { code: "ZS", name: "Chính Sử Phật Giáo Tư Liệu Loại Biên", han: "正史佛教資料類編", vols: "ZS01", works: "1 bộ", count: 1, group: "A", enabled: true },
-  { code: "Y/LC/TX/YP", name: "Nhóm B (Không thuộc CC BY-NC-SA — Tự động chặn)", han: "印順・呂澂・太虛・演培", vols: "Chặn bản quyền", works: "0 (Khóa)", count: 0, group: "B", enabled: false },
+  { code: "Y/LC/TX/YP", name: "Nhóm B (Mục lục · Đọc trực tiếp trên CBETA Online)", han: "印順・呂澂・太虛・演培", vols: "115 bộ · Liên kết ngoài", works: "115 bộ", count: 115, group: "B", enabled: false },
 ];
+
+export const CANONS_GROUP_B = [
+  {
+    code: "Y",
+    name: "Ấn Thuận Pháp Sư Phật Học Trước Tác Tập",
+    han: "印順法師佛學著作集",
+    vols: "Y01–Y44",
+    works: "42 bộ",
+    count: 42,
+    group: "B",
+    enabled: false,
+    copyright: "印順文教基金會 © (Quỹ Văn giáo Ấn Thuận)",
+  },
+  {
+    code: "YP",
+    name: "Diễn Bồi Pháp Sư Toàn Tập",
+    han: "演培法師全集",
+    vols: "YP01–YP45",
+    works: "45 bộ",
+    count: 45,
+    group: "B",
+    enabled: false,
+    copyright: "演培法師全集出版委員會 © (Ủy ban xuất bản Diễn Bồi Pháp Sư Toàn Tập)",
+  },
+  {
+    code: "TX",
+    name: "Thái Hư Đại Sư Toàn Thư",
+    han: "太虛大師全書",
+    vols: "TX01–TX32",
+    works: "21 bộ",
+    count: 21,
+    group: "B",
+    enabled: false,
+    copyright: "印順文教基金會 © (Quỹ Văn giáo Ấn Thuận)",
+  },
+  {
+    code: "LC",
+    name: "Lữ Trừng Phật Học Trước Tác Tập",
+    han: "呂澂佛學著作集",
+    vols: "LC01–LC08",
+    works: "7 bộ",
+    count: 7,
+    group: "B",
+    enabled: false,
+    copyright: "呂應中等 © (Lữ Ứng Trung và đồng thừa kế)",
+  },
+];
+
+export const ALL_CANONS = [...CANONS_GROUP_A.filter((c) => c.enabled), ...CANONS_GROUP_B];
 
 export const GROUP_B_BLOCKED_CODES = new Set(["Y", "LC", "TX", "YP"]);
 

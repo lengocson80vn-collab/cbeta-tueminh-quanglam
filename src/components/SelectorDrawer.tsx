@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
-import { CATEGORIES_22, CANONS_GROUP_A, DYNASTIES, GROUP_B_BLOCKED_CODES } from "@/lib/constants";
+import { CATEGORIES_22, CANONS_GROUP_A, CANONS_GROUP_B, DYNASTIES } from "@/lib/constants";
 import { stripDiacritics } from "@/lib/indic";
 import type { SutraWork } from "@/types/tueminh";
 import type { MucKinh } from "@/lib/daitang";
@@ -44,7 +44,7 @@ export function SelectorDrawer({
   useEffect(() => {
     if (!open || cachedMuc) return;
     setLoadingMuc(true);
-    fetch("/api/dai-tang")
+    fetch("/api/dai-tang?nhomB=1")
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d.muc)) {
@@ -206,7 +206,6 @@ export function SelectorDrawer({
     const m = raw.match(/([A-Z]+)\d+(?:n|,\s*no\.\s*)([A-Za-z]?\d+[A-Za-z]?)/i);
     if (m) {
       const canon = m[1].toUpperCase();
-      if (GROUP_B_BLOCKED_CODES.has(canon)) return;
       const so = m[2];
       const padded = /^\d/.test(so) ? so.replace(/^\d+/, (d) => d.padStart(4, "0")) : so;
       const sid = canon + padded;
@@ -227,8 +226,8 @@ export function SelectorDrawer({
       <div className="w-full max-w-4xl bg-white h-full shadow-2xl flex flex-col border-r-2 border-[#E0A94A]">
         <div className="px-4 py-3 buddhist-banner-bg text-white flex justify-between items-center border-b-2 border-[#E0A94A]">
           <div>
-            <h2 className="text-sm font-bold text-[#FFE7A8]">Ngăn kéo Chọn Kinh — 6 Chế độ Chuẩn CBETA (4.806 bộ · 22 Tạng)</h2>
-            <p className="text-[11px] text-white/85">Tự động đồng bộ toàn bộ Tạng mở Nhóm A (CC BY-NC-SA 4.0) và bản dịch Việt</p>
+            <h2 className="text-sm font-bold text-[#FFE7A8]">Ngăn kéo Chọn Kinh — 6 Chế độ Chuẩn CBETA (26 Tạng · 4.921 bộ)</h2>
+            <p className="text-[11px] text-white/85">22 Tạng mở Nhóm A (đọc trực tiếp) + 4 Tạng Nhóm B (mục lục &amp; đọc trên CBETA Online)</p>
           </div>
           <button
             type="button"
@@ -303,29 +302,53 @@ export function SelectorDrawer({
 
             {mode === "canon" &&
               (!selectedCanon ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {CANONS_GROUP_A.filter((c) => c.enabled).map((c) => (
-                    <button
-                      key={c.code}
-                      type="button"
-                      onClick={() => setSelectedCanon(c.code)}
-                      className="text-left p-3 rounded-lg border border-[#5F3D23] bg-[#2A170D] hover:border-[#E0A94A] cursor-pointer"
-                    >
-                      <div className="flex justify-between font-mono font-bold text-[#F2BE5C]">
-                        <span>{c.code} · {c.vols}</span>
-                        <span>{canonCounts.get(c.code) || c.works}</span>
-                      </div>
-                      <div className="font-semibold text-[#F3E6CC]">{c.name}</div>
-                      <div className="han-text text-[#CFB48E]">{c.han}</div>
-                    </button>
-                  ))}
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {CANONS_GROUP_A.filter((c) => c.enabled).map((c) => (
+                      <button
+                        key={c.code}
+                        type="button"
+                        onClick={() => setSelectedCanon(c.code)}
+                        className="text-left p-3 rounded-lg border border-[#5F3D23] bg-[#2A170D] hover:border-[#E0A94A] cursor-pointer"
+                      >
+                        <div className="flex justify-between font-mono font-bold text-[#F2BE5C]">
+                          <span>{c.code} · {c.vols}</span>
+                          <span>{canonCounts.get(c.code) || c.works}</span>
+                        </div>
+                        <div className="font-semibold text-[#F3E6CC]">{c.name}</div>
+                        <div className="han-text text-[#CFB48E]">{c.han}</div>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="space-y-2">
+                    <div className="text-xs font-bold uppercase tracking-wide text-[#F2BE5C]">
+                      4 Tạng Nhóm B · Mục lục &amp; đọc trên CBETA Online (bảo hộ bản quyền)
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {CANONS_GROUP_B.map((c) => (
+                        <button
+                          key={c.code}
+                          type="button"
+                          onClick={() => setSelectedCanon(c.code)}
+                          className="text-left p-3 rounded-lg border border-[#8E5B2D] bg-[#3A1E10] hover:border-[#F5C663] cursor-pointer"
+                        >
+                          <div className="flex justify-between font-mono font-bold text-[#F2BE5C]">
+                            <span>{c.code} · {c.vols} ↗</span>
+                            <span>{canonCounts.get(c.code) || c.works}</span>
+                          </div>
+                          <div className="font-semibold text-[#F3E6CC]">{c.name}</div>
+                          <div className="han-text text-[#CFB48E]">{c.han}</div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               ) : (
                 <div className="space-y-2.5">
                   <div className="pb-2 border-b border-[#5F3D23] flex justify-between items-center">
                     <div>
                       <button type="button" onClick={() => setSelectedCanon(null)} className="text-[#F2BE5C] font-semibold cursor-pointer">
-                        ← Tất cả 22 Tạng mở Nhóm A
+                        ← Tất cả 26 Tạng CBETA
                       </button>{" "}
                       / <strong>{selectedCanon}</strong>
                     </div>

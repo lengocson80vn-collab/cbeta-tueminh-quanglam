@@ -407,7 +407,7 @@ export function AdminView({
                   <span className="han-text text-[#CFB48E]">({c.han})</span>
                 </div>
                 <span className={`px-2.5 py-0.5 rounded-full font-bold ${c.enabled ? "bg-[#432817] text-[#F2BE5C]" : "bg-[#4A1C1C] text-[#F2BE5C]"}`}>
-                  Nhóm {c.group} · {c.enabled ? "Đang bật mở (CC BY-NC-SA)" : "Tự động chặn bản quyền"}
+                  Nhóm {c.group} · {c.enabled ? "Đang bật mở (CC BY-NC-SA)" : "Chỉ mục lục · Đọc trên CBETA Online"}
                 </span>
               </div>
             ))}

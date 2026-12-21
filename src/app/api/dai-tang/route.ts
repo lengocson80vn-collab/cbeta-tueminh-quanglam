@@ -7,8 +7,9 @@ import { CATALOG_MAP, docMucLucDayDu } from "@/lib/cbeta-server";
 const loi = (e: unknown) => NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 });
 const chiAdmin = async () => hasRole(await getSessionUser(), "admin");
 
-export async function GET() {
-  return NextResponse.json({ muc: await docMucLucDayDu() });
+export async function GET(req: Request) {
+  const gomNhomB = new URL(req.url).searchParams.get("nhomB") === "1";
+  return NextResponse.json({ muc: await docMucLucDayDu({ gomNhomB }) });
 }
 
 /** Lưu một quyển, hoặc ghi một lô mục vào mục lục. */

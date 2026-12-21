@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Search, Headphones, BookOpen, PenTool, Share2, ShieldCheck, BookMarked, GraduationCap, Library, ChevronRight } from "lucide-react";
-import { CANONS_GROUP_A, CBETA_TOTAL_CANONS, CBETA_TOTAL_WORKS } from "@/lib/constants";
+import { CANONS_GROUP_A, CANONS_GROUP_B, CBETA_GROUP_B_WORKS, CBETA_TOTAL_CANONS, CBETA_TOTAL_WORKS } from "@/lib/constants";
 import type { LibraryBook, MemberAccount, SutraWork, TueMinhDatabase } from "@/types/tueminh";
 import type { ActiveView } from "./HeaderBanner";
 import type { SelectorMode } from "./SelectorDrawer";
@@ -251,6 +251,30 @@ export function HomeView({
                   <div className="truncate font-semibold text-[#F3E6CC] mt-0.5">{c.name}</div>
                 </a>
               ))}
+            </div>
+
+            <div className="pt-2 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <h3 className="font-extrabold uppercase tracking-wide text-[#F2BE5C]">
+                  4 Tạng Nhóm B ({CBETA_GROUP_B_WORKS} bộ · Mục lục &amp; đọc trên CBETA Online)
+                </h3>
+                <span className="text-[11px] text-[#CFB48E]">Tôn trọng bản quyền tác giả — không sao lưu toàn văn</span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                {CANONS_GROUP_B.map((c) => (
+                  <a
+                    key={c.code}
+                    href={`/dai-tang?tang=${c.code}`}
+                    className="text-left p-2.5 rounded-lg bg-white border border-[#8E5B2D] hover:border-[#F5C663] hover:bg-[#432817]/50 transition block"
+                  >
+                    <div className="flex justify-between font-mono font-extrabold text-[#F2BE5C]">
+                      <span>{c.code} ↗</span>
+                      <span className="text-[#CFB48E] font-normal">{c.works}</span>
+                    </div>
+                    <div className="truncate font-semibold text-[#F3E6CC] mt-0.5">{c.name}</div>
+                  </a>
+                ))}
+              </div>
             </div>
           </section>
         </div>

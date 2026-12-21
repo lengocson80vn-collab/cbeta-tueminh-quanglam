@@ -5,7 +5,7 @@ import { TrangKho } from "@/components/TrangKho";
 import { DaiTangList } from "@/components/DaiTangList";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Đại Tạng Kinh chữ Hán (22 Tạng CBETA) · Tuệ Minh", alternates: { canonical: "/dai-tang" } };
+export const metadata: Metadata = { title: "Đại Tạng Kinh chữ Hán (26 Tạng CBETA) · Tuệ Minh", alternates: { canonical: "/dai-tang" } };
 
 export default async function DaiTangPage({
   searchParams,
@@ -13,9 +13,9 @@ export default async function DaiTangPage({
   searchParams: Promise<{ tang?: string; bo?: string; q?: string }>;
 }) {
   const sp = await searchParams;
-  const muc = await docMucLucDayDu();
+  const muc = await docMucLucDayDu({ gomNhomB: true });
   return (
-    <TrangKho tieuDe="Đại Tạng Kinh chữ Hán · 22 Tạng Nhóm A">
+    <TrangKho tieuDe="Đại Tạng Kinh chữ Hán · 22 Tạng Nhóm A + 4 Tạng Nhóm B">
       {muc.length ? (
         <DaiTangList
           muc={muc}

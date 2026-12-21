@@ -1,5 +1,6 @@
 import { DOMParser as LinkedomParser } from "linkedom";
 import catalogRaw from "@/data/cbeta-catalog.json";
+import catalogGroupBRaw from "@/data/cbeta-group-b-catalog.json";
 import { GROUP_B_BLOCKED_CODES } from "@/lib/constants";
 import { docXmlCbeta } from "@/lib/cbeta-xml";
 import { docMucLuc, docQuyen, ghiQuyen, type Doan, type MucKinh } from "@/lib/daitang";
@@ -11,6 +12,14 @@ export const CATALOG_LIST: MucKinh[] = (catalogRaw as MucKinh[]).filter(
 );
 export const CATALOG_MAP = new Map<string, MucKinh>(CATALOG_LIST.map((m) => [m.id, m]));
 
+/** Mục lục 4 tạng Nhóm B (Y, LC, TX, YP): chỉ hiển thị mục lục và dẫn liên kết đọc sang CBETA Online. */
+export const CATALOG_GROUP_B_LIST: MucKinh[] = (catalogGroupBRaw as MucKinh[]).map((m) => ({
+  ...m,
+  trongKho: false,
+  chiMucLuc: true,
+}));
+export const CATALOG_GROUP_B_MAP = new Map<string, MucKinh>(CATALOG_GROUP_B_LIST.map((m) => [m.id, m]));
+
 const linkedomParser = new LinkedomParser();
 const parseServerXml = (xml: string): Document =>
   linkedomParser.parseFromString(xml, "text/xml") as unknown as Document;
@@ -19,8 +28,8 @@ export function docXmlServer(xml: string, tenTep: string) {
   return docXmlCbeta(xml, tenTep, parseServerXml);
 }
 
-/** Hợp nhất mục lục R2 với toàn bộ danh mục CBETA Nhóm A (22 tạng, 4.806 bộ). */
-export async function docMucLucDayDu(): Promise<MucKinh[]> {
+/** Hợp nhất mục lục R2 với toàn bộ danh mục CBETA Nhóm A (22 tạng, 4.806 bộ), tùy chọn kèm mục lục Nhóm B (4 tạng, 115 bộ). */
+export async function docMucLucDayDu(opts?: { gomNhomB?: boolean }): Promise<MucKinh[]> {
   const r2 = await docMucLuc();
   const r2Map = new Map<string, MucKinh>();
   for (const m of r2) {
@@ -54,6 +63,10 @@ export async function docMucLucDayDu(): Promise<MucKinh[]> {
     if (!daThem.has(cu.id)) {
       ketQua.push({ ...cu, trongKho: true });
     }
+  }
+
+  if (opts?.gomNhomB) {
+    ketQua.push(...CATALOG_GROUP_B_LIST);
   }
 
   return ketQua;

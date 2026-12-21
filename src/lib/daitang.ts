@@ -23,6 +23,8 @@ export interface MucKinh {
   ngay: string;
   /** Chỉ dùng ở giao diện: đã lưu sẵn bản JSON trong kho R2 hay đọc trực tiếp từ CBETA */
   trongKho?: boolean;
+  /** Nhóm B bảo hộ bản quyền: chỉ hiển thị mục lục và dẫn sang CBETA Online, không lưu toàn văn */
+  chiMucLuc?: boolean;
 }
 
 /** Một đoạn: k là loại (p, h, b, v, j), s là các dòng [mã dòng, chữ] */

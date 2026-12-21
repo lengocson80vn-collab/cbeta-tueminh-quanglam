@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { CANONS_GROUP_A, CATEGORIES_22 } from "@/lib/constants";
+import { ALL_CANONS, CANONS_GROUP_A, CANONS_GROUP_B, CATEGORIES_22 } from "@/lib/constants";
 import { stripDiacritics } from "@/lib/indic";
 import type { MucKinh } from "@/lib/daitang";
 
@@ -49,8 +49,10 @@ export function DaiTangList({
     );
   }, [muc, q, canon, bo]);
 
-  const activeCanons = CANONS_GROUP_A.filter((c) => c.enabled && (canonCounts.get(c.code) || 0) > 0);
+  const activeGroupA = CANONS_GROUP_A.filter((c) => c.enabled && (canonCounts.get(c.code) || 0) > 0);
+  const activeGroupB = CANONS_GROUP_B.filter((c) => (canonCounts.get(c.code) || 0) > 0);
   const r2Count = useMemo(() => muc.filter((m) => m.trongKho).length, [muc]);
+  const groupBCount = useMemo(() => muc.filter((m) => m.chiMucLuc).length, [muc]);
 
   return (
     <div className="space-y-3">
@@ -69,7 +71,7 @@ export function DaiTangList({
         >
           Tất cả ({muc.length})
         </button>
-        {activeCanons.map((c) => (
+        {activeGroupA.map((c) => (
           <button
             key={c.code}
             type="button"
@@ -87,13 +89,31 @@ export function DaiTangList({
             <span className="font-mono">{c.code}</span> ({canonCounts.get(c.code)})
           </button>
         ))}
+        {activeGroupB.map((c) => (
+          <button
+            key={c.code}
+            type="button"
+            onClick={() => {
+              setCanon(c.code);
+              setSo(200);
+            }}
+            title={`${c.name} (${c.han}) · Nhóm B: đọc trên CBETA Online`}
+            className={`px-2.5 py-1 rounded border text-xs font-bold cursor-pointer ${
+              canon === c.code
+                ? "bg-[#8E1B22] border-[#F5C663] text-[#FFE7A8]"
+                : "bg-[#3A1E10] border-[#8E5B2D] text-[#FFE7A8] hover:border-[#F5C663]"
+            }`}
+          >
+            <span className="font-mono">{c.code}</span> ({canonCounts.get(c.code)}) ↗
+          </button>
+        ))}
       </div>
 
       <div className="flex flex-wrap gap-2">
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Tên kinh (Hán, Việt), mã số (T0235, X0001, N0001, ZWa001...) hoặc dịch giả..."
+          placeholder="Tên kinh (Hán, Việt), mã số (T0235, X0001, Y0001, LC0001, TX0001, YP0001...) hoặc tác giả..."
           className="flex-1 min-w-60 px-3 py-2 rounded border border-[#5F3D23] bg-[#1F120A] text-[#F3E6CC]"
         />
         <select
@@ -104,12 +124,23 @@ export function DaiTangList({
           }}
           className="px-2 py-2 rounded border border-[#5F3D23] bg-[#1F120A] text-[#F3E6CC]"
         >
-          <option value="all">Tất cả 22 Tạng ({muc.length})</option>
-          {activeCanons.map((c) => (
-            <option key={c.code} value={c.code}>
-              {c.code} · {c.name} ({canonCounts.get(c.code)})
-            </option>
-          ))}
+          <option value="all">Tất cả {ALL_CANONS.length} Tạng ({muc.length})</option>
+          <optgroup label="Nhóm A · 22 Tạng mở (CC BY-NC-SA 4.0)">
+            {activeGroupA.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.code} · {c.name} ({canonCounts.get(c.code)})
+              </option>
+            ))}
+          </optgroup>
+          {activeGroupB.length > 0 && (
+            <optgroup label="Nhóm B · 4 Tạng cận-hiện đại (Mục lục · CBETA Online)">
+              {activeGroupB.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.code} · {c.name} ({canonCounts.get(c.code)}) ↗
+                </option>
+              ))}
+            </optgroup>
+          )}
         </select>
         <select
           value={bo}
@@ -130,8 +161,13 @@ export function DaiTangList({
       </div>
 
       <p className="text-[#CFB48E]">
-        Đang hiển thị <strong className="text-[#F2BE5C]">{loc.length}</strong> bộ kinh · Toàn thư mục Nhóm A:{" "}
-        <strong className="text-[#F2BE5C]">{muc.length}</strong> bộ (đã lưu sẵn trong kho R2: {r2Count} bộ; phần còn lại đọc trực tiếp từ CBETA XML-P5).
+        Đang hiển thị <strong className="text-[#F2BE5C]">{loc.length}</strong> bộ · Nhóm A:{" "}
+        <strong className="text-[#F2BE5C]">{muc.length - groupBCount}</strong> bộ (kho R2: {r2Count} bộ, còn lại đọc từ CBETA XML-P5)
+        {groupBCount > 0 && (
+          <>
+            {" "}· Nhóm B: <strong className="text-[#F2BE5C]">{groupBCount}</strong> bộ (mục lục &amp; liên kết đọc trực tiếp trên CBETA Online).
+          </>
+        )}
       </p>
 
       {loc.slice(0, so).map((m) => (
@@ -142,6 +178,11 @@ export function DaiTangList({
         >
           <span className="font-mono font-bold text-[#F2BE5C]">{m.id}</span>
           <span className="px-1.5 py-0.5 rounded bg-[#4A1A0C] text-[#FFE7A8] font-mono text-[10px]">{m.vol}</span>
+          {m.chiMucLuc && (
+            <span className="px-1.5 py-0.5 rounded bg-[#5F3D23] text-[#FFE7A8] text-[10px] font-bold">
+              CBETA Online ↗
+            </span>
+          )}
           <span className="han-text text-sm">{m.han}</span>
           {m.vn && <strong>{m.vn}</strong>}
           <span className="text-[#CFB48E] ml-auto">
