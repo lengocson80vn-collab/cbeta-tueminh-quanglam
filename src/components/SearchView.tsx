@@ -7,6 +7,7 @@ import { devanagariToIast, hasCjk, iastToDevanagari, normalizeSearchText, simpTo
 import { resolveMultilingualQuery } from "@/lib/multilingual-search";
 import type { MucKinh } from "@/lib/daitang";
 import type { DictionaryEntry, SutraParagraph, SutraWork, TueMinhDatabase } from "@/types/tueminh";
+import { TermStatsChart } from "./TermStatsChart";
 
 interface SearchViewProps {
   db: TueMinhDatabase;
@@ -1387,6 +1388,18 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                       </button>
                     </div>
                   </div>
+                  {cbetaData.facets && (
+                    <TermStatsChart
+                      term={cbetaData.queryUsed || cbetaRequestParams.q}
+                      facets={cbetaData.facets}
+                      onSelectFilter={(group, value) => {
+                        const next = { ...EMPTY_FACETS, [group]: [value] };
+                        setDraftFacets(next);
+                        setAppliedFacets(next);
+                        setCbetaPage(1);
+                      }}
+                    />
+                  )}
                   {cbetaData.results!.map((r, i) => (
                     <div key={`${r.work}-${r.juan}-${i}`} className="p-3.5 rounded-xl bg-white border border-[#5F3D23] space-y-1.5">
                       <div className="flex flex-wrap justify-between items-baseline gap-2">

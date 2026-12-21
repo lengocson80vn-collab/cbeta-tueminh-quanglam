@@ -234,3 +234,95 @@ mark.bg-\[\#8E1B22\] {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* ============================================================================
+   3 Chế độ màu nền đọc kinh (閱讀設定): Giấy Kem Sáng, Trắng Tinh, Ban Đêm
+   ============================================================================ */
+.reader-surface-cream {
+  background-color: #FAF3E3 !important;
+  color: #23150B !important;
+  border-color: #D8C3A5 !important;
+}
+.reader-surface-cream .reader-card {
+  background-color: #FFFDF9 !important;
+  border-color: #D8C3A5 !important;
+}
+.reader-surface-cream .reader-heading {
+  color: #8E1B22 !important;
+}
+.reader-surface-cream .reader-pali {
+  color: #6B3100 !important;
+}
+.reader-surface-cream .reader-en {
+  color: #23150B !important;
+}
+.reader-surface-cream .reader-muted {
+  color: #5C4028 !important;
+}
+
+.reader-surface-white {
+  background-color: #FFFFFF !important;
+  color: #18181B !important;
+  border-color: #D4D4D8 !important;
+}
+.reader-surface-white .reader-card {
+  background-color: #FFFFFF !important;
+  border-color: #E4E4E7 !important;
+}
+.reader-surface-white .reader-heading {
+  color: #8E1B22 !important;
+}
+.reader-surface-white .reader-pali {
+  color: #7C2D12 !important;
+}
+.reader-surface-white .reader-en {
+  color: #18181B !important;
+}
+.reader-surface-white .reader-muted {
+  color: #52525B !important;
+}
+.reader-surface-white .line-anchor {
+  color: #71717A !important;
+}
+
+.reader-surface-dark {
+  background-color: #181411 !important;
+  color: #EAE0D0 !important;
+  border-color: #3F3126 !important;
+}
+.reader-surface-dark .reader-card {
+  background-color: #211B16 !important;
+  border-color: #3F3126 !important;
+  color: #EAE0D0 !important;
+}
+.reader-surface-dark .reader-card-head {
+  background-color: #2D231B !important;
+}
+.reader-surface-dark .reader-heading {
+  color: #F5C663 !important;
+}
+.reader-surface-dark .reader-pali {
+  color: #F7D99C !important;
+}
+.reader-surface-dark .reader-en {
+  color: #EAE0D0 !important;
+}
+.reader-surface-dark .reader-muted {
+  color: #B8A38A !important;
+}
+.reader-surface-dark .line-anchor {
+  color: #E0A94A !important;
+}
+.reader-surface-dark .text-\[\#F3E6CC\] {
+  color: #EAE0D0 !important;
+}
+.reader-surface-dark .text-\[\#CFB48E\] {
+  color: #B8A38A !important;
+}
+.reader-surface-dark .text-\[\#F2BE5C\] {
+  color: #F5C663 !important;
+}
+.reader-surface-dark .text-\[\#FFE7A8\] {
+  color: #F7D99C !important;
+}
+

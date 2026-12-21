@@ -6,6 +6,7 @@ import { CANONS_GROUP_A, CANONS_GROUP_B, CBETA_GROUP_B_WORKS, CBETA_TOTAL_CANONS
 import type { LibraryBook, MemberAccount, SutraWork, TueMinhDatabase } from "@/types/tueminh";
 import type { ActiveView } from "./HeaderBanner";
 import type { SelectorMode } from "./SelectorDrawer";
+import { RecentAndBookmarksWidget } from "./RecentAndBookmarksWidget";
 
 interface HomeViewProps {
   db: TueMinhDatabase;
@@ -136,6 +137,9 @@ export function HomeView({
               </div>
             </div>
           </div>
+
+          {/* LỊCH SỬ VỪA ĐỌC (10 BỘ GẦN NHẤT) & ĐÁNH DẤU / GHI CHÚ CÁ NHÂN */}
+          <RecentAndBookmarksWidget />
 
           {/* SECTION 1: KINH ĐIỂN NỔI BẬT (Green Underline Header matching Reference) */}
           <section className="space-y-3">

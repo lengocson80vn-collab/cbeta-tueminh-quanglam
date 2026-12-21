@@ -5,6 +5,7 @@ import { hasCjk, simpToTrad } from "@/lib/indic";
 import { resolveMultilingualQuery } from "@/lib/multilingual-search";
 import { loadDb } from "@/lib/store";
 import { TrangKho } from "@/components/TrangKho";
+import { TermStatsChart, type TermStatsFacets } from "@/components/TermStatsChart";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Tra cứu toàn tạng CBETA (5 ngôn ngữ) · Tuệ Minh", alternates: { canonical: "/tra-cuu-cbeta" } };
@@ -25,16 +26,16 @@ type KetQua = {
 };
 type TraLoi = { num_found?: number; total_term_hits?: number; results?: KetQua[]; error?: unknown };
 
-async function hoi(url: string): Promise<TraLoi> {
+async function hoi<T = TraLoi>(url: string): Promise<T> {
   const headers: Record<string, string> = {};
   const site = process.env.NEXT_PUBLIC_SITE_URL;
   if (site) headers.Referer = site;
   const key = process.env.CBETA_API_KEY?.trim();
   if (key) headers.Authorization = `Bearer ${key}`;
   const res = await fetch(url, { headers, next: { revalidate: 86400 }, signal: AbortSignal.timeout(20000) });
-  if (res.status === 429) return { error: "CBETA đang giới hạn số lần tìm, xin đợi một phút rồi thử lại." };
-  if (!res.ok) return { error: `Máy tìm kiếm CBETA báo lỗi ${res.status}.` };
-  return res.json();
+  if (res.status === 429) return { error: "CBETA đang giới hạn số lần tìm, xin đợi một phút rồi thử lại." } as T;
+  if (!res.ok) return { error: `Máy tìm kiếm CBETA báo lỗi ${res.status}.` } as T;
+  return res.json() as Promise<T>;
 }
 
 /** Ghép câu hỏi theo cú pháp của CBETA: mỗi từ phải để trong ngoặc kép. */
@@ -72,15 +73,27 @@ export default async function TraCuuPage({ searchParams }: { searchParams: Promi
   const q2Cbeta = res2?.cjkQuery || (hasCjk(q2) ? simpToTrad(q2) : q2);
 
   let data: TraLoi | null = null;
+  let facets: TermStatsFacets | null = null;
   let trongKho = new Map<string, number[]>();
   if (qCbeta && (kieu !== "gan" || q2Cbeta)) {
-    const tham = new URLSearchParams({ q: cauHoi(kieu, qCbeta, q2Cbeta, n), rows: String(MOI_TRANG), start: String((trang - 1) * MOI_TRANG) });
+    const queryStr = cauHoi(kieu, qCbeta, q2Cbeta, n);
+    const tham = new URLSearchParams({ q: queryStr, rows: String(MOI_TRANG), start: String((trang - 1) * MOI_TRANG) });
     try {
-      data = await hoi(`${API}${kieu === "ten" ? "/title" : "/all_in_one"}?${tham}`);
+      const [mainRes, facetRes, muc] = await Promise.all([
+        hoi<TraLoi>(`${API}${kieu === "ten" ? "/title" : "/all_in_one"}?${tham}`),
+        kieu !== "ten"
+          ? hoi<TermStatsFacets & { error?: unknown }>(`${API}/facet?${new URLSearchParams({ q: queryStr })}`).catch(() => null)
+          : Promise.resolve(null),
+        docMucLucDayDu({ gomNhomB: true }),
+      ]);
+      data = mainRes;
+      if (facetRes && !facetRes.error) {
+        facets = facetRes;
+      }
+      trongKho = new Map(muc.map((m) => [m.id, m.juans]));
     } catch {
       data = { error: "Chưa liên lạc được với máy tìm kiếm CBETA, xin thử lại." };
     }
-    trongKho = new Map((await docMucLucDayDu()).map((m) => [m.id, m.juans]));
   }
 
   /** Kinh đã có trong kho thì mở tại đây (kèm tô sáng từ khóa), chưa có thì mở ở CBETA Online. */
@@ -126,6 +139,7 @@ export default async function TraCuuPage({ searchParams }: { searchParams: Promi
       {data?.error ? <p className="text-red-300">{typeof data.error === "string" ? data.error : "CBETA không hiểu câu tìm này."}</p> : null}
       {data && !data.error && (
         <>
+          {facets && <TermStatsChart term={qCbeta} facets={facets} />}
           <p className="font-bold">
             {kieu === "ten" ? `${data.num_found ?? 0} tên kinh` : `${data.num_found ?? 0} quyển có kết quả`}
             {data.total_term_hits ? ` · ${data.total_term_hits} lần xuất hiện` : ""}

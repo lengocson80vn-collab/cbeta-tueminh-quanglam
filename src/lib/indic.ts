@@ -185,6 +185,16 @@ const SIMP_TO_TRAD_MAP: Record<string, string> = (() => {
   return m;
 })();
 
+const TRAD_TO_SIMP_MAP: Record<string, string> = (() => {
+  const m: Record<string, string> = {};
+  for (let i = 0; i < SIMP_TO_TRAD_PAIRS.length - 1; i += 2) {
+    const s = SIMP_TO_TRAD_PAIRS[i];
+    const t = SIMP_TO_TRAD_PAIRS[i + 1];
+    if (s !== t && !m[t]) m[t] = s;
+  }
+  return m;
+})();
+
 /** Quy đổi chữ Hán Giản thể sang Phồn thể để khớp chuẩn văn bản CBETA. */
 export function simpToTrad(input: string): string {
   const s = String(input || "");
@@ -192,6 +202,17 @@ export function simpToTrad(input: string): string {
   let out = "";
   for (const ch of s) {
     out += SIMP_TO_TRAD_MAP[ch] || ch;
+  }
+  return out;
+}
+
+/** Quy đổi chữ Hán Phồn thể sang Giản thể để người đọc tùy chọn ngay trên trang đọc kinh. */
+export function tradToSimp(input: string): string {
+  const s = String(input || "");
+  if (!/[\u3400-\u9fff]/.test(s)) return s;
+  let out = "";
+  for (const ch of s) {
+    out += TRAD_TO_SIMP_MAP[ch] || ch;
   }
   return out;
 }

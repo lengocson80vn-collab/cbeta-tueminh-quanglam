@@ -1,11 +1,42 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Search, BookOpen, ChevronLeft, ChevronRight, ExternalLink, PanelRightClose, PanelRightOpen, X } from "lucide-react";
-import { hasCjk, iastToDevanagari, normalizeSearchText, simpToTrad } from "@/lib/indic";
+import {
+  Search,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  PanelRightClose,
+  PanelRightOpen,
+  ListTree,
+  ArrowLeftRight,
+  Star,
+  X,
+} from "lucide-react";
+import { hasCjk, iastToDevanagari, normalizeSearchText, simpToTrad, tradToSimp } from "@/lib/indic";
 import { resolveMultilingualQuery } from "@/lib/multilingual-search";
+import {
+  addOrUpdateBookmark,
+  DEFAULT_READER_PREFS,
+  deleteBookmark,
+  formatCbetaCitation,
+  loadBookmarks,
+  loadReaderPrefs,
+  recordRecentRead,
+  saveReaderPrefs,
+  type BookmarkItem,
+  type ReaderPrefs,
+} from "@/lib/reader-prefs";
+import type { CbetaTocNode } from "@/app/api/cbeta-toc/route";
+import type { ParallelItem } from "@/app/api/parallels/route";
 import type { Doan, MucKinh } from "@/lib/daitang";
 import type { DictionaryEntry } from "@/types/tueminh";
+import { ReaderToolbar } from "./ReaderToolbar";
+import { SelectionCiteBar } from "./SelectionCiteBar";
+import { CbetaTocSidebar } from "./CbetaTocSidebar";
+import { ParallelsPanel } from "./ParallelsPanel";
+import { BookmarksPanel } from "./BookmarksPanel";
 
 interface DaiTangReaderProps {
   kinh: MucKinh;
@@ -44,6 +75,52 @@ function RenderKwic({ s }: { s: string }) {
   );
 }
 
+/** Rút ra các mã SuttaCentral UID tương ứng cho quyển hiện tại của kinh Hán (A-hàm & Taishō). */
+function deriveSuttaCentralUids(workId: string, quyen: number, toc: CbetaTocNode[]): string[] {
+  const agamaPrefix: Record<string, string> = {
+    T0001: "da",
+    T0026: "ma",
+    T0099: "sa",
+    T0100: "sa-2",
+    T0101: "sa-3",
+    T0125: "ea",
+  };
+  const prefix = agamaPrefix[workId];
+  if (prefix) {
+    const nums = new Set<number>();
+    const walk = (nodes: CbetaTocNode[]) => {
+      for (const n of nodes) {
+        if (n.juan === quyen && typeof n.n === "number" && (n.type === "經" || !n.children)) {
+          nums.add(n.n);
+        }
+        if (n.children) walk(n.children);
+      }
+    };
+    walk(toc);
+    const list = Array.from(nums).slice(0, 5);
+    if (list.length > 0) {
+      return list.map((num) => (prefix.includes("-") ? `${prefix}.${num}` : `${prefix}${num}`));
+    }
+    return [prefix === "da" ? `da${quyen}` : prefix === "ma" ? `ma${quyen}` : ""].filter(Boolean);
+  }
+
+  // Các kinh đơn lẻ trong Đại Chính Tạng (T0002..T1700) -> t<num>
+  const m = workId.match(/^T0*(\d+)([A-Za-z]?)$/);
+  if (m) {
+    const num = Number(m[1]);
+    if (num >= 2 && num <= 1700) {
+      return [`t${num}${m[2].toLowerCase()}`];
+    }
+  }
+  return [];
+}
+
+const LINE_HEIGHT_VAL: Record<ReaderPrefs["lineHeight"], number> = {
+  compact: 1.65,
+  normal: 2.0,
+  relaxed: 2.4,
+};
+
 export function DaiTangReader({
   kinh,
   quyen,
@@ -54,8 +131,32 @@ export function DaiTangReader({
   const [searchInput, setSearchInput] = useState(initialQuery);
   const [activeMatchIdx, setActiveMatchIdx] = useState(0);
   const [panelOpen, setPanelOpen] = useState(Boolean(initialQuery));
-  const [panelTab, setPanelTab] = useState<"search" | "dict">(initialQuery ? "search" : "dict");
+  const [panelTab, setPanelTab] = useState<"dict" | "search" | "parallels" | "bookmarks">(
+    initialQuery ? "search" : "dict"
+  );
   const [dictTerm, setDictTerm] = useState(initialQuery);
+
+  // Tùy biến đọc kinh (閱讀設定)
+  const [prefs, setPrefs] = useState<ReaderPrefs>(DEFAULT_READER_PREFS);
+  // Mục lục Phẩm / Chương bên trái (目次)
+  const [toc, setToc] = useState<CbetaTocNode[]>([]);
+  const [tocLoading, setTocLoading] = useState(true);
+  const [tocOpen, setTocOpen] = useState(false);
+
+  // Bôi đen để Chép kèm trích dẫn (引用複製) & Đánh dấu
+  const [selectionState, setSelectionState] = useState<{
+    text: string;
+    lb: string;
+    citation: string;
+  } | null>(null);
+
+  // Đánh dấu & Ghi chú cá nhân (localStorage)
+  const [bookmarks, setBookmarks] = useState<BookmarkItem[]>([]);
+
+  // Đối chiếu Kinh tương đương Bắc ↔ Nam truyền (Parallels)
+  const [parallels, setParallels] = useState<ParallelItem[]>([]);
+  const [parallelsLoading, setParallelsLoading] = useState(false);
+  const [parallelSourceLabel, setParallelSourceLabel] = useState("");
 
   // Kết quả tìm trong toàn bộ bộ kinh này (本經) qua /api/cbeta-search
   const [wholeSutraHits, setWholeSutraHits] = useState<SutraHitItem[]>([]);
@@ -63,6 +164,81 @@ export function DaiTangReader({
   const [wholeSutraLoading, setWholeSutraLoading] = useState(false);
 
   const articleRef = useRef<HTMLElement | null>(null);
+
+  // Khởi tạo prefs, bookmarks và ghi Lịch sử vừa đọc
+  useEffect(() => {
+    setPrefs(loadReaderPrefs());
+    setBookmarks(loadBookmarks());
+    recordRecentRead({
+      key: `cbeta:${kinh.id}`,
+      kind: "cbeta",
+      id: kinh.id,
+      title: kinh.vn || kinh.han,
+      subtitle: `${kinh.id} · ${kinh.han}`,
+      juan: quyen,
+      href: `/dai-tang/${kinh.id}?quyen=${quyen}`,
+    });
+  }, [kinh.id, kinh.vn, kinh.han, quyen]);
+
+  const handlePrefsChange = (next: ReaderPrefs) => {
+    setPrefs(next);
+    saveReaderPrefs(next);
+  };
+
+  // Tải Mục lục Phẩm / Chương (目次) từ /api/cbeta-toc
+  useEffect(() => {
+    let active = true;
+    setTocLoading(true);
+    fetch(`/api/cbeta-toc?work=${encodeURIComponent(kinh.id)}`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (!active) return;
+        const nodes: CbetaTocNode[] = Array.isArray(d.toc) ? d.toc : [];
+        setToc(nodes);
+        // Tự mở mục lục trên màn hình rộng nếu bộ kinh có từ 2 mục phẩm/chương trở lên
+        if (nodes.length >= 2 && typeof window !== "undefined" && window.innerWidth >= 1024) {
+          setTocOpen(true);
+        }
+      })
+      .catch(() => {
+        if (active) setToc([]);
+      })
+      .finally(() => {
+        if (active) setTocLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [kinh.id]);
+
+  // Tải Kinh tương đương Bắc ↔ Nam truyền (SuttaCentral Parallels)
+  useEffect(() => {
+    if (tocLoading) return;
+    const uids = deriveSuttaCentralUids(kinh.id, quyen, toc);
+    if (!uids.length) {
+      setParallels([]);
+      setParallelSourceLabel("");
+      return;
+    }
+    let active = true;
+    setParallelsLoading(true);
+    setParallelSourceLabel(uids.map((u) => u.toUpperCase()).join(", "));
+    fetch(`/api/parallels?uids=${encodeURIComponent(uids.join(","))}`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (!active) return;
+        setParallels(Array.isArray(d.parallels) ? d.parallels : []);
+      })
+      .catch(() => {
+        if (active) setParallels([]);
+      })
+      .finally(() => {
+        if (active) setParallelsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [kinh.id, quyen, toc, tocLoading]);
 
   // Từ khóa chữ Hán phồn thể dùng để tô sáng trực tiếp trên kinh văn
   const highlightTerm = useMemo(() => {
@@ -73,32 +249,37 @@ export function DaiTangReader({
     return resolved.cjkQuery || "";
   }, [searchInput, dictionary]);
 
+  const effectiveHighlight = useMemo(
+    () => (prefs.hanScript === "simp" ? tradToSimp(highlightTerm) : highlightTerm),
+    [highlightTerm, prefs.hanScript]
+  );
+
   // Tính tất cả các dòng có khớp trong quyển hiện tại
   const inJuanMatches = useMemo(() => {
-    if (!highlightTerm) return [];
+    if (!effectiveHighlight) return [];
     const list: { idx: number; lb: string; snippet: string }[] = [];
     let counter = 0;
     for (const d of doan) {
-      for (const [dong, chu] of d.s) {
+      for (const [dong, rawChu] of d.s) {
+        const chu = prefs.hanScript === "simp" ? tradToSimp(rawChu) : rawChu;
         let pos = 0;
         while (pos < chu.length) {
-          const found = chu.indexOf(highlightTerm, pos);
+          const found = chu.indexOf(effectiveHighlight, pos);
           if (found < 0) break;
           const start = Math.max(0, found - 10);
-          const end = Math.min(chu.length, found + highlightTerm.length + 14);
+          const end = Math.min(chu.length, found + effectiveHighlight.length + 14);
           list.push({
             idx: counter++,
             lb: dong,
             snippet: chu.slice(start, end),
           });
-          pos = found + highlightTerm.length;
+          pos = found + effectiveHighlight.length;
         }
       }
     }
     return list;
-  }, [doan, highlightTerm]);
+  }, [doan, effectiveHighlight, prefs.hanScript]);
 
-  // Cuộn tới kết quả khớp đang chọn
   const jumpToMatch = (idx: number) => {
     if (!inJuanMatches.length) return;
     const bounded = ((idx % inJuanMatches.length) + inJuanMatches.length) % inJuanMatches.length;
@@ -109,7 +290,6 @@ export function DaiTangReader({
     }
   };
 
-  // Khi mở trang từ kết quả tìm kiếm có #lb hoặc ?q=, tự cuộn nhẹ tới vị trí khớp đầu tiên nếu không có hash
   useEffect(() => {
     if (!initialQuery) return;
     setActiveMatchIdx(0);
@@ -119,7 +299,6 @@ export function DaiTangReader({
     }
   }, [initialQuery, inJuanMatches.length]);
 
-  // Hàm tìm trong toàn bộ bộ kinh này (本經) qua API CBETA
   const searchWholeSutra = async (customTerm?: string) => {
     const raw = (customTerm ?? searchInput).trim();
     if (!raw) return;
@@ -148,7 +327,6 @@ export function DaiTangReader({
     }
   };
 
-  // Tự động tra toàn bộ kinh khi mở từ kết quả tìm kiếm có ?q=
   useEffect(() => {
     if (initialQuery) {
       searchWholeSutra(initialQuery);
@@ -156,16 +334,63 @@ export function DaiTangReader({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialQuery, kinh.id]);
 
-  // Bôi đen chữ trên kinh văn -> tự động đưa vào khung tra Từ điển 5 ngữ
+  // Bôi đen đoạn kinh -> Hiện thanh Chép kèm trích dẫn (引用複製) + Đánh dấu + Tra từ điển
   const handleTextSelection = () => {
     if (typeof window === "undefined") return;
-    const sel = window.getSelection()?.toString().trim() || "";
-    if (sel.length >= 1 && sel.length <= 24) {
+    const selection = window.getSelection();
+    const sel = selection?.toString().trim() || "";
+    if (!sel) return;
+
+    // Tìm mã dòng (lb) từ node bắt đầu bôi đen
+    let lb = doan[0]?.s[0]?.[0] || "";
+    if (selection && selection.rangeCount > 0) {
+      const startNode = selection.getRangeAt(0).startContainer;
+      const el = startNode.nodeType === 1 ? (startNode as Element) : startNode.parentElement;
+      const lbEl = el?.closest("[data-lb]");
+      if (lbEl) {
+        lb = lbEl.getAttribute("data-lb") || lb;
+      }
+    }
+
+    const citation = formatCbetaCitation({
+      text: sel,
+      vol: kinh.vol,
+      workId: kinh.id,
+      lb,
+    });
+    setSelectionState({ text: sel, lb, citation });
+
+    // Nếu bôi đen cụm ngắn (1-16 ký tự) và panel đang mở ở tab Từ điển thì cập nhật luôn từ cần tra
+    if (sel.length >= 1 && sel.length <= 16 && panelOpen && panelTab === "dict") {
       setDictTerm(sel);
-      setPanelOpen(true);
-      setPanelTab("dict");
     }
   };
+
+  const handleCopyCitation = (textToCopy: string) => {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(textToCopy).catch(() => {});
+    }
+  };
+
+  const handleSaveBookmark = (quote: string, lb: string, citation: string, note: string) => {
+    const next = addOrUpdateBookmark({
+      kind: "cbeta",
+      sutraId: kinh.id,
+      sutraTitle: kinh.vn || kinh.han,
+      juan: quyen,
+      anchor: lb,
+      quote: quote.slice(0, 300),
+      citation,
+      note,
+      href: `/dai-tang/${kinh.id}?quyen=${quyen}#${lb}`,
+    });
+    setBookmarks(next);
+  };
+
+  const bookmarkedAnchors = useMemo(
+    () => new Set(bookmarks.filter((b) => b.sutraId === kinh.id && b.juan === quyen).map((b) => b.anchor)),
+    [bookmarks, kinh.id, quyen]
+  );
 
   // Tra cứu Đại Từ Điển 5 ngữ Tuệ Minh cho dictTerm
   const dictMatches = useMemo(() => {
@@ -185,12 +410,12 @@ export function DaiTangReader({
 
   const dictResolved = useMemo(() => resolveMultilingualQuery(dictTerm, dictionary), [dictTerm, dictionary]);
 
-  // Render chữ với <mark> tô sáng và gán chỉ số tuần tự
-  const renderHighlighted = (chu: string, counterRef: { current: number }) => {
-    if (!highlightTerm || !chu.includes(highlightTerm)) return chu;
-    const parts = chu.split(new RegExp(`(${escapeRegExp(highlightTerm)})`, "g"));
+  const renderHighlighted = (rawChu: string, counterRef: { current: number }) => {
+    const chu = prefs.hanScript === "simp" ? tradToSimp(rawChu) : rawChu;
+    if (!effectiveHighlight || !chu.includes(effectiveHighlight)) return chu;
+    const parts = chu.split(new RegExp(`(${escapeRegExp(effectiveHighlight)})`, "g"));
     return parts.map((part, idx) => {
-      if (part !== highlightTerm) return <React.Fragment key={idx}>{part}</React.Fragment>;
+      if (part !== effectiveHighlight) return <React.Fragment key={idx}>{part}</React.Fragment>;
       const matchId = counterRef.current++;
       const isCurrent = matchId === activeMatchIdx;
       return (
@@ -210,19 +435,49 @@ export function DaiTangReader({
   };
 
   const matchCounter = { current: 0 };
+  const themeClass =
+    prefs.theme === "white"
+      ? "reader-surface-white"
+      : prefs.theme === "dark"
+        ? "reader-surface-dark"
+        : "reader-surface-cream";
+
+  // Tính cột lưới linh hoạt: [Mục lục trái 3] + [Kinh văn giữa] + [Khung phải 4]
+  const articleColSpan =
+    tocOpen && panelOpen
+      ? "lg:col-span-5"
+      : tocOpen
+        ? "lg:col-span-9"
+        : panelOpen
+          ? "lg:col-span-8"
+          : "lg:col-span-12";
 
   return (
     <div className="space-y-3">
-      {/* Thanh công cụ Tìm trong kinh này (本經) & Nút mở khung Từ điển */}
+      {/* Thanh công cụ Tìm trong kinh này (本經) & Nút mở Mục lục / Khung tham khảo */}
       <div className="p-3 rounded-xl border border-[#5F3D23] bg-[#2A170D] flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setTocOpen((o) => !o)}
+          className={`px-2.5 py-1.5 rounded-lg border font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+            tocOpen
+              ? "bg-[#8E1B22] border-[#8E1B22] text-white"
+              : "bg-[#1F120A] border-[#5F3D23] text-[#F2BE5C] hover:border-[#8E5B2D]"
+          }`}
+          title="Bật / tắt Mục lục Phẩm & Chương bên trái"
+        >
+          <ListTree className="w-3.5 h-3.5" />
+          <span>Mục lục ({toc.length})</span>
+        </button>
+
         <form
           onSubmit={(e) => {
             e.preventDefault();
             searchWholeSutra();
           }}
-          className="flex flex-wrap items-center gap-2 flex-1 min-w-60"
+          className="flex flex-wrap items-center gap-2 flex-1 min-w-56"
         >
-          <div className="relative flex-1 min-w-48">
+          <div className="relative flex-1 min-w-44">
             <input
               value={searchInput}
               onChange={(e) => {
@@ -250,15 +505,14 @@ export function DaiTangReader({
             type="submit"
             className="px-3 py-1.5 rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
           >
-            <Search className="w-3.5 h-3.5" /> Tìm trong kinh này (本經)
+            <Search className="w-3.5 h-3.5" /> Tìm trong kinh (本經)
           </button>
         </form>
 
-        {/* Điều hướng vị trí khớp ngay trong quyển đang đọc */}
-        {highlightTerm && (
+        {effectiveHighlight && (
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#432817] border border-[#8E5B2D] text-[#FFE7A8]">
             <span className="font-mono text-[11px]">
-              Quyển {quyen}: {inJuanMatches.length ? `${activeMatchIdx + 1}/${inJuanMatches.length}` : "0 khớp"}
+              Q.{quyen}: {inJuanMatches.length ? `${activeMatchIdx + 1}/${inJuanMatches.length}` : "0 khớp"}
             </span>
             {inJuanMatches.length > 0 && (
               <>
@@ -283,6 +537,21 @@ export function DaiTangReader({
           </div>
         )}
 
+        {parallels.length > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setPanelOpen(true);
+              setPanelTab("parallels");
+            }}
+            className="px-2.5 py-1.5 rounded-lg border border-[#8E5B2D] bg-[#432817] hover:bg-[#8E1B22] text-[#F2BE5C] font-bold inline-flex items-center gap-1 cursor-pointer"
+            title="Xem danh sách kinh tương đương Bắc ↔ Nam truyền"
+          >
+            <ArrowLeftRight className="w-3.5 h-3.5" />
+            <span>Đối chiếu ({parallels.length})</span>
+          </button>
+        )}
+
         <button
           type="button"
           onClick={() => setPanelOpen((o) => !o)}
@@ -293,65 +562,157 @@ export function DaiTangReader({
           }`}
         >
           {panelOpen ? <PanelRightClose className="w-3.5 h-3.5" /> : <PanelRightOpen className="w-3.5 h-3.5" />}
-          <span>Tra từ điển &amp; Tham khảo</span>
+          <span>Tham khảo &amp; Ghi chú</span>
         </button>
       </div>
 
+      {/* Thanh Tùy biến đọc kinh (閱讀設定) */}
+      <ReaderToolbar prefs={prefs} onChange={handlePrefsChange} showHanScriptToggle />
+
+      {/* Thanh nổi Chép kèm trích dẫn chuẩn học thuật khi bôi đen */}
+      {selectionState && (
+        <SelectionCiteBar
+          selectedText={selectionState.text}
+          citation={selectionState.citation}
+          anchorLabel={`${kinh.id} · tr. ${selectionState.lb}`}
+          onCopyCitation={() => handleCopyCitation(selectionState.citation)}
+          onSaveBookmark={(note) =>
+            handleSaveBookmark(selectionState.text, selectionState.lb, selectionState.citation, note)
+          }
+          onLookupDict={() => {
+            setDictTerm(selectionState.text);
+            setPanelOpen(true);
+            setPanelTab("dict");
+          }}
+          onClose={() => setSelectionState(null)}
+        />
+      )}
+
       <p className="text-[11px] text-[#CFB48E]">
-        Mẹo: Bôi đen bất kỳ từ chữ Hán nào trong kinh văn bên dưới để tra nhanh <strong>Đại Từ Điển 5 ngữ Tuệ Minh</strong> và các từ điển Phật học (Đinh Phúc Bảo, DDB).
+        Mẹo: Bôi đen bất kỳ đoạn kinh nào để <strong>Chép kèm trích dẫn chuẩn CBETA</strong>, bấm <strong>⭐</strong> để lưu Đánh dấu &amp; Ghi chú, hoặc tra ngay <strong>Đại Từ Điển 5 ngữ</strong>.
       </p>
 
-      {/* Bố cục Đọc kinh + Khung Tra cứu bên phải (參考資料查詢) */}
+      {/* Bố cục 3 cột: Mục lục trái (目次) + Kinh văn giữa + Khung Tra cứu/Đối chiếu/Ghi chú bên phải */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        {tocOpen && (
+          <div className="lg:col-span-3">
+            <CbetaTocSidebar
+              workId={kinh.id}
+              currentJuan={quyen}
+              toc={toc}
+              loading={tocLoading}
+              hanScript={prefs.hanScript}
+              onClose={() => setTocOpen(false)}
+            />
+          </div>
+        )}
+
         <article
           ref={articleRef}
           onMouseUp={handleTextSelection}
-          className={`${panelOpen ? "lg:col-span-8" : "lg:col-span-12"} han-text text-lg leading-loose space-y-3 p-4 rounded-xl border border-[#5F3D23]/70 bg-[#1F120A]/60`}
+          style={{ fontSize: `${prefs.fontSize}px`, lineHeight: LINE_HEIGHT_VAL[prefs.lineHeight] }}
+          className={`${articleColSpan} ${themeClass} han-text space-y-3 p-4 sm:p-6 rounded-xl border transition-colors`}
         >
-          {doan.map((d, x) => (
-            <p
-              key={x}
-              className={
-                d.k === "h" || d.k === "j"
-                  ? "font-bold text-[#F2BE5C]"
-                  : d.k === "b"
-                    ? "text-right text-[#CFB48E]"
-                    : d.k === "v"
-                      ? "pl-8"
-                      : ""
-              }
-            >
-              <span className="line-anchor mr-2 select-none">{d.s[0][0]}</span>
-              {d.s.map(([dong, chu], y) => (
-                <span key={y} id={dong} title={`${kinh.id}, tr. ${dong}`} className="target:bg-[#8E1B22]/70 target:px-0.5 rounded">
-                  {renderHighlighted(chu, matchCounter)}
-                </span>
-              ))}
-            </p>
-          ))}
+          {doan.map((d, x) => {
+            const firstLb = d.s[0][0];
+            const isBookmarked = bookmarkedAnchors.has(firstLb);
+            const fullParaText = d.s.map(([, c]) => c).join("");
+            return (
+              <p
+                key={x}
+                className={`group relative pr-6 ${
+                  d.k === "h" || d.k === "j"
+                    ? "font-bold reader-heading"
+                    : d.k === "b"
+                      ? "text-right reader-muted"
+                      : d.k === "v"
+                        ? "pl-8"
+                        : ""
+                }`}
+              >
+                {prefs.showLineNumbers && (
+                  <span className="line-anchor mr-2 select-none">{firstLb}</span>
+                )}
+                {d.s.map(([dong, chu], y) => (
+                  <span
+                    key={y}
+                    id={dong}
+                    data-lb={dong}
+                    title={`${kinh.id}, tr. ${dong}`}
+                    className="target:bg-[#8E1B22]/70 target:text-[#FFE7A8] target:px-0.5 rounded"
+                  >
+                    {renderHighlighted(chu, matchCounter)}
+                  </span>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const cit = formatCbetaCitation({
+                      text: fullParaText.slice(0, 160),
+                      vol: kinh.vol,
+                      workId: kinh.id,
+                      lb: firstLb,
+                    });
+                    setSelectionState({
+                      text: fullParaText.slice(0, 160),
+                      lb: firstLb,
+                      citation: cit,
+                    });
+                  }}
+                  className={`absolute right-0 top-1 p-0.5 rounded transition cursor-pointer ${
+                    isBookmarked
+                      ? "text-[#D97706] opacity-100"
+                      : "opacity-0 group-hover:opacity-70 hover:!opacity-100 text-[#B45309]"
+                  }`}
+                  title="Chép trích dẫn / Đánh dấu đoạn này"
+                  aria-label="Đánh dấu đoạn kinh"
+                >
+                  <Star className={`w-3.5 h-3.5 ${isBookmarked ? "fill-[#D97706]" : ""}`} />
+                </button>
+              </p>
+            );
+          })}
         </article>
 
-        {/* Khung bên phải: Tra từ điển 5 ngữ & Kết quả tìm trong kinh này */}
+        {/* Khung bên phải: Từ điển 5 ngữ · Trong kinh · Đối chiếu Bắc-Nam · Đánh dấu & Ghi chú */}
         {panelOpen && (
           <aside className="lg:col-span-4 lg:sticky lg:top-4 rounded-xl border border-[#8E5B2D] bg-[#2A170D] p-3.5 space-y-3 text-xs max-h-[82vh] overflow-y-auto">
-            <div className="flex gap-1.5 pb-2 border-b border-[#5F3D23]">
+            <div className="grid grid-cols-2 gap-1.5 pb-2 border-b border-[#5F3D23]">
               <button
                 type="button"
                 onClick={() => setPanelTab("dict")}
-                className={`flex-1 py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1 cursor-pointer ${
+                className={`py-1.5 px-2 rounded-lg font-bold inline-flex items-center justify-center gap-1 cursor-pointer ${
                   panelTab === "dict" ? "bg-[#8E1B22] text-white" : "bg-[#1F120A] text-[#CFB48E]"
                 }`}
               >
-                <BookOpen className="w-3.5 h-3.5" /> Từ điển 5 ngữ
+                <BookOpen className="w-3.5 h-3.5" /> Từ điển
               </button>
               <button
                 type="button"
                 onClick={() => setPanelTab("search")}
-                className={`flex-1 py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1 cursor-pointer ${
+                className={`py-1.5 px-2 rounded-lg font-bold inline-flex items-center justify-center gap-1 cursor-pointer ${
                   panelTab === "search" ? "bg-[#8E1B22] text-white" : "bg-[#1F120A] text-[#CFB48E]"
                 }`}
               >
                 <Search className="w-3.5 h-3.5" /> Trong kinh ({inJuanMatches.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setPanelTab("parallels")}
+                className={`py-1.5 px-2 rounded-lg font-bold inline-flex items-center justify-center gap-1 cursor-pointer ${
+                  panelTab === "parallels" ? "bg-[#8E1B22] text-white" : "bg-[#1F120A] text-[#CFB48E]"
+                }`}
+              >
+                <ArrowLeftRight className="w-3.5 h-3.5" /> Đối chiếu ({parallels.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setPanelTab("bookmarks")}
+                className={`py-1.5 px-2 rounded-lg font-bold inline-flex items-center justify-center gap-1 cursor-pointer ${
+                  panelTab === "bookmarks" ? "bg-[#8E1B22] text-white" : "bg-[#1F120A] text-[#CFB48E]"
+                }`}
+              >
+                <Star className="w-3.5 h-3.5" /> Ghi chú ({bookmarks.filter((b) => b.sutraId === kinh.id).length})
               </button>
             </div>
 
@@ -379,7 +740,6 @@ export function DaiTangReader({
                   )}
                 </div>
 
-                {/* Ánh xạ nhanh nếu có */}
                 {dictTerm.trim() && (dictResolved.equivalents.han.length > 0 || dictResolved.equivalents.en.length > 0) && (
                   <div className="p-2 rounded bg-[#432817] border border-[#E0A94A]/30 space-y-0.5 text-[11px]">
                     <div className="font-bold text-[#F2BE5C]">Đối chiếu 5 ngữ cho “{dictTerm.trim()}”:</div>
@@ -398,7 +758,6 @@ export function DaiTangReader({
                   </div>
                 )}
 
-                {/* Kết quả từ Đại Từ Điển 5 ngữ Tuệ Minh */}
                 {dictMatches.length > 0 ? (
                   <div className="space-y-2">
                     <div className="font-bold text-[#F2BE5C]">Đại Từ Điển Tuệ Minh ({dictMatches.length} mục):</div>
@@ -424,10 +783,9 @@ export function DaiTangReader({
                 ) : dictTerm.trim() ? (
                   <p className="text-[#CFB48E]">Chưa có mục từ “{dictTerm.trim()}” trong Đại Từ Điển Tuệ Minh — dùng liên kết từ điển học thuật bên dưới:</p>
                 ) : (
-                  <p className="text-[#CFB48E]">Bôi đen một cụm chữ Hán trong kinh văn để tra cứu ngay tại đây.</p>
+                  <p className="text-[#CFB48E]">Bôi đen một cụm chữ Hán trong kinh văn rồi bấm “Tra từ điển” để tra cứu ngay tại đây.</p>
                 )}
 
-                {/* Liên kết tham khảo từ điển học thuật chuẩn CBETA */}
                 {dictTerm.trim() && (
                   <div className="pt-2 border-t border-[#5F3D23] space-y-1.5">
                     <div className="font-bold text-[#CFB48E]">Tra cứu thêm trên kho từ điển học thuật:</div>
@@ -456,7 +814,6 @@ export function DaiTangReader({
 
             {panelTab === "search" && (
               <div className="space-y-3">
-                {/* Vị trí khớp trong quyển hiện tại */}
                 <div className="space-y-1.5">
                   <div className="font-bold text-[#F2BE5C]">
                     Trong Quyển {quyen} ({inJuanMatches.length} vị trí):
@@ -482,7 +839,6 @@ export function DaiTangReader({
                   )}
                 </div>
 
-                {/* Kết quả trong toàn bộ bộ kinh này (本經) qua CBETA */}
                 <div className="pt-2 border-t border-[#5F3D23] space-y-1.5">
                   <div className="font-bold text-[#F2BE5C]">
                     Toàn bộ kinh {kinh.id} (本經{wholeSutraTotal ? ` · ${wholeSutraTotal} lần` : ""}):
@@ -508,10 +864,31 @@ export function DaiTangReader({
                       ))}
                     </div>
                   ) : (
-                    <p className="text-[#CFB48E]">Nhập từ khóa rồi bấm “Tìm trong kinh này (本經)” để tra xuyên suốt tất cả các quyển.</p>
+                    <p className="text-[#CFB48E]">Nhập từ khóa rồi bấm “Tìm trong kinh (本經)” để tra xuyên suốt tất cả các quyển.</p>
                   )}
                 </div>
               </div>
+            )}
+
+            {panelTab === "parallels" && (
+              <ParallelsPanel
+                loading={parallelsLoading}
+                parallels={parallels}
+                sourceLabel={parallelSourceLabel || `${kinh.id} Q.${quyen}`}
+              />
+            )}
+
+            {panelTab === "bookmarks" && (
+              <BookmarksPanel
+                bookmarks={bookmarks}
+                currentSutraId={kinh.id}
+                onUpdateNote={(id, note) => {
+                  const target = bookmarks.find((b) => b.id === id);
+                  if (!target) return;
+                  setBookmarks(addOrUpdateBookmark({ ...target, note }));
+                }}
+                onDelete={(id) => setBookmarks(deleteBookmark(id))}
+              />
             )}
           </aside>
         )}
