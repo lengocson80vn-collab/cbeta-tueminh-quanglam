@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { ALL_CANONS, CANONS_GROUP_A, CANONS_GROUP_B, CATEGORIES_22 } from "@/lib/constants";
-import { stripDiacritics } from "@/lib/indic";
+import { normalizeSearchText } from "@/lib/indic";
 import type { MucKinh } from "@/lib/daitang";
 
 interface DaiTangListProps {
@@ -40,12 +40,12 @@ export function DaiTangList({
   }, [muc, canon]);
 
   const loc = useMemo(() => {
-    const k = stripDiacritics(q.trim());
+    const k = normalizeSearchText(q.trim());
     return muc.filter(
       (m) =>
         (canon === "all" || m.canon === canon) &&
         (bo === "all" || m.bo === bo) &&
-        (!k || stripDiacritics(`${m.id} ${m.canon} ${m.vol} ${m.han} ${m.vn} ${m.tacGia}`).includes(k))
+        (!k || normalizeSearchText(`${m.id} ${m.canon} ${m.vol} ${m.han} ${m.vn} ${m.tacGia}`).includes(k))
     );
   }, [muc, q, canon, bo]);
 

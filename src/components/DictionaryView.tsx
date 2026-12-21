@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { Volume2, Square, Plus, BookOpen, Copy, Search } from "lucide-react";
-import { iastToDevanagari, iastToVnPhonetic, stripDiacritics } from "@/lib/indic";
+import { iastToDevanagari, iastToVnPhonetic, normalizeSearchText } from "@/lib/indic";
 import { prepareIndicPayload } from "./AudioPlayerBar";
 import { EditModal } from "./EditModal";
 import type { AudioLang, MemberAccount, TueMinhDatabase } from "@/types/tueminh";
@@ -57,15 +57,15 @@ export function DictionaryView({
   );
 
   const filtered = useMemo(() => {
-    const qn = stripDiacritics(query.trim());
+    const qn = normalizeSearchText(query.trim());
     return db.dictionary.filter((d) => {
       if (topicFilter !== "Tất cả" && d.topic !== topicFilter) return false;
       if (!qn) return true;
-      if (langFilter === "en") return stripDiacritics(d.en).includes(qn);
-      if (langFilter === "pali") return stripDiacritics(d.pali).includes(qn);
-      if (langFilter === "sanskrit") return stripDiacritics(d.sanskrit).includes(qn);
-      if (langFilter === "zh") return stripDiacritics(`${d.han} ${d.hanSimp || ""} ${d.hv}`).includes(qn);
-      return stripDiacritics(`${d.hv} ${d.han} ${d.hanSimp || ""} ${d.pali} ${d.sanskrit} ${d.en} ${d.vn}`).includes(qn);
+      if (langFilter === "en") return normalizeSearchText(d.en).includes(qn);
+      if (langFilter === "pali") return normalizeSearchText(d.pali).includes(qn);
+      if (langFilter === "sanskrit") return normalizeSearchText(d.sanskrit).includes(qn);
+      if (langFilter === "zh") return normalizeSearchText(`${d.han} ${d.hanSimp || ""} ${d.hv}`).includes(qn);
+      return normalizeSearchText(`${d.hv} ${d.han} ${d.hanSimp || ""} ${d.pali} ${d.sanskrit} ${d.en} ${d.vn}`).includes(qn);
     });
   }, [db.dictionary, query, langFilter, topicFilter]);
 

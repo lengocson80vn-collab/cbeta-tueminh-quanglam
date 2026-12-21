@@ -79,7 +79,7 @@ export function HomeView({
                       type="text"
                       value={heroQuery}
                       onChange={(e) => setHeroQuery(e.target.value)}
-                      placeholder="Nhập tiếng Việt, Hán văn, Pāli, Phạn hoặc mã dòng (VD: Tứ Thánh đế, 般若, 0749c20)..."
+                      placeholder="Nhập Việt, Trung (Phồn/Giản), Pāli, Phạn (IAST/Deva) hoặc English (VD: Tứ Thánh đế, 般若, Paññā, Śūnyatā, Emptiness)..."
                       className="w-full px-3.5 py-2.5 rounded-lg bg-white text-[#F3E6CC] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#F5C663]"
                     />
                   </div>
@@ -93,8 +93,8 @@ export function HomeView({
                 </form>
 
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                  <span className="text-[#FFE7A8]/90">Gợi ý tra nhanh:</span>
-                  {["Tứ Thánh đế", "ưng vô sở trụ", "五蘊皆空", "Paññā"].map((chip) => (
+                  <span className="text-[#FFE7A8]/90">Gợi ý tra nhanh 5 ngữ:</span>
+                  {["Tứ Thánh đế", "五蘊皆空", "Paññā", "Śūnyatā", "प्रज्ञा", "Emptiness"].map((chip) => (
                     <button
                       key={chip}
                       type="button"

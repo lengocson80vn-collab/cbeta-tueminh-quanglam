@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import React from "react";
 import { docMucLucDayDu } from "@/lib/cbeta-server";
+import { hasCjk, simpToTrad } from "@/lib/indic";
+import { resolveMultilingualQuery } from "@/lib/multilingual-search";
+import { loadDb } from "@/lib/store";
 import { TrangKho } from "@/components/TrangKho";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Tra cứu toàn tạng CBETA · Tuệ Minh", alternates: { canonical: "/tra-cuu-cbeta" } };
+export const metadata: Metadata = { title: "Tra cứu toàn tạng CBETA (5 ngôn ngữ) · Tuệ Minh", alternates: { canonical: "/tra-cuu-cbeta" } };
 
 /** Máy tìm kiếm công khai của CBETA (CBData API), cùng nguồn với CBETA Online. */
 const API = "https://cbdata.dila.edu.tw/stable/search";
@@ -36,13 +39,13 @@ async function hoi(url: string): Promise<TraLoi> {
 
 /** Ghép câu hỏi theo cú pháp của CBETA: mỗi từ phải để trong ngoặc kép. */
 function cauHoi(kieu: string, q: string, q2: string, n: number) {
-  const tu = (s: string) => `"${s.replace(/"/g, "").trim()}"`;
-  const nhieu = (s: string) => s.split(/\s+/).filter(Boolean).map(tu);
+  const tu = (s: string) => `"${simpToTrad(s).replace(/"/g, "").trim()}"`;
+  const nhieu = (s: string) => simpToTrad(s).split(/\s+/).filter(Boolean).map(tu);
   if (kieu === "va") return nhieu(q).join(" ");
   if (kieu === "hoac") return nhieu(q).join(" | ");
   if (kieu === "khong") return `${nhieu(q).join(" ")} ${nhieu(q2).map((t) => `!${t}`).join(" ")}`;
   if (kieu === "gan") return `${tu(q)} NEAR/${n} ${tu(q2)}`;
-  return q.trim();
+  return simpToTrad(q).trim();
 }
 
 /** Chỉ cho phép thẻ <mark> mà CBETA dùng để tô từ tìm được. */
@@ -56,16 +59,22 @@ function To({ s }: { s: string }) {
 
 export default async function TraCuuPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const q = (sp.q || "").trim().slice(0, 40);
-  const q2 = (sp.q2 || "").trim().slice(0, 40);
+  const q = (sp.q || "").trim().slice(0, 60);
+  const q2 = (sp.q2 || "").trim().slice(0, 60);
   const kieu = sp.kieu || "thuong";
   const n = Math.min(Math.max(Number(sp.n) || 7, 1), 30);
   const trang = Math.max(Number(sp.trang) || 1, 1);
 
+  const db = q ? await loadDb() : null;
+  const res1 = q ? resolveMultilingualQuery(q, db?.dictionary || []) : null;
+  const res2 = q2 ? resolveMultilingualQuery(q2, db?.dictionary || []) : null;
+  const qCbeta = res1?.cjkQuery || (hasCjk(q) ? simpToTrad(q) : q);
+  const q2Cbeta = res2?.cjkQuery || (hasCjk(q2) ? simpToTrad(q2) : q2);
+
   let data: TraLoi | null = null;
   let trongKho = new Map<string, number[]>();
-  if (q && (kieu !== "gan" || q2)) {
-    const tham = new URLSearchParams({ q: cauHoi(kieu, q, q2, n), rows: String(MOI_TRANG), start: String((trang - 1) * MOI_TRANG) });
+  if (qCbeta && (kieu !== "gan" || q2Cbeta)) {
+    const tham = new URLSearchParams({ q: cauHoi(kieu, qCbeta, q2Cbeta, n), rows: String(MOI_TRANG), start: String((trang - 1) * MOI_TRANG) });
     try {
       data = await hoi(`${API}${kieu === "ten" ? "/title" : "/all_in_one"}?${tham}`);
     } catch {
@@ -83,7 +92,7 @@ export default async function TraCuuPage({ searchParams }: { searchParams: Promi
   const link = (t: number) => `?${new URLSearchParams({ q, q2, kieu, n: String(n), trang: String(t) })}`;
 
   return (
-    <TrangKho tieuDe="Tra cứu toàn tạng CBETA (chữ Hán)">
+    <TrangKho tieuDe="Tra cứu toàn tạng CBETA · Đa ngữ (Hán · Việt · Pāli · Phạn · Anh)">
       <form className="p-4 rounded-xl border border-[#5F3D23] bg-[#2A170D] space-y-2">
         <div className="flex flex-wrap gap-2">
           <select name="kieu" defaultValue={kieu} className="px-2 py-2 rounded border border-[#5F3D23]">
@@ -94,8 +103,8 @@ export default async function TraCuuPage({ searchParams }: { searchParams: Promi
             <option value="gan">Gần nhau (NEAR)</option>
             <option value="ten">Tìm tên kinh</option>
           </select>
-          <input name="q" defaultValue={q} maxLength={40} required placeholder="Ô 1: ví dụ 如是我聞" className="flex-1 min-w-44 px-3 py-2 rounded border border-[#5F3D23] han-text" />
-          <input name="q2" defaultValue={q2} maxLength={40} placeholder="Ô 2: cho KHÔNG và NEAR" className="flex-1 min-w-44 px-3 py-2 rounded border border-[#5F3D23] han-text" />
+          <input name="q" defaultValue={q} maxLength={60} required placeholder="Ô 1: 如是我聞, 观世音, Paññā, Śūnyatā, प्रज्ञा, Emptiness..." className="flex-1 min-w-44 px-3 py-2 rounded border border-[#5F3D23] han-text" />
+          <input name="q2" defaultValue={q2} maxLength={60} placeholder="Ô 2: cho KHÔNG và NEAR" className="flex-1 min-w-44 px-3 py-2 rounded border border-[#5F3D23] han-text" />
           <label className="flex items-center gap-1">
             cách tối đa
             <input name="n" type="number" min={1} max={30} defaultValue={n} className="w-16 px-2 py-2 rounded border border-[#5F3D23]" />
@@ -103,7 +112,14 @@ export default async function TraCuuPage({ searchParams }: { searchParams: Promi
           </label>
           <button className="px-5 py-2 rounded bg-[#8E1B22] text-white font-bold cursor-pointer">Tìm</button>
         </div>
-        <p className="text-[#CFB48E]">Tìm trên toàn bộ CBETA, gõ chữ Hán phồn thể. Kết quả, số lần gặp và mã dòng lấy trực tiếp từ máy tìm kiếm của CBETA.</p>
+        <p className="text-[#CFB48E]">
+          Hỗ trợ gõ chữ Hán Phồn thể, Giản thể (tự chuyển Phồn thể), hoặc thuật ngữ Tiếng Việt, Pāli, Phạn (IAST / Devanāgarī), Tiếng Anh (tự ánh xạ sang chữ Hán để tra toàn tạng CBETA).
+        </p>
+        {q && qCbeta !== q && (
+          <p className="text-xs text-[#F2BE5C]">
+            Đã tự động chuyển “{q}” → <strong className="han-text text-[#FFE7A8]">{qCbeta}</strong> để tra cứu toàn tạng CBETA.
+          </p>
+        )}
       </form>
 
       {data?.error ? <p className="text-red-300">{typeof data.error === "string" ? data.error : "CBETA không hiểu câu tìm này."}</p> : null}

@@ -1,4 +1,4 @@
-import { stripDiacritics } from "@/lib/indic";
+import { hasCjk, normalizeSearchText, simpToTrad } from "@/lib/indic";
 import type { TueMinhDatabase } from "@/types/tueminh";
 
 export interface PassageVerificationResult {
@@ -27,7 +27,7 @@ export interface PassageVerificationResult {
 
 export function scorePassageMatch(queryRaw: string, targetRaw: string): number {
   const clean = (s: string) =>
-    stripDiacritics(s)
+    normalizeSearchText(s)
       .replace(/[.,;:!?“”"'()\[\]（）「」『』，。、；：！？—\-]/g, " ")
       .replace(/\s+/g, " ")
       .trim();
@@ -37,15 +37,17 @@ export function scorePassageMatch(queryRaw: string, targetRaw: string): number {
   if (!q || !t) return 0;
   if (t.includes(q)) return 100;
 
-  const qCjk = queryRaw.replace(/[^\u4e00-\u9fff]/g, "");
-  if (qCjk.length >= 3) {
-    const tCjk = targetRaw.replace(/[^\u4e00-\u9fff]/g, "");
+  const qCjk = simpToTrad(queryRaw).replace(/[^\u3400-\u9fff]/g, "");
+  if (qCjk.length >= 2) {
+    const tCjk = simpToTrad(targetRaw).replace(/[^\u3400-\u9fff]/g, "");
     if (tCjk.includes(qCjk)) return 100;
-    let hit = 0;
-    for (let i = 0; i < qCjk.length - 1; i++) {
-      if (tCjk.includes(qCjk.slice(i, i + 2))) hit++;
+    if (qCjk.length >= 3) {
+      let hit = 0;
+      for (let i = 0; i < qCjk.length - 1; i++) {
+        if (tCjk.includes(qCjk.slice(i, i + 2))) hit++;
+      }
+      return Math.round((hit / Math.max(1, qCjk.length - 1)) * 96);
     }
-    return Math.round((hit / Math.max(1, qCjk.length - 1)) * 96);
   }
 
   const qTokens = q.split(" ").filter((w) => w.length >= 2);
@@ -63,7 +65,7 @@ export function verifyPassageInDb(
   scope: "all" | "canon" | "books" = "all"
 ): PassageVerificationResult[] {
   const q = query.trim();
-  if (q.length < 3) return [];
+  if (q.length < 2 || (!hasCjk(q) && q.length < 3)) return [];
   const matches: PassageVerificationResult[] = [];
 
   if (scope === "all" || scope === "canon") {
@@ -76,6 +78,7 @@ export function verifyPassageInDb(
           { field: "Hán văn CBETA", txt: p.han },
           { field: "Phiên âm Hán–Việt", txt: p.hv },
           { field: "Pāli / Phạn", txt: `${p.pali || ""} ${p.sanskrit || ""}`.trim() },
+          { field: "Tiếng Anh", txt: p.en || "" },
         ];
         let bestScore = 0;
         let bestField = "";
