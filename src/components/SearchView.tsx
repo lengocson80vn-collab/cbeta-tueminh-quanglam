@@ -31,6 +31,7 @@ interface SuttaCentralResponse {
     lang: string;
     fullLang: string;
     isRoot: boolean;
+    isInternal?: boolean;
     href: string;
     snippets: string[];
   }[];
@@ -1274,13 +1275,19 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                           <div className="flex flex-wrap justify-between items-baseline gap-2">
                             <a
                               href={r.href}
-                              target="_blank"
-                              rel="noopener noreferrer"
+                              target={r.isInternal ? undefined : "_blank"}
+                              rel={r.isInternal ? undefined : "noopener noreferrer"}
                               className="font-bold text-sm hover:underline"
                             >
                               <span className="font-mono text-[#F2BE5C]">{r.acronym || r.uid}</span>{" "}
                               <span className="text-[#F3E6CC]">{r.title}</span>
-                              <ExternalLink className="inline w-3 h-3 ml-1 text-[#F2BE5C]" />
+                              {r.isInternal ? (
+                                <span className="ml-2 px-1.5 py-0.5 rounded bg-[#432817] text-[#FFE7A8] text-[10px] font-semibold">
+                                  Đọc song ngữ tại đây ▸
+                                </span>
+                              ) : (
+                                <ExternalLink className="inline w-3 h-3 ml-1 text-[#F2BE5C]" />
+                              )}
                             </a>
                             <span className="text-[11px] text-[#CFB48E]">
                               {r.author || (r.isRoot ? "Pāli Root (Mahāsaṅgīti)" : "")} · {r.fullLang}

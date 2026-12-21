@@ -16,10 +16,12 @@ interface ScRawHit {
   lang?: string | null;
   full_lang?: string | null;
   author?: string | null;
+  author_uid?: string | null;
   name?: string | null;
   heading?: { title?: string; division?: string };
   url?: string | null;
   is_root?: boolean | null;
+  is_article?: boolean | null;
   highlight?: {
     content?: string[];
     detail?: ScDictDetail[];
@@ -83,12 +85,13 @@ export async function GET(req: Request) {
       lang: string;
       fullLang: string;
       isRoot: boolean;
+      isInternal: boolean;
       href: string;
       snippets: string[];
     }[] = [];
 
     for (const h of data.hits || []) {
-      const href = h.url ? (h.url.startsWith("http") ? h.url : `${SC_ORIGIN}${h.url}`) : SC_ORIGIN;
+      const externalHref = h.url ? (h.url.startsWith("http") ? h.url : `${SC_ORIGIN}${h.url}`) : SC_ORIGIN;
 
       if (h.highlight?.detail?.length) {
         for (const d of h.highlight.detail) {
@@ -98,7 +101,7 @@ export async function GET(req: Request) {
             word: d.word,
             grammar: d.grammar || "",
             definition: def,
-            href,
+            href: externalHref,
           });
         }
         continue;
@@ -110,6 +113,13 @@ export async function GET(req: Request) {
         .filter(Boolean)
         .slice(0, 4);
 
+      const canReadOnSite = Boolean(h.uid && !h.is_article && /^[a-z0-9._-]+$/i.test(h.uid));
+      const internalParams = new URLSearchParams({ q });
+      if (h.author_uid) internalParams.set("author", h.author_uid);
+      const href = canReadOnSite
+        ? `/kinh-pali/${encodeURIComponent(h.uid!)}?${internalParams.toString()}`
+        : externalHref;
+
       results.push({
         acronym: h.acronym || h.uid || "",
         uid: h.uid || "",
@@ -118,6 +128,7 @@ export async function GET(req: Request) {
         lang: h.lang || lang,
         fullLang: h.full_lang || lang.toUpperCase(),
         isRoot: Boolean(h.is_root),
+        isInternal: canReadOnSite,
         href,
         snippets,
       });
