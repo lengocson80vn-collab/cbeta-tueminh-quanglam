@@ -304,7 +304,7 @@ export function SelectorDrawer({
               (!selectedCanon ? (
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {CANONS_GROUP_A.filter((c) => c.enabled).map((c) => (
+                    {CANONS_GROUP_A.filter((c) => c.group === "A").map((c) => (
                       <button
                         key={c.code}
                         type="button"
@@ -322,7 +322,7 @@ export function SelectorDrawer({
                   </div>
                   <div className="space-y-2">
                     <div className="text-xs font-bold uppercase tracking-wide text-[#F2BE5C]">
-                      4 Tạng Nhóm B · Mục lục &amp; đọc trên CBETA Online (bảo hộ bản quyền)
+                      4 Tạng Nhóm B · Đọc &amp; tra cứu trực tiếp trên trang
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {CANONS_GROUP_B.map((c) => (
@@ -333,7 +333,7 @@ export function SelectorDrawer({
                           className="text-left p-3 rounded-lg border border-[#8E5B2D] bg-[#3A1E10] hover:border-[#F5C663] cursor-pointer"
                         >
                           <div className="flex justify-between font-mono font-bold text-[#F2BE5C]">
-                            <span>{c.code} · {c.vols} ↗</span>
+                            <span>{c.code} · {c.vols}</span>
                             <span>{canonCounts.get(c.code) || c.works}</span>
                           </div>
                           <div className="font-semibold text-[#F3E6CC]">{c.name}</div>

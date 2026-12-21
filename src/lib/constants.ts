@@ -25,8 +25,8 @@ export const CATEGORIES_22 = [
   { id: "22", name: "22. Nam Truyền (Tạng N — Pāli)", han: "南傳大藏經", works: 70 },
 ];
 
-export const CBETA_TOTAL_WORKS = 4806;
-export const CBETA_TOTAL_CANONS = 22;
+export const CBETA_TOTAL_WORKS = 4921;
+export const CBETA_TOTAL_CANONS = 26;
 export const CBETA_GROUP_B_WORKS = 115;
 export const CBETA_GROUP_B_CANONS = 4;
 
@@ -53,7 +53,7 @@ export const CANONS_GROUP_A = [
   { code: "U", name: "Hồng Vũ Nam Tạng", han: "洪武南藏", vols: "U205–U223", works: "2 bộ", count: 2, group: "A", enabled: true },
   { code: "M", name: "Vạn Chính Tạng Kinh", han: "卍正藏經（新文豐版）", vols: "M59", works: "1 bộ", count: 1, group: "A", enabled: true },
   { code: "ZS", name: "Chính Sử Phật Giáo Tư Liệu Loại Biên", han: "正史佛教資料類編", vols: "ZS01", works: "1 bộ", count: 1, group: "A", enabled: true },
-  { code: "Y/LC/TX/YP", name: "Nhóm B (Mục lục · Đọc trực tiếp trên CBETA Online)", han: "印順・呂澂・太虛・演培", vols: "115 bộ · Liên kết ngoài", works: "115 bộ", count: 115, group: "B", enabled: false },
+  { code: "Y/LC/TX/YP", name: "4 Tạng Nhóm B (Đọc & tra cứu trực tiếp trên trang)", han: "印順・呂澂・太虛・演培", vols: "115 bộ · Toàn văn", works: "115 bộ", count: 115, group: "B", enabled: true },
 ];
 
 export const CANONS_GROUP_B = [
@@ -65,7 +65,7 @@ export const CANONS_GROUP_B = [
     works: "42 bộ",
     count: 42,
     group: "B",
-    enabled: false,
+    enabled: true,
     copyright: "印順文教基金會 © (Quỹ Văn giáo Ấn Thuận)",
   },
   {
@@ -76,7 +76,7 @@ export const CANONS_GROUP_B = [
     works: "45 bộ",
     count: 45,
     group: "B",
-    enabled: false,
+    enabled: true,
     copyright: "演培法師全集出版委員會 © (Ủy ban xuất bản Diễn Bồi Pháp Sư Toàn Tập)",
   },
   {
@@ -87,7 +87,7 @@ export const CANONS_GROUP_B = [
     works: "21 bộ",
     count: 21,
     group: "B",
-    enabled: false,
+    enabled: true,
     copyright: "印順文教基金會 © (Quỹ Văn giáo Ấn Thuận)",
   },
   {
@@ -98,14 +98,18 @@ export const CANONS_GROUP_B = [
     works: "7 bộ",
     count: 7,
     group: "B",
-    enabled: false,
+    enabled: true,
     copyright: "呂應中等 © (Lữ Ứng Trung và đồng thừa kế)",
   },
 ];
 
-export const ALL_CANONS = [...CANONS_GROUP_A.filter((c) => c.enabled), ...CANONS_GROUP_B];
+export const ALL_CANONS = [...CANONS_GROUP_A.filter((c) => c.group === "A"), ...CANONS_GROUP_B];
 
-export const GROUP_B_BLOCKED_CODES = new Set(["Y", "LC", "TX", "YP"]);
+/** Mã 4 tạng Nhóm B (dùng để hiển thị ghi chú bản quyền tác giả khi đọc). */
+export const GROUP_B_CODES = new Set(["Y", "LC", "TX", "YP"]);
+
+/** Đã mở đọc trực tiếp cả 26 Tạng theo yêu cầu quản trị trang. */
+export const GROUP_B_BLOCKED_CODES = new Set<string>();
 
 export const DYNASTIES = [
   { id: "donghan", name: "Đông Hán", start: 25, end: 220 },

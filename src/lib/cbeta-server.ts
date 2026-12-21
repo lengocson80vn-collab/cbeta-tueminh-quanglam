@@ -7,18 +7,19 @@ import { docMucLuc, docQuyen, ghiQuyen, type Doan, type MucKinh } from "@/lib/da
 
 const XML_BASE = "https://raw.githubusercontent.com/cbeta-org/xml-p5/master";
 
-export const CATALOG_LIST: MucKinh[] = (catalogRaw as MucKinh[]).filter(
-  (m) => !GROUP_B_BLOCKED_CODES.has(m.canon)
-);
-export const CATALOG_MAP = new Map<string, MucKinh>(CATALOG_LIST.map((m) => [m.id, m]));
-
-/** Mục lục 4 tạng Nhóm B (Y, LC, TX, YP): chỉ hiển thị mục lục và dẫn liên kết đọc sang CBETA Online. */
+/** Mục lục 4 tạng Nhóm B (Y, LC, TX, YP · 115 bộ) — đọc trực tiếp trên trang kèm ghi chú bản quyền. */
 export const CATALOG_GROUP_B_LIST: MucKinh[] = (catalogGroupBRaw as MucKinh[]).map((m) => ({
   ...m,
   trongKho: false,
-  chiMucLuc: true,
+  chiMucLuc: false,
 }));
 export const CATALOG_GROUP_B_MAP = new Map<string, MucKinh>(CATALOG_GROUP_B_LIST.map((m) => [m.id, m]));
+
+export const CATALOG_LIST: MucKinh[] = [
+  ...(catalogRaw as MucKinh[]).filter((m) => !GROUP_B_BLOCKED_CODES.has(m.canon)),
+  ...CATALOG_GROUP_B_LIST,
+];
+export const CATALOG_MAP = new Map<string, MucKinh>(CATALOG_LIST.map((m) => [m.id, m]));
 
 const linkedomParser = new LinkedomParser();
 const parseServerXml = (xml: string): Document =>
@@ -28,8 +29,8 @@ export function docXmlServer(xml: string, tenTep: string) {
   return docXmlCbeta(xml, tenTep, parseServerXml);
 }
 
-/** Hợp nhất mục lục R2 với toàn bộ danh mục CBETA Nhóm A (22 tạng, 4.806 bộ), tùy chọn kèm mục lục Nhóm B (4 tạng, 115 bộ). */
-export async function docMucLucDayDu(opts?: { gomNhomB?: boolean }): Promise<MucKinh[]> {
+/** Hợp nhất mục lục R2 với toàn bộ danh mục 26 Tạng CBETA (4.921 bộ: 22 Nhóm A + 4 Nhóm B). */
+export async function docMucLucDayDu(_opts?: { gomNhomB?: boolean }): Promise<MucKinh[]> {
   const r2 = await docMucLuc();
   const r2Map = new Map<string, MucKinh>();
   for (const m of r2) {
@@ -52,21 +53,18 @@ export async function docMucLucDayDu(opts?: { gomNhomB?: boolean }): Promise<Muc
         tep: cu.tep?.length ? cu.tep : cat.tep,
         phamVi: cat.phamVi,
         trongKho: true,
+        chiMucLuc: false,
       });
     } else {
-      ketQua.push({ ...cat, trongKho: false });
+      ketQua.push({ ...cat, trongKho: false, chiMucLuc: false });
     }
     daThem.add(cat.id);
   }
 
   for (const cu of r2Map.values()) {
     if (!daThem.has(cu.id)) {
-      ketQua.push({ ...cu, trongKho: true });
+      ketQua.push({ ...cu, trongKho: true, chiMucLuc: false });
     }
-  }
-
-  if (opts?.gomNhomB) {
-    ketQua.push(...CATALOG_GROUP_B_LIST);
   }
 
   return ketQua;

@@ -238,7 +238,7 @@ export function HomeView({
               </a>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 text-xs">
-              {CANONS_GROUP_A.filter((c) => c.enabled).map((c) => (
+              {CANONS_GROUP_A.filter((c) => c.group === "A").map((c) => (
                 <a
                   key={c.code}
                   href={`/dai-tang?tang=${c.code}`}
@@ -256,9 +256,9 @@ export function HomeView({
             <div className="pt-2 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <h3 className="font-extrabold uppercase tracking-wide text-[#F2BE5C]">
-                  4 Tạng Nhóm B ({CBETA_GROUP_B_WORKS} bộ · Mục lục &amp; đọc trên CBETA Online)
+                  4 Tạng Nhóm B ({CBETA_GROUP_B_WORKS} bộ · Đọc &amp; tra cứu trực tiếp trên trang)
                 </h3>
-                <span className="text-[11px] text-[#CFB48E]">Tôn trọng bản quyền tác giả — không sao lưu toàn văn</span>
+                <span className="text-[11px] text-[#CFB48E]">Ấn Thuận · Diễn Bồi · Thái Hư · Lữ Trừng (ghi chú bản quyền tác giả)</span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                 {CANONS_GROUP_B.map((c) => (
@@ -268,7 +268,7 @@ export function HomeView({
                     className="text-left p-2.5 rounded-lg bg-white border border-[#8E5B2D] hover:border-[#F5C663] hover:bg-[#432817]/50 transition block"
                   >
                     <div className="flex justify-between font-mono font-extrabold text-[#F2BE5C]">
-                      <span>{c.code} ↗</span>
+                      <span>{c.code}</span>
                       <span className="text-[#CFB48E] font-normal">{c.works}</span>
                     </div>
                     <div className="truncate font-semibold text-[#F3E6CC] mt-0.5">{c.name}</div>

@@ -49,10 +49,10 @@ export function DaiTangList({
     );
   }, [muc, q, canon, bo]);
 
-  const activeGroupA = CANONS_GROUP_A.filter((c) => c.enabled && (canonCounts.get(c.code) || 0) > 0);
+  const activeGroupA = CANONS_GROUP_A.filter((c) => c.group === "A" && (canonCounts.get(c.code) || 0) > 0);
   const activeGroupB = CANONS_GROUP_B.filter((c) => (canonCounts.get(c.code) || 0) > 0);
   const r2Count = useMemo(() => muc.filter((m) => m.trongKho).length, [muc]);
-  const groupBCount = useMemo(() => muc.filter((m) => m.chiMucLuc).length, [muc]);
+  const groupBCount = useMemo(() => muc.filter((m) => CANONS_GROUP_B.some((b) => b.code === m.canon)).length, [muc]);
 
   return (
     <div className="space-y-3">
@@ -97,14 +97,14 @@ export function DaiTangList({
               setCanon(c.code);
               setSo(200);
             }}
-            title={`${c.name} (${c.han}) · Nhóm B: đọc trên CBETA Online`}
+            title={`${c.name} (${c.han}) · Đọc trực tiếp trên trang`}
             className={`px-2.5 py-1 rounded border text-xs font-bold cursor-pointer ${
               canon === c.code
                 ? "bg-[#8E1B22] border-[#F5C663] text-[#FFE7A8]"
                 : "bg-[#3A1E10] border-[#8E5B2D] text-[#FFE7A8] hover:border-[#F5C663]"
             }`}
           >
-            <span className="font-mono">{c.code}</span> ({canonCounts.get(c.code)}) ↗
+            <span className="font-mono">{c.code}</span> ({canonCounts.get(c.code)})
           </button>
         ))}
       </div>

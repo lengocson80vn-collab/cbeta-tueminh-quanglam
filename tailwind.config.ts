@@ -8,10 +8,10 @@ const config: Config = {
   ],
   theme: {
     extend: {
-      // Mọi nền "trắng" dùng màu nâu kem; chữ trắng trên nền đậm giữ nguyên.
-      backgroundColor: { white: "#351E10" },
+      // Nền thẻ sáng trắng / giấy kem vàng nhạt dễ đọc, tương phản cao.
+      backgroundColor: { white: "#FFFFFF" },
       colors: {
-        // Pure 3-Color Ceremonial Buddhist Monastic Palette (Maroon-Brown · Crimson · Lotus Gold)
+        // Ceremonial Buddhist Monastic Palette (Bright Warm Parchment · Crimson · Lotus Gold)
         dharma: {
           maroon: "#4A1A0C",
           maroonMid: "#5E2411",
@@ -19,12 +19,12 @@ const config: Config = {
           crimson: "#8E1B22",
           crimsonDark: "#70141A",
           crimsonSoft: "#FBF0EE",
-          gold: "#F5C663",
+          gold: "#D97706",
           goldLight: "#FFE7A8",
-          saffron: "#C47F17",
-          saffronDark: "#9A600D",
-          parchment: "#3A2415",
-          paper: "#2A170D",
+          saffron: "#B45309",
+          saffronDark: "#8A4B08",
+          parchment: "#F8F2E6",
+          paper: "#FFFDF8",
         },
       },
       fontFamily: {
