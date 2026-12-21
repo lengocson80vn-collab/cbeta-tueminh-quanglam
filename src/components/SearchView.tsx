@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Search, Globe, ExternalLink, SlidersHorizontal, Download, Filter, X } from "lucide-react";
 import { ALL_CANONS } from "@/lib/constants";
-import { hasCjk, iastToDevanagari, normalizeSearchText, simpToTrad } from "@/lib/indic";
+import { devanagariToIast, hasCjk, iastToDevanagari, normalizeSearchText, simpToTrad } from "@/lib/indic";
 import { resolveMultilingualQuery } from "@/lib/multilingual-search";
 import type { MucKinh } from "@/lib/daitang";
 import type { DictionaryEntry, SutraParagraph, SutraWork, TueMinhDatabase } from "@/types/tueminh";
@@ -15,8 +15,27 @@ interface SearchViewProps {
 }
 
 type LangScope = "all" | "vi" | "zh" | "pali" | "sanskrit" | "en";
-type ResTab = "text" | "cbeta" | "cbetaNotes" | "similar" | "title" | "dict" | "books" | "notes";
+type ResTab = "text" | "cbeta" | "suttacentral" | "cbetaNotes" | "similar" | "title" | "dict" | "books" | "notes";
 type CbetaOrder = "" | "term_hits" | "work" | "canon_order" | "time_from" | "time_to";
+
+interface SuttaCentralResponse {
+  queryUsed?: string;
+  lang?: string;
+  total?: number;
+  dictionary?: { word: string; grammar: string; definition: string; href: string }[];
+  results?: {
+    acronym: string;
+    uid: string;
+    title: string;
+    author: string;
+    lang: string;
+    fullLang: string;
+    isRoot: boolean;
+    href: string;
+    snippets: string[];
+  }[];
+  error?: string;
+}
 
 interface CbetaKwic {
   lb: string;
@@ -195,6 +214,72 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
     () => resolveMultilingualQuery(query, db.dictionary),
     [query, db.dictionary]
   );
+
+  // Dữ liệu Kinh Pāli & Nikāya (SuttaCentral) chạy song song với CBETA
+  const [scLang, setScLang] = useState<"en" | "pli" | "vi">("en");
+  const [scData, setScData] = useState<SuttaCentralResponse | null>(null);
+  const [scLoading, setScLoading] = useState(false);
+  const [scPage, setScPage] = useState(1);
+
+  const scQuery = useMemo(() => {
+    const raw = query.trim();
+    if (!raw) return "";
+    // Nếu gõ tiếng Anh / Pāli / Phạn (IAST hoặc Devanāgarī) trực tiếp
+    if (!hasCjk(raw)) {
+      if (scLang === "pli") {
+        if (resolved.equivalents.pali.length > 0 && crossLang) return resolved.equivalents.pali[0];
+        return devanagariToIast(raw);
+      }
+      if (scLang === "en") {
+        // Nếu người dùng gõ tiếng Việt có ánh xạ tiếng Anh/Pāli thì dùng từ tiếng Anh để ra nhiều kinh Nikāya
+        if (/[àáảãạăắằẳẵặâấầẩẫậèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵđ]/i.test(raw) && crossLang) {
+          return resolved.equivalents.en[0] || resolved.equivalents.pali[0] || raw;
+        }
+        return devanagariToIast(raw);
+      }
+      return raw;
+    }
+    // Nếu gõ chữ Hán -> ánh xạ sang Pāli hoặc English tương ứng để tra song song SuttaCentral
+    if (!crossLang) return "";
+    if (scLang === "pli") return resolved.equivalents.pali[0] || resolved.equivalents.sanskrit[0] || "";
+    if (scLang === "vi") return resolved.equivalents.vi[0] || "";
+    return resolved.equivalents.en[0] || resolved.equivalents.pali[0] || "";
+  }, [query, scLang, resolved.equivalents, crossLang]);
+
+  useEffect(() => {
+    setScPage(1);
+  }, [scQuery, scLang]);
+
+  useEffect(() => {
+    if (!scQuery) {
+      setScData(null);
+      setScLoading(false);
+      return;
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => {
+      setScLoading(true);
+      const sp = new URLSearchParams({
+        q: scQuery,
+        lang: scLang,
+        limit: "10",
+        offset: String((scPage - 1) * 10),
+      });
+      fetch(`/api/suttacentral-search?${sp.toString()}`, { signal: ctrl.signal })
+        .then((r) => r.json())
+        .then((d: SuttaCentralResponse) => setScData(d))
+        .catch((e) => {
+          if (e?.name !== "AbortError") {
+            setScData({ error: "Chưa liên lạc được với SuttaCentral." });
+          }
+        })
+        .finally(() => setScLoading(false));
+    }, 350);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [scQuery, scLang, scPage]);
 
   // Chuỗi Hán dùng để truy vấn CBETA theo từng chế độ
   const cbetaRequestParams = useMemo(() => {
@@ -1076,6 +1161,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
             {(
               [
                 ["cbeta", `Toàn tạng CBETA (${cbetaLoading ? "..." : (cbetaData?.num_found ?? 0).toLocaleString("vi-VN")})`],
+                ["suttacentral", `Kinh Pāli · Nikāya (${scLoading ? "..." : (scData?.total ?? 0).toLocaleString("vi-VN")})`],
                 ["text", `Kho Việt (${results.textHits.length})`],
                 ["cbetaNotes", `Hiệu chú CBETA (${cbetaNotesLoading ? "..." : cbetaNotesData?.num_found ?? "▸"})`],
                 ["similar", `Câu tương đồng (${similarLoading ? "..." : similarData?.num_found ?? "▸"})`],
@@ -1097,6 +1183,147 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
               </button>
             ))}
           </div>
+
+          {/* TAB: KINH PĀLI · NIKĀYA (SUTTACENTRAL) */}
+          {resTab === "suttacentral" && (
+            <div className="space-y-3">
+              <div className="p-3 rounded-xl bg-[#432817] border border-[#E0A94A]/30 flex flex-wrap justify-between items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-bold text-[#F2BE5C]">Nguồn SuttaCentral:</span>
+                  {(
+                    [
+                      ["en", "English (Nikāya)"],
+                      ["pli", "Pāli gốc (Root)"],
+                      ["vi", "Tiếng Việt (Minh Châu)"],
+                    ] as ["en" | "pli" | "vi", string][]
+                  ).map(([code, label]) => (
+                    <button
+                      key={code}
+                      type="button"
+                      onClick={() => setScLang(code)}
+                      className={`px-2.5 py-1 rounded-full border text-[11px] font-bold cursor-pointer ${
+                        scLang === code
+                          ? "bg-[#8E1B22] border-[#F5C663] text-[#FFE7A8]"
+                          : "bg-[#2A170D] border-[#5F3D23] text-[#F3E6CC]"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {scData && (scData.total || 0) > 0 && (
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-[#F2BE5C]">
+                      {(scData.total || 0).toLocaleString("vi-VN")} kết quả cho “{scData.queryUsed || scQuery}”
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const rows: string[][] = [
+                          ["Mã kinh", "Tên kinh", "Dịch giả / Nguồn", "Ngôn ngữ", "Trích đoạn", "Đường dẫn"],
+                          ...(scData.results || []).map((r) => [
+                            r.acronym,
+                            r.title,
+                            r.author || (r.isRoot ? "Pāli Root" : ""),
+                            r.fullLang,
+                            r.snippets.join(" | ").replace(/<\/?mark>/g, ""),
+                            r.href,
+                          ]),
+                        ];
+                        downloadCsv(`suttacentral-${scQuery || "ket-qua"}.csv`, rows);
+                      }}
+                      className="px-2.5 py-1 rounded bg-[#2A170D] hover:bg-[#8E1B22] border border-[#8E5B2D] text-[#FFE7A8] font-bold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" /> Xuất CSV
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {!scQuery ? (
+                <div className="p-6 text-center bg-white rounded-xl border border-[#5F3D23] text-[#CFB48E]">
+                  Nhập từ khóa Tiếng Anh, Pāli, Phạn (IAST/Devanāgarī) hoặc thuật ngữ Hán/Việt để tra cứu song song kinh tạng Nikāya trên SuttaCentral.
+                </div>
+              ) : scLoading ? (
+                <div className="p-6 text-center bg-white rounded-xl border border-[#5F3D23] text-[#F2BE5C] font-semibold">
+                  Đang tra cứu kinh Pāli / Nikāya trên SuttaCentral cho “{scQuery}”...
+                </div>
+              ) : scData?.error ? (
+                <div className="p-4 bg-white rounded-xl border border-[#8E1B22] text-[#F0A94B]">{scData.error}</div>
+              ) : (
+                <>
+                  {/* Mục từ điển Pāli NCPED nếu có */}
+                  {(scData?.dictionary?.length || 0) > 0 && (
+                    <div className="p-3.5 rounded-xl bg-[#2A170D] border border-[#8E5B2D] space-y-2">
+                      <div className="font-bold text-[#F2BE5C]">Từ điển Pāli (NCPED · SuttaCentral):</div>
+                      {scData!.dictionary!.map((d, i) => (
+                        <div key={i} className="text-[#F3E6CC]">
+                          <a href={d.href} target="_blank" rel="noopener noreferrer" className="font-bold text-[#FFE7A8] hover:underline">
+                            {d.word}
+                          </a>{" "}
+                          {d.grammar && <span className="italic text-[#CFB48E]">({d.grammar})</span>}: {d.definition}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {(scData?.results?.length || 0) > 0 ? (
+                    <>
+                      {scData!.results!.map((r, i) => (
+                        <div key={`${r.uid}-${i}`} className="p-3.5 rounded-xl bg-white border border-[#5F3D23] space-y-1.5">
+                          <div className="flex flex-wrap justify-between items-baseline gap-2">
+                            <a
+                              href={r.href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="font-bold text-sm hover:underline"
+                            >
+                              <span className="font-mono text-[#F2BE5C]">{r.acronym || r.uid}</span>{" "}
+                              <span className="text-[#F3E6CC]">{r.title}</span>
+                              <ExternalLink className="inline w-3 h-3 ml-1 text-[#F2BE5C]" />
+                            </a>
+                            <span className="text-[11px] text-[#CFB48E]">
+                              {r.author || (r.isRoot ? "Pāli Root (Mahāsaṅgīti)" : "")} · {r.fullLang}
+                            </span>
+                          </div>
+                          {r.snippets.map((sn, j) => (
+                            <p key={j} className="p-2 rounded bg-[#2A170D] text-[#F3E6CC] leading-relaxed">
+                              <RenderMarked s={sn} />
+                            </p>
+                          ))}
+                        </div>
+                      ))}
+                      <div className="flex items-center gap-3">
+                        {scPage > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => setScPage((p) => Math.max(1, p - 1))}
+                            className="px-3 py-1.5 rounded border border-[#5F3D23] bg-[#2A170D] cursor-pointer"
+                          >
+                            ◂ Trang trước
+                          </button>
+                        )}
+                        <span className="text-[#CFB48E]">Trang {scPage}</span>
+                        {(scData?.total || 0) > scPage * 10 && (
+                          <button
+                            type="button"
+                            onClick={() => setScPage((p) => p + 1)}
+                            className="px-3 py-1.5 rounded border border-[#5F3D23] bg-[#2A170D] cursor-pointer"
+                          >
+                            Trang sau ▸
+                          </button>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="p-6 text-center bg-white rounded-xl border border-[#5F3D23] text-[#CFB48E]">
+                      Không tìm thấy kinh phù hợp trên SuttaCentral ({scLang.toUpperCase()}) cho “{scQuery}”. Thử chuyển sang <strong>English (Nikāya)</strong> hoặc <strong>Pāli gốc</strong> ở thanh trên.
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
 
           {/* TAB: TOÀN TẠNG CBETA */}
           {resTab === "cbeta" && (
