@@ -11,6 +11,9 @@ import {
   ArrowLeftRight,
   Star,
   X,
+  Volume2,
+  Square,
+  Printer,
 } from "lucide-react";
 import { iastToDevanagari, normalizeSearchText } from "@/lib/indic";
 import { resolveMultilingualQuery } from "@/lib/multilingual-search";
@@ -138,6 +141,52 @@ export function PaliReader({
   const [panelOpen, setPanelOpen] = useState(Boolean(initialQuery));
   const [panelTab, setPanelTab] = useState<"dict" | "parallels" | "bookmarks">("dict");
   const [dictTerm, setDictTerm] = useState(initialQuery);
+  const [audioLang, setAudioLang] = useState<"en" | "pali">("en");
+  const [audioRate, setAudioRate] = useState(0.95);
+  const [speakingIdx, setSpeakingIdx] = useState<number | null>(null);
+  const stopRef = useRef(false);
+
+  const stopReading = () => {
+    stopRef.current = true;
+    setSpeakingIdx(null);
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  };
+
+  const startReading = () => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    stopReading();
+    stopRef.current = false;
+    const speakAt = (idx: number) => {
+      if (stopRef.current || idx >= segments.length) {
+        setSpeakingIdx(null);
+        return;
+      }
+      const seg = segments[idx];
+      const txt = audioLang === "en" ? seg.en : iastToDevanagari(seg.pali);
+      if (!txt?.trim()) {
+        speakAt(idx + 1);
+        return;
+      }
+      setSpeakingIdx(idx);
+      const u = new SpeechSynthesisUtterance(txt);
+      u.lang = audioLang === "en" ? "en-US" : "hi-IN";
+      u.rate = audioRate;
+      u.onend = () => speakAt(idx + 1);
+      u.onerror = () => setSpeakingIdx(null);
+      window.speechSynthesis.speak(u);
+    };
+    speakAt(0);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
 
   // Tùy biến đọc kinh (閱讀設定)
   const [prefs, setPrefs] = useState<ReaderPrefs>(DEFAULT_READER_PREFS);
@@ -427,7 +476,59 @@ export function PaliReader({
       </div>
 
       {/* Thanh Tùy biến đọc kinh (閱讀設定) */}
-      <ReaderToolbar prefs={prefs} onChange={handlePrefsChange} lineNumberLabel="Mã đoạn" />
+      <div className="no-print">
+        <ReaderToolbar prefs={prefs} onChange={handlePrefsChange} lineNumberLabel="Mã đoạn" />
+      </div>
+
+      {/* Thanh Nghe đọc kinh (Audio) & In / Lưu PDF */}
+      <div className="p-2.5 rounded-xl border border-[#5F3D23] bg-[#2A170D] flex flex-wrap items-center justify-between gap-2 no-print">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {speakingIdx === null ? (
+            <button
+              type="button"
+              onClick={startReading}
+              className="px-3 py-1.5 rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Volume2 className="w-3.5 h-3.5" /> Nghe đọc kinh
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={stopReading}
+              className="px-3 py-1.5 rounded-lg bg-[#8E1B22] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Square className="w-3 h-3" /> Dừng ({speakingIdx + 1}/{segments.length})
+            </button>
+          )}
+          <select
+            value={audioLang}
+            onChange={(e) => setAudioLang(e.target.value as "en" | "pali")}
+            className="px-2 py-1.5 rounded border border-[#5F3D23] text-[11px]"
+            aria-label="Giọng đọc"
+          >
+            <option value="en">Tiếng Anh (English)</option>
+            <option value="pali">Tiếng Pāli (Devanāgarī)</option>
+          </select>
+          <select
+            value={audioRate}
+            onChange={(e) => setAudioRate(Number(e.target.value))}
+            className="px-2 py-1.5 rounded border border-[#5F3D23] text-[11px] font-mono"
+            aria-label="Tốc độ đọc"
+          >
+            <option value={0.8}>0.8x</option>
+            <option value={0.95}>1.0x</option>
+            <option value={1.15}>1.2x</option>
+          </select>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="px-3 py-1.5 rounded-lg bg-[#1F120A] hover:bg-[#432817] border border-[#5F3D23] text-[#F2BE5C] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+        >
+          <Printer className="w-3.5 h-3.5" /> In / Lưu PDF
+        </button>
+      </div>
 
       {/* Thanh nổi Chép kèm trích dẫn khi bôi đen */}
       {selectionState && (
@@ -448,7 +549,7 @@ export function PaliReader({
         />
       )}
 
-      <p className="text-[11px] text-[#CFB48E]">
+      <p className="text-[11px] text-[#CFB48E] no-print">
         Mẹo: Bôi đen bất kỳ đoạn <strong>Pāli</strong> hoặc <strong>English</strong> nào để <strong>Chép kèm trích dẫn chuẩn học thuật</strong>, lưu <strong>Đánh dấu &amp; Ghi chú (⭐)</strong> hoặc tra <strong>Đại Từ Điển 5 ngữ</strong>.
       </p>
 
@@ -460,7 +561,7 @@ export function PaliReader({
           style={{ fontSize: `${prefs.fontSize}px`, lineHeight: LINE_HEIGHT_VAL[prefs.lineHeight] }}
           className={`${panelOpen ? "lg:col-span-8" : "lg:col-span-12"} ${themeClass} p-3 sm:p-4 rounded-xl border space-y-2.5 transition-colors`}
         >
-          {segments.map((seg) => {
+          {segments.map((seg, segIdx) => {
             const segNum = seg.id.includes(":") ? seg.id.split(":")[1] : seg.id;
             const isHeading = segNum.startsWith("0.");
             const isBookmarked = bookmarkedAnchors.has(segNum);
@@ -470,7 +571,11 @@ export function PaliReader({
                 id={segNum}
                 data-seg={segNum}
                 className={`group relative p-3 rounded-xl border reader-card ${
-                  isHeading ? "reader-card-head text-center" : ""
+                  speakingIdx === segIdx
+                    ? "para-highlight"
+                    : isHeading
+                      ? "reader-card-head text-center"
+                      : ""
                 } target:border-[#8E1B22] target:ring-2 target:ring-[#8E1B22]/40`}
               >
                 <div className="flex items-start gap-2.5 pr-6">

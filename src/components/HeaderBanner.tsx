@@ -212,6 +212,7 @@ export function HeaderBanner({
           {[
             ["/dai-tang", "Đại Tạng chữ Hán"],
             ["/tra-cuu-cbeta", "Tra cứu CBETA"],
+            ["/lo-trinh", "Lộ trình & So sánh"],
             ["/huong-dan", "Giới thiệu & Hướng dẫn"],
             ...(adminArea ? [["/quan-tri/dai-tang", "Nhập kinh hàng loạt"]] : []),
           ].map(([href, label]) => (

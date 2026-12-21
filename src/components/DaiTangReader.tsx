@@ -13,6 +13,10 @@ import {
   ArrowLeftRight,
   Star,
   X,
+  Volume2,
+  Square,
+  Printer,
+  Languages,
 } from "lucide-react";
 import { hasCjk, iastToDevanagari, normalizeSearchText, simpToTrad, tradToSimp } from "@/lib/indic";
 import { resolveMultilingualQuery } from "@/lib/multilingual-search";
@@ -158,6 +162,17 @@ export function DaiTangReader({
   const [parallelsLoading, setParallelsLoading] = useState(false);
   const [parallelSourceLabel, setParallelSourceLabel] = useState("");
 
+  // Phiên âm Hán–Việt
+  const [showHv, setShowHv] = useState(false);
+  const [hvLines, setHvLines] = useState<string[] | null>(null);
+  const [hvLoading, setHvLoading] = useState(false);
+
+  // Nghe đọc kinh (Audio TTS)
+  const [audioLang, setAudioLang] = useState<"hv" | "zh">("hv");
+  const [audioRate, setAudioRate] = useState(0.95);
+  const [speakingIdx, setSpeakingIdx] = useState<number | null>(null);
+  const speakingStopRef = useRef(false);
+
   // Kết quả tìm trong toàn bộ bộ kinh này (本經) qua /api/cbeta-search
   const [wholeSutraHits, setWholeSutraHits] = useState<SutraHitItem[]>([]);
   const [wholeSutraTotal, setWholeSutraTotal] = useState(0);
@@ -239,6 +254,85 @@ export function DaiTangReader({
       active = false;
     };
   }, [kinh.id, quyen, toc, tocLoading]);
+
+  const ensureHanViet = async (): Promise<string[]> => {
+    if (hvLines) return hvLines;
+    setHvLoading(true);
+    try {
+      const texts = doan.map((d) => d.s.map(([, chu]) => chu).join(""));
+      const res = await fetch("/api/han-viet", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lines: texts }),
+      });
+      const data = await res.json();
+      const arr = Array.isArray(data.readings) ? (data.readings as string[]) : [];
+      setHvLines(arr);
+      return arr;
+    } catch {
+      return [];
+    } finally {
+      setHvLoading(false);
+    }
+  };
+
+  const toggleHanViet = async () => {
+    if (showHv) {
+      setShowHv(false);
+      return;
+    }
+    setShowHv(true);
+    await ensureHanViet();
+  };
+
+  const stopReading = () => {
+    speakingStopRef.current = true;
+    setSpeakingIdx(null);
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  };
+
+  const startReading = async () => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    stopReading();
+    let list: string[];
+    if (audioLang === "hv") {
+      list = await ensureHanViet();
+    } else {
+      list = doan.map((d) => d.s.map(([, chu]) => chu).join(""));
+    }
+    if (!list.length) return;
+    speakingStopRef.current = false;
+
+    const speakAt = (idx: number) => {
+      if (speakingStopRef.current || idx >= list.length) {
+        setSpeakingIdx(null);
+        return;
+      }
+      const txt = (list[idx] || "").trim();
+      if (!txt) {
+        speakAt(idx + 1);
+        return;
+      }
+      setSpeakingIdx(idx);
+      const u = new SpeechSynthesisUtterance(txt);
+      u.lang = audioLang === "hv" ? "vi-VN" : "zh-TW";
+      u.rate = audioRate;
+      u.onend = () => speakAt(idx + 1);
+      u.onerror = () => setSpeakingIdx(null);
+      window.speechSynthesis.speak(u);
+    };
+    speakAt(0);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
 
   // Từ khóa chữ Hán phồn thể dùng để tô sáng trực tiếp trên kinh văn
   const highlightTerm = useMemo(() => {
@@ -455,7 +549,7 @@ export function DaiTangReader({
   return (
     <div className="space-y-3">
       {/* Thanh công cụ Tìm trong kinh này (本經) & Nút mở Mục lục / Khung tham khảo */}
-      <div className="p-3 rounded-xl border border-[#5F3D23] bg-[#2A170D] flex flex-wrap items-center gap-2">
+      <div className="p-3 rounded-xl border border-[#5F3D23] bg-[#2A170D] flex flex-wrap items-center gap-2 no-print">
         <button
           type="button"
           onClick={() => setTocOpen((o) => !o)}
@@ -469,7 +563,6 @@ export function DaiTangReader({
           <ListTree className="w-3.5 h-3.5" />
           <span>Mục lục ({toc.length})</span>
         </button>
-
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -567,7 +660,9 @@ export function DaiTangReader({
       </div>
 
       {/* Thanh Tùy biến đọc kinh (閱讀設定) */}
-      <ReaderToolbar prefs={prefs} onChange={handlePrefsChange} showHanScriptToggle />
+      <div className="no-print">
+        <ReaderToolbar prefs={prefs} onChange={handlePrefsChange} showHanScriptToggle />
+      </div>
 
       {/* Thanh nổi Chép kèm trích dẫn chuẩn học thuật khi bôi đen */}
       {selectionState && (
@@ -588,8 +683,74 @@ export function DaiTangReader({
         />
       )}
 
-      <p className="text-[11px] text-[#CFB48E]">
-        Mẹo: Bôi đen bất kỳ đoạn kinh nào để <strong>Chép kèm trích dẫn chuẩn CBETA</strong>, bấm <strong>⭐</strong> để lưu Đánh dấu &amp; Ghi chú, hoặc tra ngay <strong>Đại Từ Điển 5 ngữ</strong>.
+      {/* Thanh tiện ích đọc kinh: Hiện âm Hán–Việt · Nghe đọc Audio · In / Lưu PDF */}
+      <div className="p-2.5 rounded-xl border border-[#5F3D23] bg-[#2A170D] flex flex-wrap items-center justify-between gap-2 no-print">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleHanViet}
+            disabled={hvLoading}
+            className={`px-3 py-1.5 rounded-lg border font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+              showHv
+                ? "bg-[#8E1B22] border-[#F5C663] text-white"
+                : "bg-[#1F120A] border-[#5F3D23] text-[#F2BE5C] hover:border-[#E0A94A]"
+            }`}
+          >
+            <Languages className="w-3.5 h-3.5" />
+            <span>{hvLoading ? "Đang phiên âm Hán–Việt..." : showHv ? "Ẩn âm Hán–Việt" : "Hiện âm Hán–Việt"}</span>
+          </button>
+
+          <div className="flex flex-wrap items-center gap-1.5 px-2 py-1 rounded-lg bg-[#1F120A] border border-[#5F3D23]">
+            {speakingIdx === null ? (
+              <button
+                type="button"
+                onClick={startReading}
+                className="px-2.5 py-1 rounded bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Volume2 className="w-3.5 h-3.5" /> Nghe đọc kinh
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={stopReading}
+                className="px-2.5 py-1 rounded bg-[#8E1B22] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Square className="w-3 h-3" /> Dừng ({speakingIdx + 1}/{doan.length})
+              </button>
+            )}
+            <select
+              value={audioLang}
+              onChange={(e) => setAudioLang(e.target.value as "hv" | "zh")}
+              className="px-1.5 py-1 rounded border border-[#5F3D23] text-[11px]"
+              aria-label="Giọng đọc"
+            >
+              <option value="hv">Âm Hán–Việt (vi)</option>
+              <option value="zh">Chữ Hán (zh)</option>
+            </select>
+            <select
+              value={audioRate}
+              onChange={(e) => setAudioRate(Number(e.target.value))}
+              className="px-1.5 py-1 rounded border border-[#5F3D23] text-[11px] font-mono"
+              aria-label="Tốc độ đọc"
+            >
+              <option value={0.8}>0.8x</option>
+              <option value={0.95}>1.0x</option>
+              <option value={1.15}>1.2x</option>
+            </select>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="px-3 py-1.5 rounded-lg bg-[#1F120A] hover:bg-[#432817] border border-[#5F3D23] text-[#F2BE5C] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+        >
+          <Printer className="w-3.5 h-3.5" /> In / Lưu PDF
+        </button>
+      </div>
+
+      <p className="text-[11px] text-[#CFB48E] no-print">
+        Mẹo: Bấm <strong>Hiện âm Hán–Việt</strong> để đọc phiên âm dưới từng câu; bôi đen đoạn kinh để <strong>Chép kèm trích dẫn chuẩn CBETA</strong>, lưu <strong>⭐ Ghi chú</strong> hoặc tra <strong>Đại Từ Điển 5 ngữ</strong>.
       </p>
 
       {/* Bố cục 3 cột: Mục lục trái (目次) + Kinh văn giữa + Khung Tra cứu/Đối chiếu/Ghi chú bên phải */}
@@ -618,58 +779,67 @@ export function DaiTangReader({
             const isBookmarked = bookmarkedAnchors.has(firstLb);
             const fullParaText = d.s.map(([, c]) => c).join("");
             return (
-              <p
+              <div
                 key={x}
-                className={`group relative pr-6 ${
-                  d.k === "h" || d.k === "j"
-                    ? "font-bold reader-heading"
-                    : d.k === "b"
-                      ? "text-right reader-muted"
-                      : d.k === "v"
-                        ? "pl-8"
-                        : ""
-                }`}
+                className={`rounded px-1.5 py-0.5 transition ${speakingIdx === x ? "para-highlight" : ""}`}
               >
-                {prefs.showLineNumbers && (
-                  <span className="line-anchor mr-2 select-none">{firstLb}</span>
-                )}
-                {d.s.map(([dong, chu], y) => (
-                  <span
-                    key={y}
-                    id={dong}
-                    data-lb={dong}
-                    title={`${kinh.id}, tr. ${dong}`}
-                    className="target:bg-[#8E1B22]/70 target:text-[#FFE7A8] target:px-0.5 rounded"
-                  >
-                    {renderHighlighted(chu, matchCounter)}
-                  </span>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => {
-                    const cit = formatCbetaCitation({
-                      text: fullParaText.slice(0, 160),
-                      vol: kinh.vol,
-                      workId: kinh.id,
-                      lb: firstLb,
-                    });
-                    setSelectionState({
-                      text: fullParaText.slice(0, 160),
-                      lb: firstLb,
-                      citation: cit,
-                    });
-                  }}
-                  className={`absolute right-0 top-1 p-0.5 rounded transition cursor-pointer ${
-                    isBookmarked
-                      ? "text-[#D97706] opacity-100"
-                      : "opacity-0 group-hover:opacity-70 hover:!opacity-100 text-[#B45309]"
+                <p
+                  className={`group relative pr-6 ${
+                    d.k === "h" || d.k === "j"
+                      ? "font-bold reader-heading"
+                      : d.k === "b"
+                        ? "text-right reader-muted"
+                        : d.k === "v"
+                          ? "pl-8"
+                          : ""
                   }`}
-                  title="Chép trích dẫn / Đánh dấu đoạn này"
-                  aria-label="Đánh dấu đoạn kinh"
                 >
-                  <Star className={`w-3.5 h-3.5 ${isBookmarked ? "fill-[#D97706]" : ""}`} />
-                </button>
-              </p>
+                  {prefs.showLineNumbers && (
+                    <span className="line-anchor mr-2 select-none">{firstLb}</span>
+                  )}
+                  {d.s.map(([dong, chu], y) => (
+                    <span
+                      key={y}
+                      id={dong}
+                      data-lb={dong}
+                      title={`${kinh.id}, tr. ${dong}`}
+                      className="target:bg-[#8E1B22]/70 target:text-[#FFE7A8] target:px-0.5 rounded"
+                    >
+                      {renderHighlighted(chu, matchCounter)}
+                    </span>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const cit = formatCbetaCitation({
+                        text: fullParaText.slice(0, 160),
+                        vol: kinh.vol,
+                        workId: kinh.id,
+                        lb: firstLb,
+                      });
+                      setSelectionState({
+                        text: fullParaText.slice(0, 160),
+                        lb: firstLb,
+                        citation: cit,
+                      });
+                    }}
+                    className={`no-print absolute right-0 top-1 p-0.5 rounded transition cursor-pointer ${
+                      isBookmarked
+                        ? "text-[#D97706] opacity-100"
+                        : "opacity-0 group-hover:opacity-70 hover:!opacity-100 text-[#B45309]"
+                    }`}
+                    title="Chép trích dẫn / Đánh dấu đoạn này"
+                    aria-label="Đánh dấu đoạn kinh"
+                  >
+                    <Star className={`w-3.5 h-3.5 ${isBookmarked ? "fill-[#D97706]" : ""}`} />
+                  </button>
+                </p>
+                {showHv && hvLines?.[x] && (
+                  <p className="sutra-serif text-sm leading-relaxed reader-muted pl-14 mt-0.5 italic">
+                    {hvLines[x]}
+                  </p>
+                )}
+              </div>
             );
           })}
         </article>

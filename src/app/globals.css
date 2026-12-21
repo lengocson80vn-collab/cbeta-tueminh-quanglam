@@ -326,3 +326,26 @@ mark.bg-\[\#8E1B22\] {
   color: #F7D99C !important;
 }
 
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .no-print,
+  header,
+  footer,
+  aside,
+  nav {
+    display: none !important;
+  }
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+  article {
+    border: none !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+  }
+}

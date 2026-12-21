@@ -281,6 +281,32 @@ export function HomeView({
               </div>
             </div>
           </section>
+
+          {/* SECTION 4: LỘ TRÌNH ĐỌC KINH CHO NGƯỜI MỚI & SO SÁNH HÁN – PĀLI – PHẠN */}
+          <section className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <a
+              href="/lo-trinh#lo-trinh"
+              className="p-4 rounded-xl bg-white border border-[#5F3D23] hover:border-[#8E1B22] transition space-y-1.5 block shadow-xs"
+            >
+              <div className="font-extrabold text-sm text-[#F2BE5C]">
+                Lộ trình Đọc kinh cho Người mới ▸
+              </div>
+              <p className="text-[#F3E6CC] leading-relaxed">
+                Gợi ý đọc kinh theo <strong>3 bậc (Nhập môn → Trung cấp → Chuyên sâu)</strong> cho 5 truyền thống: Nguyên thủy, Đại thừa, Thiền, Tịnh Độ, Duy Thức.
+              </p>
+            </a>
+            <a
+              href="/lo-trinh#so-sanh"
+              className="p-4 rounded-xl bg-white border border-[#5F3D23] hover:border-[#8E1B22] transition space-y-1.5 block shadow-xs"
+            >
+              <div className="font-extrabold text-sm text-[#F2BE5C]">
+                Hỏi nhanh &amp; So sánh Hán – Pāli – Phạn ▸
+              </div>
+              <p className="text-[#F3E6CC] leading-relaxed">
+                Chọn 1 thuật ngữ (<em>Tánh Không, Duyên Khởi, Vô Ngã, Niết-bàn, Bồ-tát...</em>) để xem ngay: Nam truyền hiểu thế nào? Bắc truyền phát triển ra sao?
+              </p>
+            </a>
+          </section>
         </div>
 
         {/* RIGHT 4 COLUMNS: SIDEBAR WIDGETS WITH ALTERNATING CRIMSON (#8E1B22) & DHARMA GREEN (#8E1B22) HEADERS */}
