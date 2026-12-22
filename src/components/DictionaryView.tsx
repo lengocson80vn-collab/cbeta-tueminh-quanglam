@@ -631,7 +631,7 @@ export function DictionaryView({
         <EditModal
           title={`Sửa mục từ: ${activeEntry.hv}`}
           fields={[
-            { key: "hv", label: "Tiếng Việt / Hán–Việt", value: activeEntry.hv },
+            { key: "hv", label: "Tiếng Việt / Hán Việt", value: activeEntry.hv },
             { key: "en", label: "Tiếng Anh", value: activeEntry.en },
             { key: "pali", label: "Tiếng Pāli", value: activeEntry.pali },
             { key: "sanskrit", label: "Tiếng Phạn", value: activeEntry.sanskrit },

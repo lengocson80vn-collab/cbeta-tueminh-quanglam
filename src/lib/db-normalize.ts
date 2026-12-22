@@ -8,7 +8,9 @@ export function normalizeDatabase(db: TueMinhDatabase): TueMinhDatabase {
   // A1: T0001 nguyên bản CBETA (T01n0001 quyển 1: 0001b08, 0001b12–0001b20)
   if (db.sutras?.T0001) {
     const t1 = db.sutras.T0001;
+    t1.titleVn = "Kinh Trường A-hàm (Quyển 1, Kinh Đại Bản)";
     t1.titleHan = "佛說長阿含經卷第一";
+    t1.dynasty = "Hậu Tần (Diêu Tần)";
     t1.baseEdition = "CBETA 2026.R3, T01, no. 1, p. 1b08–1b20";
     for (const p of t1.paragraphs || []) {
       if (p.id === "p-001-1" || p.anchor === "0001a04") {
@@ -35,6 +37,7 @@ export function normalizeDatabase(db: TueMinhDatabase): TueMinhDatabase {
   // A1 & B2: T0235 kiểm đối nguyên bản CBETA (T08n0235: đề kinh 0748c17, dịch giả 0748c19)
   if (db.sutras?.T0235) {
     const t235 = db.sutras.T0235;
+    t235.dynasty = "Hậu Tần (Diêu Tần)";
     t235.baseEdition = "CBETA 2026.R3, T08, no. 235, p. 748c17–752c18";
     for (const p of t235.paragraphs || []) {
       if (p.id === "p-235-1") {
@@ -71,6 +74,7 @@ export function normalizeDatabase(db: TueMinhDatabase): TueMinhDatabase {
   // A1 & B2: T0366 câu mở đầu là 0346b28 (không phải 0346b10)
   if (db.sutras?.T0366) {
     const t366 = db.sutras.T0366;
+    t366.dynasty = "Hậu Tần (Diêu Tần)";
     t366.baseEdition = "CBETA 2026.R3, T12, no. 366, p. 346b28";
     for (const p of t366.paragraphs || []) {
       if (p.anchor === "0346b10" || p.id === "p-T0366-1") {
@@ -82,7 +86,14 @@ export function normalizeDatabase(db: TueMinhDatabase): TueMinhDatabase {
     }
   }
 
-  // A1: Sách Đối Chiếu (BK-002) trang 29 & BK-001 trang 64
+  // C7: Đồng nhất tên triều đại Hậu Tần (Diêu Tần) trên mọi bộ kinh
+  for (const s of Object.values(db.sutras || {})) {
+    if (s.dynasty === "Hậu Tần" || s.dynasty === "Diêu Tần" || s.dynasty === "Diêu Tần (Hậu Tần)") {
+      s.dynasty = "Hậu Tần (Diêu Tần)";
+    }
+  }
+
+  // A1, C9 & Chính tả sách (BK-001, BK-002, BK-004, BK-005)
   for (const bk of db.books || []) {
     if (bk.id === "BK-002") {
       for (const pg of bk.pages || []) {
@@ -101,10 +112,61 @@ export function normalizeDatabase(db: TueMinhDatabase): TueMinhDatabase {
         }
       }
     }
+    if (bk.id === "BK-004") {
+      if (bk.title.includes("—")) {
+        bk.title = "Từ Điển Tịnh Độ Tông: Lời giới thiệu và Phàm lệ (bản chạy thử)";
+      }
+      for (const pg of bk.pages || []) {
+        if (pg.page === 12) pg.text = pg.text.replace(/sang Tiếng Việt/g, "sang tiếng Việt");
+        if (pg.page === 26) {
+          pg.text = pg.text
+            .replace(/Sakya Muni/g, "Śākyamuni")
+            .replace(/Amita Buddha/g, "Amitābha");
+        }
+        if (pg.page === 30) pg.text = pg.text.replace(/Chính đạo正道/g, "Chính đạo 正道");
+        if (pg.page === 32) pg.text = pg.text.replace(/từ mục/g, "mục từ");
+      }
+    }
+    if (bk.id === "BK-005") {
+      if (bk.title.includes("—")) {
+        bk.title = "Di Đà Lược Giải Viên Trung Sao (trích đoạn, bản chạy thử)";
+      }
+      for (const pg of bk.pages || []) {
+        if (pg.page === 1) {
+          pg.text = pg.text.replace("‘Con đã từng được nghe thế này... Không riêng", "‘Con đã từng được nghe thế này...’ Không riêng");
+        }
+        if (pg.page === 29) {
+          pg.text = pg.text.replace(/đông hạ/g, "Đông Hạ");
+        }
+      }
+    }
   }
 
-  // A1 & B2: Mục từ Như Lai, Chánh Niệm, Duyên Khởi, Niết-bàn, Bát-nhã dẫn đúng mã dòng CBETA
+  // A1, B2, C9 & Chính tả Đại Từ Điển
   for (const d of db.dictionary || []) {
+    if (d.etymology && d.etymology.includes("Biên soạn bởi Thích Quảng Lâm — đồng bộ trực tiếp vào Trình đọc & Đại Từ Điển.")) {
+      d.etymology = "Biên soạn: Thích Quảng Lâm.";
+    }
+    if (d.vn) {
+      if (d.vn.includes("đoạn trừ vô minh và phiền não — khác với tri thức phân biệt thế gian")) {
+        d.vn = d.vn.replace(
+          "đoạn trừ vô minh và phiền não — khác với tri thức phân biệt thế gian",
+          "đoạn trừ vô minh và phiền não, khác với tri thức phân biệt thế gian"
+        );
+      }
+      if (d.vn.includes("Chỉ pháp hội diễn giảng, Pháp hội này")) {
+        d.vn = d.vn.replace("Chỉ pháp hội diễn giảng, Pháp hội này", "Chỉ pháp hội diễn giảng. Pháp hội này");
+      }
+      if (d.vn.includes("phương tiện cứu kính")) {
+        d.vn = d.vn.replace(/phương tiện cứu kính/g, "phương tiện cứu cánh");
+      }
+      if (d.vn.includes("Hrīh")) {
+        d.vn = d.vn.replace(/Hrīh/g, "hrīḥ");
+      }
+      if (d.vn.includes("黄智海")) {
+        d.vn = d.vn.replace(/黄智海/g, "黃智海");
+      }
+    }
     for (const ref of d.refs || []) {
       if (ref.sutraId === "T0001") {
         if (ref.label.includes("1b03")) {

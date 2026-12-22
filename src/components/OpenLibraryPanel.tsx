@@ -679,7 +679,7 @@ function renderCiteModal(
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-4 py-3 bg-[#8E1B22] text-white font-bold flex justify-between">
-          <span className="truncate pr-2">Hồ sơ Thư mục &amp; Trích dẫn — {bk.title}</span>
+          <span className="truncate pr-2">Hồ sơ Thư mục &amp; Trích dẫn: {bk.title}</span>
           <button type="button" onClick={onClose} className="cursor-pointer shrink-0">
             ×
           </button>

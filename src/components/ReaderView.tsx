@@ -5,6 +5,7 @@ import { Headphones, Share2, Download, Quote, Bookmark, AlertCircle, Eye, Settin
 import { hasCjk, simpToTrad, stripDiacritics } from "@/lib/indic";
 import { resolveMultilingualQuery } from "@/lib/multilingual-search";
 import { recordRecentRead } from "@/lib/reader-prefs";
+import { formatDynastyLabel } from "@/lib/cbeta-labels";
 import type { MemberAccount, ReadMode, SutraWork, TueMinhDatabase } from "@/types/tueminh";
 
 interface ReaderViewProps {
@@ -132,7 +133,7 @@ export function ReaderView({
         .then((d) => {
           const dyn: { name: string; hits: number }[] = Array.isArray(d?.facets?.dynasty)
             ? d.facets.dynasty.map((x: { dynasty?: string; hits?: number }) => ({
-                name: x.dynasty || "Chưa rõ",
+                name: formatDynastyLabel(x.dynasty),
                 hits: Number(x.hits || 0),
               }))
             : [];
@@ -611,7 +612,7 @@ export function ReaderView({
 
               const hvBlock = (
                 <div className="sutra-serif italic text-[#CFB48E] break-words" style={{ fontSize: Math.max(13, fontSize - 2) }}>
-                  <strong>Hán–Việt:</strong> {p.hv}
+                  <strong>Hán Việt:</strong> {p.hv}
                 </div>
               );
 

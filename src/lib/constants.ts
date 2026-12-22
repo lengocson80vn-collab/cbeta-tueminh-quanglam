@@ -22,7 +22,7 @@ export const CATEGORIES_22 = [
   { id: "19", name: "19. Bộ Chư Tông", han: "諸宗部", works: 218 },
   { id: "20", name: "20. Bộ Sử Truyện", han: "史傳部", works: 95 },
   { id: "21", name: "21. Bộ Tự Điển & Mục Lục", han: "事彙・目錄部", works: 48 },
-  { id: "22", name: "22. Nam Truyền (Tạng N — Pāli)", han: "南傳大藏經", works: 70 },
+  { id: "22", name: "22. Nam Truyền (Tạng N, Pāli)", han: "南傳大藏經", works: 70 },
 ];
 
 export const CBETA_TOTAL_WORKS = 4921;
@@ -34,7 +34,7 @@ export const CBETA_GROUP_B_CANONS = 4;
 
 export const CANONS_GROUP_A = [
   { code: "T", name: "Đại Chính Tân Tu Đại Tạng Kinh", han: "大正新脩大藏經", vols: "T01–T85", works: "2.457 bộ", count: 2457, group: "A", enabled: true },
-  { code: "X", name: "Vạn Tân Tuản Tục Tạng Kinh", han: "卍新纂大日本續藏經", vols: "X01–X88", works: "1.230 bộ", count: 1230, group: "A", enabled: true },
+  { code: "X", name: "Vạn Tân Toản Tục Tạng Kinh", han: "卍新纂大日本續藏經", vols: "X01–X88", works: "1.230 bộ", count: 1230, group: "A", enabled: true },
   { code: "J", name: "Gia Hưng Đại Tạng Kinh", han: "嘉興大藏經（新文豐版）", vols: "J01–J40", works: "285 bộ", count: 285, group: "A", enabled: true },
   { code: "ZW", name: "Tạng Ngoại Phật Giáo Văn Hiến", han: "藏外佛教文獻", vols: "ZW01–ZW12", works: "202 bộ", count: 202, group: "A", enabled: true },
   { code: "B", name: "Đại Tạng Kinh Bổ Biên", han: "大藏經補編", vols: "B00–B36", works: "200 bộ", count: 200, group: "A", enabled: true },
@@ -115,7 +115,7 @@ export const GROUP_B_BLOCKED_CODES = new Set<string>();
 
 export const DYNASTIES = [
   { id: "donghan", name: "Đông Hán", start: 25, end: 220 },
-  { id: "hautan", name: "Diêu Tần (Hậu Tần)", start: 384, end: 417 },
+  { id: "hautan", name: "Hậu Tần (Diêu Tần)", start: 384, end: 417 },
   { id: "duong", name: "Nhà Đường", start: 618, end: 907 },
   { id: "tong", name: "Nhà Tống", start: 960, end: 1279 },
 ];

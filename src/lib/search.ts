@@ -208,7 +208,7 @@ export function verifyPassageInDb(
             isPrimarySource: true,
             cites: {
               cbeta: `${bk.author}, 《${bk.title}》, ${bk.publisher}, ${bk.year}, tr. ${pg.page} (ISBN ${bk.isbn}).`,
-              apa: `${bk.author}. (${bk.year}). ${bk.title}${bk.edition ? ` (${bk.edition})` : ""}. ${bk.place}: ${bk.publisher}, tr. ${pg.page}. ISBN: ${bk.isbn}.`,
+              apa: `${bk.author}. (${bk.year}). ${bk.title}${bk.edition ? ` (${bk.edition.replace(/^\((.*)\)$/, "$1").replace(/\(/g, "[").replace(/\)/g, "]").trim()})` : ""}. ${bk.place}: ${bk.publisher}, tr. ${pg.page}. ISBN: ${bk.isbn}.`,
               chicago: `${bk.author}. ${bk.title}. ${bk.place}: ${bk.publisher}, ${bk.year}, tr. ${pg.page}.`,
               bib: `@book{${bk.id.toLowerCase().replace("-", "_")}_${bk.year},\n  title={${bk.title}},\n  author={${bk.author}},\n  publisher={${bk.publisher}},\n  address={${bk.place}},\n  year={${bk.year}},\n  pages={${pg.page}},\n  isbn={${bk.isbn}}\n}`,
             },

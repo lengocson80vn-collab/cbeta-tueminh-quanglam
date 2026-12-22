@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { BarChart3, ChevronDown, ChevronUp } from "lucide-react";
+import { formatDynastyLabel, formatCreatorLabel } from "@/lib/cbeta-labels";
 
 export interface TermStatsFacets {
   canon?: { canon: string; canon_name: string; docs: number; hits: number }[];
@@ -27,7 +28,7 @@ export function TermStatsChart({ term, facets, onSelectFilter }: TermStatsChartP
     if (dimension === "dynasty") {
       return (facets.dynasty || []).map((d) => ({
         key: d.dynasty,
-        label: d.dynasty || "Khác",
+        label: formatDynastyLabel(d.dynasty),
         hits: d.hits,
         docs: d.docs,
       }));
@@ -42,7 +43,7 @@ export function TermStatsChart({ term, facets, onSelectFilter }: TermStatsChartP
     }
     return (facets.creator || []).map((cr) => ({
       key: cr.creator_id,
-      label: cr.creator_name,
+      label: formatCreatorLabel(cr.creator_name),
       hits: cr.hits,
       docs: cr.docs,
     }));

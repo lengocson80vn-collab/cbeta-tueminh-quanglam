@@ -27,7 +27,7 @@ export async function POST(req: Request) {
       hanSimp: String(body.han || "").trim(),
       topic: String(body.topic || "Giáo lý Cốt lõi"),
       vn: String(body.vn || "").trim(),
-      etymology: `Biên soạn bởi ${body.authorName || "Ban Biên tập Tuệ Minh"} — đồng bộ trực tiếp vào Trình đọc & Đại Từ Điển.`,
+      etymology: `Biên soạn: ${body.authorName || "Ban Biên tập Tuệ Minh"}.`,
       refs: [],
     };
     if (!entry.hv || !entry.han || !entry.vn) {

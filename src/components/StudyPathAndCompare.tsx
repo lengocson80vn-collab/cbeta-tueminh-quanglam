@@ -28,7 +28,7 @@ const READING_PATH: ReadingItem[] = [
     level: 1,
     why: "Ngắn nhất (1 trang), thâu tóm trọn vẹn tinh hoa Bát-nhã và Tánh Không.",
     href: "/dai-tang/T0251?quyen=1",
-    langBadge: "CBETA Hán + Âm Hán–Việt",
+    langBadge: "CBETA Hán + Âm Hán Việt",
   },
   {
     id: "sn56.11",
@@ -38,7 +38,7 @@ const READING_PATH: ReadingItem[] = [
     level: 1,
     why: "Bài pháp đầu tiên của Đức Phật giảng về Trung Đạo, Tứ Thánh Đế và Bát Chánh Đạo.",
     href: "/kinh-pali/sn56.11",
-    langBadge: "Pāli – Anh song ngữ",
+    langBadge: "Pāli và Anh song ngữ",
   },
   {
     id: "t0366",
@@ -48,7 +48,7 @@ const READING_PATH: ReadingItem[] = [
     level: 1,
     why: "Ngắn gọn, dễ tụng đọc, nền tảng nhập môn pháp môn Tịnh Độ niệm Phật.",
     href: "/dai-tang/T0366?quyen=1",
-    langBadge: "CBETA Hán + Âm Hán–Việt",
+    langBadge: "CBETA Hán + Âm Hán Việt",
   },
   {
     id: "t0784",
@@ -58,7 +58,7 @@ const READING_PATH: ReadingItem[] = [
     level: 1,
     why: "42 lời dạy cô đọng về buông bỏ tham ái, tu tâm và giữ giới cho người mới bắt đầu.",
     href: "/dai-tang/T0784?quyen=1",
-    langBadge: "CBETA Hán + Âm Hán–Việt",
+    langBadge: "CBETA Hán + Âm Hán Việt",
   },
   {
     id: "t0779",
@@ -68,7 +68,7 @@ const READING_PATH: ReadingItem[] = [
     level: 1,
     why: "8 điều quán chiếu cốt lõi về vô thường, thiểu dục tri túc, bố thí và đại bi.",
     href: "/dai-tang/T0779?quyen=1",
-    langBadge: "CBETA Hán + Âm Hán–Việt",
+    langBadge: "CBETA Hán + Âm Hán Việt",
   },
   {
     id: "t1614",
@@ -78,7 +78,7 @@ const READING_PATH: ReadingItem[] = [
     level: 1,
     why: "Bản đồ 100 pháp cô đọng nhất để bước vào học thuyết Duy Thức (Tâm lý học Phật giáo).",
     href: "/dai-tang/T1614?quyen=1",
-    langBadge: "CBETA Hán + Âm Hán–Việt",
+    langBadge: "CBETA Hán + Âm Hán Việt",
   },
 
   // Bậc 2: Trung cấp
@@ -90,7 +90,7 @@ const READING_PATH: ReadingItem[] = [
     level: 2,
     why: "Cẩm nang thực hành thiền Tứ Niệm Xứ (Thân – Thọ – Tâm – Pháp) chi tiết nhất.",
     href: "/kinh-pali/dn22",
-    langBadge: "Pāli – Anh song ngữ",
+    langBadge: "Pāli và Anh song ngữ",
   },
   {
     id: "mn118",
@@ -100,7 +100,7 @@ const READING_PATH: ReadingItem[] = [
     level: 2,
     why: "16 bước thực hành chánh niệm hơi thở kết nối Tứ Niệm Xứ và Thất Giác Chi.",
     href: "/kinh-pali/mn118",
-    langBadge: "Pāli – Anh song ngữ",
+    langBadge: "Pāli và Anh song ngữ",
   },
   {
     id: "t0235",
@@ -108,9 +108,9 @@ const READING_PATH: ReadingItem[] = [
     subtitle: "金剛般若波羅蜜經 · HT. Cưu-ma-la-thập dịch",
     tradition: "zen",
     level: 2,
-    why: "Phá chấp tướng, khai mở tinh thần “Ưng vô sở trụ nhi sinh kỳ tâm” — trụ cột Thiền tông.",
+    why: "Phá chấp tướng, khai mở tinh thần “Ưng vô sở trụ nhi sinh kì tâm”, trụ cột của Thiền tông.",
     href: "/dai-tang/T0235?quyen=1",
-    langBadge: "CBETA Hán + Âm Hán–Việt",
+    langBadge: "CBETA Hán + Âm Hán Việt",
   },
   {
     id: "t2008",
@@ -120,7 +120,7 @@ const READING_PATH: ReadingItem[] = [
     level: 2,
     why: "Tác phẩm nền tảng của Thiền tông Đông Á: Kiến tánh thành Phật, Định Tuệ nhất như.",
     href: "/dai-tang/T2008?quyen=1",
-    langBadge: "CBETA Hán + Âm Hán–Việt",
+    langBadge: "CBETA Hán + Âm Hán Việt",
   },
   {
     id: "t0262",
@@ -130,7 +130,7 @@ const READING_PATH: ReadingItem[] = [
     level: 2,
     why: "Khai thị Nhất thừa Phật tánh, Phẩm Phổ Môn Quán Thế Âm và tinh thần phương tiện cứu độ.",
     href: "/dai-tang/T0262?quyen=1",
-    langBadge: "CBETA Hán + Âm Hán–Việt",
+    langBadge: "CBETA Hán + Âm Hán Việt",
   },
   {
     id: "t0360",
@@ -140,7 +140,7 @@ const READING_PATH: ReadingItem[] = [
     level: 2,
     why: "Trình bày 48 đại nguyện của Đức Phật A-di-đà và công đức trang nghiêm cõi Cực Lạc.",
     href: "/dai-tang/T0360?quyen=1",
-    langBadge: "CBETA Hán + Âm Hán–Việt",
+    langBadge: "CBETA Hán + Âm Hán Việt",
   },
   {
     id: "t0676",
@@ -150,7 +150,7 @@ const READING_PATH: ReadingItem[] = [
     level: 2,
     why: "Kinh căn bản của Duy Thức tông: Tam tánh, Tam vô tánh, A-lại-da thức và Chỉ Quán.",
     href: "/dai-tang/T0676?quyen=1",
-    langBadge: "CBETA Hán + Âm Hán–Việt",
+    langBadge: "CBETA Hán + Âm Hán Việt",
   },
 
   // Bậc 3: Chuyên sâu
@@ -162,7 +162,7 @@ const READING_PATH: ReadingItem[] = [
     level: 3,
     why: "Đối chiếu trực tiếp kinh văn Hán truyền với Trường Bộ Kinh (Dīgha Nikāya) Pāli.",
     href: "/dai-tang/T0001?quyen=1",
-    langBadge: "CBETA Hán + Âm Hán–Việt",
+    langBadge: "CBETA Hán + Âm Hán Việt",
   },
   {
     id: "t1564",
@@ -172,7 +172,7 @@ const READING_PATH: ReadingItem[] = [
     level: 3,
     why: "Đỉnh cao triết học Trung Quán: Duyên khởi tức Tánh Không, Nhị đế và Bát bất trung đạo.",
     href: "/dai-tang/T1564?quyen=1",
-    langBadge: "CBETA Hán + Âm Hán–Việt",
+    langBadge: "CBETA Hán + Âm Hán Việt",
   },
   {
     id: "t0670",
@@ -182,7 +182,7 @@ const READING_PATH: ReadingItem[] = [
     level: 3,
     why: "Tổ Đạt-ma truyền tâm ấn: hợp nhất Như Lai Tạng, Duy Thức và Thiền quán nội chứng.",
     href: "/dai-tang/T0670?quyen=1",
-    langBadge: "CBETA Hán + Âm Hán–Việt",
+    langBadge: "CBETA Hán + Âm Hán Việt",
   },
   {
     id: "t0279",
@@ -192,7 +192,7 @@ const READING_PATH: ReadingItem[] = [
     level: 3,
     why: "Cảnh giới Pháp giới duyên khởi trùng trùng vô tận, Thập địa Bồ-tát và Phổ Hiền hạnh nguyện.",
     href: "/dai-tang/T0279?quyen=1",
-    langBadge: "CBETA Hán + Âm Hán–Việt",
+    langBadge: "CBETA Hán + Âm Hán Việt",
   },
   {
     id: "t1585",
@@ -202,7 +202,7 @@ const READING_PATH: ReadingItem[] = [
     level: 3,
     why: "Hệ thống phân tích 8 thức (A-lại-da, Mạt-na, Ý thức, 5 tiền thức) và chuyển thức thành trí.",
     href: "/dai-tang/T1585?quyen=1",
-    langBadge: "CBETA Hán + Âm Hán–Việt",
+    langBadge: "CBETA Hán + Âm Hán Việt",
   },
   {
     id: "t1758",
@@ -212,7 +212,7 @@ const READING_PATH: ReadingItem[] = [
     level: 3,
     why: "Bộ sớ giải chuẩn mực nhất của Tịnh Độ tông về Tín – Nguyện – Hạnh và 16 phép quán.",
     href: "/dai-tang/T1753?quyen=1",
-    langBadge: "CBETA Hán + Âm Hán–Việt",
+    langBadge: "CBETA Hán + Âm Hán Việt",
   },
 ];
 
@@ -241,7 +241,7 @@ const TERM_COMPARISONS: TermComparison[] = [
     refs: [
       { label: "Tâm Kinh (T0251)", href: "/dai-tang/T0251?quyen=1&q=%E7%A9%BA" },
       { label: "Trung Luận (T1564)", href: "/dai-tang/T1564?quyen=1&q=%E7%A9%BA" },
-      { label: "Kinh Tiểu Không (MN 121 · Pāli–Anh)", href: "/kinh-pali/mn121?q=emptiness" },
+      { label: "Kinh Tiểu Không (MN 121 · Pāli và Anh)", href: "/kinh-pali/mn121?q=emptiness" },
     ],
   },
   {
@@ -255,7 +255,7 @@ const TERM_COMPARISONS: TermComparison[] = [
     mahayana: "Mở rộng từ 12 nhân duyên sang Nghiệp cảm duyên khởi, A-lại-da duyên khởi (Duy Thức), Như Lai Tạng duyên khởi và Pháp giới duyên khởi trùng trùng vô tận (Hoa Nghiêm).",
     refs: [
       { label: "Đại Duyên Phương Tiện (T0001)", href: "/dai-tang/T0001?quyen=10&q=%E5%9B%A0%E7%B7%A3" },
-      { label: "Kinh Đại Duyên (DN 15 · Pāli–Anh)", href: "/kinh-pali/dn15?q=dependent" },
+      { label: "Kinh Đại Duyên (DN 15 · Pāli và Anh)", href: "/kinh-pali/dn15?q=dependent" },
     ],
   },
   {
@@ -270,7 +270,7 @@ const TERM_COMPARISONS: TermComparison[] = [
     refs: [
       { label: "Kinh Kim Cang (T0235)", href: "/dai-tang/T0235?quyen=1&q=%E8%88%AC%E8%8B%A5" },
       { label: "Đại Bát-nhã (T0220)", href: "/dai-tang/T0220?quyen=1&q=%E8%88%AC%E8%8B%A5" },
-      { label: "Tăng Chi Bộ (AN 4.1 · Pāli–Anh)", href: "/kinh-pali/an4.1?q=wisdom" },
+      { label: "Tăng Chi Bộ (AN 4.1 · Pāli và Anh)", href: "/kinh-pali/an4.1?q=wisdom" },
     ],
   },
   {
@@ -284,7 +284,7 @@ const TERM_COMPARISONS: TermComparison[] = [
     mahayana: "Đề xuất “Vô trụ xứ Niết-bàn” (không mắc kẹt sinh tử cũng không an trú tịch diệt một mình) và “Phiền não tức Bồ-đề, Sinh tử tức Niết-bàn” do thấu suốt bản tánh thanh tịnh.",
     refs: [
       { label: "Kinh Đại Bát Niết-bàn (T0374)", href: "/dai-tang/T0374?quyen=1&q=%E6%B6%85%E6%A7%83" },
-      { label: "Kinh Đại Bát Niết-bàn (DN 16 · Pāli–Anh)", href: "/kinh-pali/dn16?q=extinguishment" },
+      { label: "Kinh Đại Bát Niết-bàn (DN 16 · Pāli và Anh)", href: "/kinh-pali/dn16?q=extinguishment" },
     ],
   },
   {
@@ -297,7 +297,7 @@ const TERM_COMPARISONS: TermComparison[] = [
     theravada: "Một trong Tam Pháp Ấn: năm uẩn (Sắc, Thọ, Tưởng, Hành, Thức) đều vô thường và không có một linh hồn/cái tôi bất biến làm chủ.",
     mahayana: "Phát triển thành Nhị vô ngã: không chỉ “Nhân vô ngã” (con người không có tự ngã) mà còn “Pháp vô ngã” (mọi sự vật hiện tượng cũng không có tự tánh độc lập).",
     refs: [
-      { label: "Kinh Vô Ngã Tướng (SN 22.59 · Pāli–Anh)", href: "/kinh-pali/sn22.59?q=not-self" },
+      { label: "Kinh Vô Ngã Tướng (SN 22.59 · Pāli và Anh)", href: "/kinh-pali/sn22.59?q=not-self" },
       { label: "Tạp A-hàm (T0099)", href: "/dai-tang/T0099?quyen=2&q=%E7%84%A1%E6%88%91" },
     ],
   },
@@ -313,7 +313,7 @@ const TERM_COMPARISONS: TermComparison[] = [
     refs: [
       { label: "Kinh Pháp Hoa (T0262)", href: "/dai-tang/T0262?quyen=1&q=%E8%8F%A9%E8%96%A9" },
       { label: "Kinh Hoa Nghiêm (T0279)", href: "/dai-tang/T0279?quyen=34&q=%E8%8F%A9%E8%96%A9" },
-      { label: "Kinh Thánh Cầu (MN 26 · Pāli–Anh)", href: "/kinh-pali/mn26?q=bodhisatta" },
+      { label: "Kinh Thánh Cầu (MN 26 · Pāli và Anh)", href: "/kinh-pali/mn26?q=bodhisatta" },
     ],
   },
   {
@@ -326,7 +326,7 @@ const TERM_COMPARISONS: TermComparison[] = [
     theravada: "Chi phần thứ 7 của Bát Chánh Đạo; là sự tỉnh giác, ghi nhận rõ ràng hiện tại trên 4 lãnh vực Tứ Niệm Xứ (Thân – Thọ – Tâm – Pháp) — con đường độc nhất thanh lọc chúng sinh.",
     mahayana: "Gắn liền với Chỉ Quán (Śamatha–Vipaśyanā), Thiền quán vô niệm (tâm không dính mắc cảnh trần) và Niệm Phật tam-muội trong Tịnh Độ.",
     refs: [
-      { label: "Kinh Đại Niệm Xứ (DN 22 · Pāli–Anh)", href: "/kinh-pali/dn22?q=mindfulness" },
+      { label: "Kinh Đại Niệm Xứ (DN 22 · Pāli và Anh)", href: "/kinh-pali/dn22?q=mindfulness" },
       { label: "Trung A-hàm · Niệm Xứ Kinh (T0026)", href: "/dai-tang/T0026?quyen=24&q=%E5%BF%B5%E8%99%95" },
     ],
   },
@@ -340,7 +340,7 @@ const TERM_COMPARISONS: TermComparison[] = [
     theravada: "Nền tảng cốt lõi nhất của Phật pháp: Khổ (cần hiểu rõ), Tập (cần đoạn trừ), Diệt (cần chứng ngộ), Đạo (cần tu tập — Bát Chánh Đạo).",
     mahayana: "Kinh Thắng Man và Thiên Thai tông phân tích thêm Tứ Đế thành Hữu tác (Thanh văn) và Vô tác (Bồ-tát), nối kết Diệt Đế với Pháp thân và Như Lai Tạng.",
     refs: [
-      { label: "Kinh Chuyển Pháp Luân (SN 56.11 · Pāli–Anh)", href: "/kinh-pali/sn56.11?q=noble+truth" },
+      { label: "Kinh Chuyển Pháp Luân (SN 56.11 · Pāli và Anh)", href: "/kinh-pali/sn56.11?q=noble+truth" },
       { label: "Kinh Thắng Man (T0353)", href: "/dai-tang/T0353?quyen=1&q=%E8%81%96%E8%AB%A6" },
     ],
   },
@@ -355,7 +355,7 @@ const TERM_COMPARISONS: TermComparison[] = [
     mahayana: "Tâm Kinh dạy “Chiếu kiến ngũ uẩn giai không” — quán chiếu thấy rõ 5 uẩn vốn không tự tánh để vượt qua mọi khổ ách; Duy Thức phân tích sâu hơn về mối liên hệ giữa 5 uẩn và 8 thức.",
     refs: [
       { label: "Tâm Kinh (T0251)", href: "/dai-tang/T0251?quyen=1&q=%E4%BA%94%E8%98%8A" },
-      { label: "Tương Ưng Uẩn (SN 22.48 · Pāli–Anh)", href: "/kinh-pali/sn22.48?q=aggregates" },
+      { label: "Tương Ưng Uẩn (SN 22.48 · Pāli và Anh)", href: "/kinh-pali/sn22.48?q=aggregates" },
     ],
   },
   {
@@ -368,7 +368,7 @@ const TERM_COMPARISONS: TermComparison[] = [
     theravada: "Nằm trong Tứ Vô Lượng Tâm (Từ – Bi – Hỷ – Xả): Từ là mong chúng sinh an vui, Bi là mong chúng sinh thoát khổ — thực hành bằng tâm giải thoát rải khắp 10 phương.",
     mahayana: "Nâng lên thành “Vô duyên đại từ, đồng thể đại bi”: lấy Đại Bi làm gốc của tâm Bồ-đề, song hành với Trí tuệ Bát-nhã (Bi Trí song vận) như hai cánh chim.",
     refs: [
-      { label: "Kinh Từ Bi (Snp 1.8 · Pāli–Anh)", href: "/kinh-pali/snp1.8?q=love" },
+      { label: "Kinh Từ Bi (Snp 1.8 · Pāli và Anh)", href: "/kinh-pali/snp1.8?q=love" },
       { label: "Phẩm Phổ Môn · Pháp Hoa (T0262)", href: "/dai-tang/T0262?quyen=7&q=%E6%85%88%E6%82%B2" },
     ],
   },

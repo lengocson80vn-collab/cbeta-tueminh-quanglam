@@ -105,7 +105,7 @@ export function ParallelsPanel({
                   >
                     <span>
                       {item.tradition === "pali"
-                        ? "Mở đối chiếu Pāli – Anh"
+                        ? "Mở đối chiếu Pāli và Anh"
                         : "Mở kinh Hán trên quanglam.net"}
                     </span>
                     <span>▸</span>

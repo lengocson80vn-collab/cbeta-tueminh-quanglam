@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Search, Globe, ExternalLink, SlidersHorizontal, Download, Filter, X } from "lucide-react";
 import { ALL_CANONS } from "@/lib/constants";
+import { formatCategoryLabel, formatCreatorLabel, formatDynastyLabel } from "@/lib/cbeta-labels";
 import { devanagariToIast, hasCjk, iastToDevanagari, normalizeSearchText, simpToTrad } from "@/lib/indic";
 import { resolveMultilingualQuery } from "@/lib/multilingual-search";
 import type { MucKinh } from "@/lib/daitang";
@@ -608,7 +609,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
         const allFields: { l: string; code: LangScope; t: string }[] = [
           { l: "Tiếng Việt", code: "vi", t: vn },
           { l: "Hán văn", code: "zh", t: p.han },
-          { l: "Hán–Việt", code: "vi", t: p.hv },
+          { l: "Hán Việt", code: "vi", t: p.hv },
           { l: "Pāli", code: "pali", t: p.pali || "" },
           { l: "Phạn (Sanskrit)", code: "sanskrit", t: p.sanskrit || "" },
           { l: "English", code: "en", t: p.en || "" },
@@ -1135,7 +1136,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                     label: "Bộ loại (部類)",
                     items: cbetaData.facets.category.map((x) => ({
                       val: x.category_name,
-                      name: x.category_name,
+                      name: formatCategoryLabel(x.category_name),
                       hits: x.hits,
                     })),
                   },
@@ -1153,7 +1154,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                     label: "Tác giả / Dịch giả (作譯者)",
                     items: cbetaData.facets.creator.map((x) => ({
                       val: x.creator_id,
-                      name: x.creator_name,
+                      name: formatCreatorLabel(x.creator_name),
                       hits: x.hits,
                     })),
                   },
@@ -1162,7 +1163,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                     label: "Triều đại (年代)",
                     items: cbetaData.facets.dynasty.map((x) => ({
                       val: x.dynasty,
-                      name: x.dynasty,
+                      name: formatDynastyLabel(x.dynasty),
                       hits: x.hits,
                     })),
                   },

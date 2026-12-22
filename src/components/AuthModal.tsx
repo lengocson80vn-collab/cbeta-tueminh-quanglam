@@ -28,6 +28,15 @@ export function AuthModal({ open, onClose, user, onAuthenticated, showToast }: A
     return () => clearInterval(t);
   }, [countdown]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const requestOtp = async (e: React.FormEvent) => {
@@ -88,8 +97,8 @@ export function AuthModal({ open, onClose, user, onAuthenticated, showToast }: A
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-xl bg-white border border-[#5F3D23] shadow-2xl overflow-hidden text-xs">
+    <div className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4" onClick={onClose}>
+      <div className="w-full max-w-md rounded-xl bg-white border border-[#5F3D23] shadow-2xl overflow-hidden text-xs" onClick={(e) => e.stopPropagation()}>
         <div className="px-4 py-3 buddhist-banner-bg text-white flex justify-between items-center border-b-2 border-[#E0A94A]">
           <div>
             <h3 className="text-sm font-bold text-[#FFE7A8]">Đăng nhập Hội viên &amp; Quản trị</h3>

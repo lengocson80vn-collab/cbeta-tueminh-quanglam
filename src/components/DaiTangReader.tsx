@@ -1009,7 +1009,7 @@ export function DaiTangReader({
                     ))}
                   </div>
                 ) : dictTerm.trim() ? (
-                  <p className="text-[#CFB48E]">Chưa có mục từ “{dictTerm.trim()}” trong Đại Từ Điển Tuệ Minh — dùng liên kết từ điển học thuật bên dưới:</p>
+                  <p className="text-[#CFB48E]">Chưa có mục từ “{dictTerm.trim()}” trong Đại Từ Điển Tuệ Minh. Dùng liên kết từ điển học thuật bên dưới:</p>
                 ) : (
                   <p className="text-[#CFB48E]">Bôi đen một cụm chữ Hán trong kinh văn rồi bấm “Tra từ điển” để tra cứu ngay tại đây.</p>
                 )}

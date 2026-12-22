@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 export interface EditField {
   key: string;
@@ -26,6 +26,14 @@ export function EditModal({
   );
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const changed = Object.fromEntries(
@@ -39,8 +47,8 @@ export function EditModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-      <form onSubmit={submit} className="w-full max-w-xl max-h-[88vh] overflow-y-auto rounded-xl bg-white border border-[#E0A94A] p-5 space-y-3 text-xs">
+    <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onClick={onClose}>
+      <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="w-full max-w-xl max-h-[88vh] overflow-y-auto rounded-xl bg-white border border-[#E0A94A] p-5 space-y-3 text-xs">
         <div className="text-sm font-extrabold text-[#F2BE5C]">{title}</div>
         {fields.map((f) => (
           <label key={f.key} className="block space-y-1">

@@ -47,20 +47,32 @@ export function docXmlCbeta(
   const the = (name: string) => Array.from(doc.getElementsByTagName(name));
   const han = the("title").find((t) => t.getAttribute("level") === "m")?.textContent?.trim() || ma;
 
-  // Chữ hiếm: tra trong bảng khai báo của tệp
+  // Chữ hiếm: tra trong bảng khai báo của tệp (ưu tiên chữ chuẩn BMP hoặc cách ghép chữ CBETA để không hiện ô vuông trống)
   const hiem = new Map<string, string>();
   for (const c of the("char")) {
-    let chu = "";
+    let unicodeChar = "";
+    let normalChar = "";
     for (const mp of Array.from(c.getElementsByTagName("mapping"))) {
       const u = mp.textContent?.match(/U\+([0-9A-Fa-f]{4,6})/);
       const loai = mp.getAttribute("type") || "";
-      if (u && (loai === "unicode" || loai === "normal_unicode")) {
-        chu = String.fromCodePoint(parseInt(u[1], 16));
-        if (loai === "unicode") break;
+      if (u) {
+        const cp = parseInt(u[1], 16);
+        if (loai === "normal_unicode" && cp <= 0xffff) normalChar = String.fromCodePoint(cp);
+        else if (loai === "unicode") unicodeChar = String.fromCodePoint(cp);
+        else if (!normalChar && loai === "normal_unicode") normalChar = String.fromCodePoint(cp);
       }
     }
-    if (!chu) chu = Array.from(c.getElementsByTagName("value")).map((v) => v.textContent || "").find((v) => v.startsWith("[")) || "";
-    hiem.set(c.getAttribute("xml:id") || "", chu || "〓");
+    const composition =
+      Array.from(c.getElementsByTagName("value"))
+        .map((v) => v.textContent?.trim() || "")
+        .find((v) => v.startsWith("[")) || "";
+    const isBmp = (s: string) => Boolean(s) && (s.codePointAt(0) || 0) <= 0xffff;
+    const chu = isBmp(unicodeChar)
+      ? unicodeChar
+      : isBmp(normalChar)
+        ? normalChar
+        : composition || unicodeChar || normalChar || "〓";
+    hiem.set(c.getAttribute("xml:id") || "", chu);
   }
 
   const quyen = new Map<number, Doan[]>();

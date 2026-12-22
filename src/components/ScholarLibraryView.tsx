@@ -67,17 +67,26 @@ export function ScholarLibraryView({
   const [bookTheme, setBookTheme] = useState<"cream" | "white" | "dark">("cream");
   const [citeBookModal, setCiteBookModal] = useState<{ book: LibraryBook; page?: number } | null>(null);
 
+  React.useEffect(() => {
+    if (!citeBookModal) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setCiteBookModal(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [citeBookModal]);
+
   // Upload book form
   const [abTitle, setAbTitle] = useState("Nhập Môn Đối Chiếu A-hàm và Nikāya");
   const [abAuthor, setAbAuthor] = useState("Thích Quảng Lâm (Chủ biên)");
   const [abPub, setAbPub] = useState("NXB Hồng Đức · Trung tâm Tuệ Minh");
   const [abYear, setAbYear] = useState(2026);
   const [abIsbn, setAbIsbn] = useState("978-604-398-412-5");
-  const [abTopic, setAbTopic] = useState("Đối chiếu Pāli – Hán");
+  const [abTopic, setAbTopic] = useState("Đối chiếu Pāli và Hán");
   const [abSummary, setAbSummary] = useState(
     "Hướng dẫn phương pháp so sánh văn bản giữa tứ bộ A-hàm Hán tạng (CBETA) và ngũ bộ Nikāya tiếng Pāli dành cho Tăng Ni và nhà nghiên cứu."
   );
-  const [abChap, setAbChap] = useState("Chương 1: Phương pháp đối chiếu Pāli – Hán");
+  const [abChap, setAbChap] = useState("Chương 1: Phương pháp đối chiếu Pāli và Hán");
   const [abPage, setAbPage] = useState(25);
   const [abContent, setAbContent] = useState(
     "Phương pháp đối chiếu song song A-hàm (Hán tạng) và Nikāya (Pāli) giúp nhà nghiên cứu nhận diện rõ tầng văn bản nguyên thủy nhất của lời Phật dạy.\nKhi tra cứu trích dẫn học thuật, học giả cần ghi rõ mã tạng CBETA (số tập, số kinh, trang, cột, dòng) song song với ký hiệu Nikāya và số trang bản in."

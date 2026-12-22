@@ -60,7 +60,7 @@ export function RecentAndBookmarksWidget() {
       <div className="p-3.5 text-xs">
         {!hasAny ? (
           <p className="text-[#CFB48E] leading-relaxed">
-            Hệ thống tự động lưu <strong>10 bộ kinh bạn vừa đọc gần nhất</strong> (nhớ đúng số quyển đang đọc dở) và mọi đoạn kinh bạn bấm <strong>⭐ Đánh dấu &amp; Ghi chú</strong> ngay trên trình duyệt — không cần đăng nhập.
+            Hệ thống tự động lưu <strong>10 bộ kinh bạn vừa đọc gần nhất</strong> (nhớ đúng số quyển đang đọc dở) và mọi đoạn kinh bạn bấm <strong>⭐ Đánh dấu &amp; Ghi chú</strong> ngay trên trình duyệt, không cần đăng nhập.
           </p>
         ) : tab === "recent" ? (
           recent.length === 0 ? (
@@ -80,7 +80,7 @@ export function RecentAndBookmarksWidget() {
                           {item.kind === "cbeta" ? `${item.id}${item.juan ? ` · Q.${item.juan}` : ""}` : item.id.toUpperCase()}
                         </span>
                         <span className="text-[10px] text-[#CFB48E]">
-                          {item.kind === "cbeta" ? "Hán tạng" : "Pāli – Anh"}
+                          {item.kind === "cbeta" ? "Hán tạng" : "Pāli và Anh"}
                         </span>
                       </div>
                       <div className="font-bold text-[#F3E6CC] truncate">{item.title}</div>

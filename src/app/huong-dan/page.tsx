@@ -35,7 +35,7 @@ export default function HuongDanPage() {
           <div className="font-bold text-[#F2BE5C] uppercase text-xs">Mục lục nhanh (bấm để nhảy tới):</div>
           <div className="flex flex-wrap gap-2 text-xs font-semibold">
             {[
-              ["#gioi-thieu", "1. Giới thiệu 5 kho dữ liệu"],
+              ["#gioi-thieu", "1. Giới thiệu 4 kho dữ liệu"],
               ["#ban-do", "2. Bản đồ các nút Menu"],
               ["#chon-kinh", "3. 6 cách Chọn & Mở kinh"],
               ["#tra-cuu-co-ban", "4. Tra cứu cơ bản 5 ngữ"],
@@ -60,25 +60,25 @@ export default function HuongDanPage() {
       <section id="gioi-thieu" className={card}>
         <h2 className={h2Cls}>1. Giới thiệu tổng quan về trang quanglam.net</h2>
         <p className="text-sm leading-relaxed">
-          <strong>quanglam.net</strong> là thư viện Phật học điện tử phi lợi nhuận do <strong>Trung tâm Biên phiên dịch Phật giáo Tuệ Minh</strong> xây dựng, tích hợp trọn bộ Đại Tạng Kinh CBETA, Kinh tạng Pāli–Nikāya, Đại Từ Điển 5 ngữ và Thư viện Sách Phật học — tất cả đều <strong>đọc và tra cứu trực tiếp ngay trên một trang web duy nhất</strong>:
+          <strong>quanglam.net</strong> là thư viện Phật học điện tử phi lợi nhuận do <strong>Trung tâm Biên phiên dịch Phật giáo Tuệ Minh</strong> xây dựng, tích hợp trọn bộ Đại Tạng Kinh CBETA, Kinh tạng Pāli và Nikāya, Đại Từ Điển 5 ngữ và Thư viện Sách Phật học. Tất cả đều <strong>đọc và tra cứu trực tiếp ngay trên một trang web duy nhất</strong>:
         </p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
           <div className="p-3.5 rounded-lg bg-[#2A170D] border border-[#5F3D23] space-y-1">
             <strong className="text-[#F2BE5C]">① Đại Tạng Kinh chữ Hán (26 Tạng · 4.921 bộ)</strong>
             <p className="text-xs leading-relaxed">
-              Gồm đủ 22 Tạng Nhóm A (Đại Chính Tạng <code>T</code>, Vạn Tục Tạng <code>X</code>, Gia Hưng <code>J</code>, Nam Truyền Hán dịch <code>N</code>, Bổ Biên <code>B</code>...) và 4 Tạng Nhóm B (Ấn Thuận <code>Y</code>, Diễn Bồi <code>YP</code>, Thái Hư <code>TX</code>, Lữ Trừng <code>LC</code>).
+              Gồm đủ 22 Tạng Nhóm A (Đại Chính Tạng <code>T</code>, Vạn Tân Toản Tục Tạng <code>X</code>, Gia Hưng <code>J</code>, Nam Truyền Hán dịch <code>N</code>, Bổ Biên <code>B</code>...) và 4 Tạng Nhóm B (Ấn Thuận <code>Y</code>, Diễn Bồi <code>YP</code>, Thái Hư <code>TX</code>, Lữ Trừng <code>LC</code>).
             </p>
           </div>
           <div className="p-3.5 rounded-lg bg-[#2A170D] border border-[#5F3D23] space-y-1">
-            <strong className="text-[#F2BE5C]">② Kinh Pāli – English song ngữ (Nikāya)</strong>
+            <strong className="text-[#F2BE5C]">② Kinh Pāli và Anh song ngữ (Nikāya)</strong>
             <p className="text-xs leading-relaxed">
-              Tra cứu toàn văn kinh tạng Nam truyền (Trường bộ, Trung bộ, Tương ưng, Tăng chi, Tiểu bộ) và đọc đối chiếu từng câu <strong>Pāli gốc – Tiếng Anh</strong> (kèm chuyển tự <strong>Devanāgarī</strong>) ngay tại chỗ.
+              Tra cứu toàn văn kinh tạng Nam truyền (Trường bộ, Trung bộ, Tương ưng, Tăng chi, Tiểu bộ) và đọc đối chiếu từng câu <strong>Pāli gốc và tiếng Anh</strong> (kèm chuyển tự <strong>Devanāgarī</strong>) ngay tại chỗ.
             </p>
           </div>
           <div className="p-3.5 rounded-lg bg-[#2A170D] border border-[#5F3D23] space-y-1">
             <strong className="text-[#F2BE5C]">③ Đại Từ Điển Phật học 5 ngôn ngữ</strong>
             <p className="text-xs leading-relaxed">
-              Đối chiếu thuật ngữ Việt – Hán (Phồn/Giản) – Pāli – Phạn (IAST &amp; Devanāgarī) – Anh, kèm từ nguyên, phát âm giọng đọc và liên kết về đúng đoạn kinh gốc.
+              Đối chiếu thuật ngữ Việt, Hán (Phồn/Giản), Pāli, Phạn (IAST &amp; Devanāgarī), Anh, kèm từ nguyên, phát âm giọng đọc và liên kết về đúng đoạn kinh gốc.
             </p>
           </div>
           <div className="p-3.5 rounded-lg bg-[#2A170D] border border-[#5F3D23] space-y-1">
@@ -116,7 +116,7 @@ export default function HuongDanPage() {
               </tr>
               <tr>
                 <td className={`${tblCell} font-bold text-[#F2BE5C]`}>Tìm kiếm</td>
-                <td className={tblCell}><strong>Khu tra cứu mạnh nhất:</strong> tìm toàn văn 5 ngôn ngữ trên CBETA, Kinh Pāli–Nikāya, Kho Việt, Từ điển 5 ngữ và Sách.</td>
+                <td className={tblCell}><strong>Khu tra cứu mạnh nhất:</strong> tìm toàn văn 5 ngôn ngữ trên CBETA, Kinh Pāli và Nikāya, Kho Việt, Từ điển 5 ngữ và Sách.</td>
               </tr>
               <tr>
                 <td className={`${tblCell} font-bold text-[#F2BE5C]`}>Đại Từ Điển</td>
@@ -144,11 +144,11 @@ export default function HuongDanPage() {
         </p>
         <ol className="list-decimal pl-5 space-y-1.5 text-sm leading-relaxed">
           <li><strong>Theo 22 Bộ loại:</strong> Chọn theo hệ tư tưởng như <em>Bộ A-hàm</em>, <em>Bộ Bát-nhã</em>, <em>Bộ Pháp Hoa</em>, <em>Bộ Hoa Nghiêm</em>, <em>Bộ Mật Giáo</em>, <em>Bộ Luật</em>, <em>Nam Truyền Pāli</em>...</li>
-          <li><strong>Theo 26 Tạng CBETA:</strong> Chọn thẳng mã tạng như <code>T</code> (Đại Chính), <code>X</code> (Vạn Tục), <code>N</code> (Nam Truyền), <code>Y</code> (Ấn Thuận), <code>YP</code> (Diễn Bồi), <code>TX</code> (Thái Hư), <code>LC</code> (Lữ Trừng)...</li>
+          <li><strong>Theo 26 Tạng CBETA:</strong> Chọn thẳng mã tạng như <code>T</code> (Đại Chính), <code>X</code> (Vạn Tân Toản Tục Tạng), <code>N</code> (Nam Truyền), <code>Y</code> (Ấn Thuận), <code>YP</code> (Diễn Bồi), <code>TX</code> (Thái Hư), <code>LC</code> (Lữ Trừng)...</li>
           <li><strong>Theo Tên kinh hoặc Mã kinh:</strong> Gõ tiếng Việt (<em>Kim Cang</em>), Hán Phồn/Giản (<em>金剛經</em> / <em>金刚经</em>) hoặc mã số (<em>T0235</em>, <em>T0251</em>, <em>Y0001</em>).</li>
           <li><strong>Nhảy thẳng theo Trích dẫn (Goto):</strong> Dán mã trích dẫn như <code>CBETA, T08, no. 235, p. 749c20</code> để mở đúng trang, đúng dòng kinh.</li>
           <li><strong>Theo Tác giả / Dịch giả:</strong> Lọc các bộ kinh của một dịch giả (Huyền Trang, Cưu-ma-la-thập, Thích Ấn Thuận...).</li>
-          <li><strong>Theo Triều đại:</strong> Lọc theo giai đoạn lịch sử (Đông Hán, Diêu Tần, Nhà Đường, Nhà Tống...).</li>
+          <li><strong>Theo Triều đại:</strong> Lọc theo giai đoạn lịch sử (Đông Hán, Hậu Tần (Diêu Tần), Nhà Đường, Nhà Tống...).</li>
         </ol>
       </section>
 
@@ -156,7 +156,7 @@ export default function HuongDanPage() {
       <section id="tra-cuu-co-ban" className={card}>
         <h2 className={h2Cls}>4. Hướng dẫn Tra cứu cơ bản bằng cả 5 ngôn ngữ</h2>
         <p className="text-sm leading-relaxed">
-          Quý vị chỉ cần gõ từ khóa vào ô <strong>Tìm kiếm</strong> (bằng bất kỳ ngôn ngữ nào dưới đây) — <strong>không cần biết gõ dấu Pāli/Phạn hay chữ Hán Phồn thể</strong>, hệ thống tự động xử lý hết:
+          Quý vị chỉ cần gõ từ khóa vào ô <strong>Tìm kiếm</strong> (bằng bất kì ngôn ngữ nào dưới đây), <strong>không cần biết gõ dấu Pāli/Phạn hay chữ Hán Phồn thể</strong>, hệ thống tự động xử lý hết:
         </p>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-xs sm:text-sm">
@@ -209,7 +209,7 @@ export default function HuongDanPage() {
             Thử đọc Tâm Kinh có tô sáng “般若” ▸
           </a>
           <a href="/kinh-pali/an3.61?q=four+noble+truths" className="px-3 py-1.5 rounded-lg bg-[#2A170D] border border-[#5F3D23] text-[#F2BE5C] font-bold text-xs">
-            Thử đọc Kinh Pāli – Anh song ngữ ▸
+            Thử đọc Kinh Pāli và Anh song ngữ ▸
           </a>
         </div>
       </section>
@@ -225,7 +225,7 @@ export default function HuongDanPage() {
             ["Hiệu chú CBETA", "Tìm trong phần cước chú, khảo dị và giáp chú của toàn tạng CBETA."],
             ["Câu tương đồng", "Nhập câu chữ Hán dài hơn 8 chữ (VD: 觀自在菩薩行深般若波羅蜜多時) để tìm các đoạn kinh gần giống nhau trên toàn Đại Tạng."],
             ["Tên kinh · 26 Tạng", "Tra cứu nhanh trong toàn bộ mục lục 4.921 bộ kinh (cả Nhóm A và Nhóm B)."],
-            ["Từ điển 5 ngữ", "Hiện định nghĩa đối chiếu Việt – Hán – Pāli – Phạn (Devanāgarī) – Anh từ Đại Từ Điển Tuệ Minh."],
+            ["Từ điển 5 ngữ", "Hiện định nghĩa đối chiếu Việt, Hán, Pāli, Phạn (Devanāgarī) và Anh từ Đại Từ Điển Tuệ Minh."],
             ["Sách", "Tìm trong toàn văn các đầu sách của Thư viện Phật học Online."],
             ["Hiệu chú Việt", "Tìm trong phần chú thích của các bản dịch tiếng Việt trên trang."],
           ].map(([title, desc]) => (
@@ -268,7 +268,7 @@ export default function HuongDanPage() {
           <div>
             <h3 className={h3Cls}>⑤ Cài đặt tìm kiếm, Dị thể tự &amp; Từ đồng nghĩa CBETA</h3>
             <p>
-              Bấm nút <strong>Cài đặt tìm kiếm</strong> để kéo thanh chỉnh độ dài ngữ cảnh trích đoạn (<strong>10–100 chữ</strong>), bật gợi ý <strong>Dị thể tự (異體字)</strong> (VD <code>般𠰥</code>) và <strong>Từ đồng nghĩa CBETA (近義詞)</strong> (VD <code>智慧</code>, <code>波若</code>) — bấm trực tiếp vào từng từ gợi ý để tìm ngay.
+              Bấm nút <strong>Cài đặt tìm kiếm</strong> để kéo thanh chỉnh độ dài ngữ cảnh trích đoạn (<strong>10–100 chữ</strong>), bật gợi ý <strong>Dị thể tự (異體字)</strong> (VD <code>般𠰥</code>) và <strong>Từ đồng nghĩa CBETA (近義詞)</strong> (VD <code>智慧</code>, <code>波若</code>). Bấm trực tiếp vào từng từ gợi ý để tìm ngay.
             </p>
           </div>
           <div>
@@ -293,9 +293,9 @@ export default function HuongDanPage() {
             </ul>
           </div>
           <div className="p-4 rounded-lg bg-[#2A170D] border border-[#5F3D23] space-y-2">
-            <strong className="text-[#F2BE5C]">Khi đọc Kinh Pāli – Anh song ngữ (/kinh-pali/...)</strong>
+            <strong className="text-[#F2BE5C]">Khi đọc Kinh Pāli và Anh song ngữ (/kinh-pali/...)</strong>
             <ul className="list-disc pl-5 space-y-1 text-xs leading-relaxed">
-              <li>Chuyển nhanh 3 chế độ: <strong>Song ngữ Pāli – Anh</strong>, <strong>Chỉ Pāli gốc</strong> hoặc <strong>Chỉ tiếng Anh</strong>.</li>
+              <li>Chuyển nhanh 3 chế độ: <strong>Song ngữ Pāli và Anh</strong>, <strong>Chỉ Pāli gốc</strong> hoặc <strong>Chỉ tiếng Anh</strong>.</li>
               <li>Tích ô <strong>Kèm Devanāgarī</strong> để hiện chữ Devanāgarī ngay dưới mỗi câu Pāli.</li>
               <li><strong>Bôi đen bất kỳ từ Pāli hoặc tiếng Anh nào</strong> → khung bên phải tự tra <strong>Đại Từ Điển 5 ngữ Tuệ Minh</strong> và hiện nút <strong>Đối chiếu trên Toàn tạng CBETA ▸</strong>.</li>
             </ul>
@@ -316,7 +316,7 @@ export default function HuongDanPage() {
             </thead>
             <tbody>
               <tr>
-                <td className={tblCell}>Tra một thuật ngữ trên cả CBETA chữ Hán lẫn Kinh Pāli–Anh</td>
+                <td className={tblCell}>Tra một thuật ngữ trên cả CBETA chữ Hán lẫn Kinh Pāli và Anh</td>
                 <td className={tblCell}>Gõ vào ô <strong>Tìm kiếm</strong> → xem tab <strong>Toàn tạng CBETA</strong> và tab <strong>Kinh Pāli · Nikāya</strong></td>
               </tr>
               <tr>
@@ -346,7 +346,7 @@ export default function HuongDanPage() {
           <p><strong>• Chỉ biết gõ chữ Hán Giản thể có tra được Đại Tạng Phồn thể không?</strong><br />
             Được. Hệ thống tự động quy đổi Giản thể sang Phồn thể chuẩn CBETA trước khi tìm.</p>
           <p><strong>• Có cần đăng ký tài khoản để đọc kinh và tra cứu không?</strong><br />
-            Không cần. Toàn bộ 26 Tạng CBETA (4.921 bộ), Kinh Pāli–Nikāya, Đại Từ Điển 5 ngữ và Thư viện đều mở miễn phí cho mọi độc giả.</p>
+            Không cần. Toàn bộ 26 Tạng CBETA (4.921 bộ), Kinh Pāli và Nikāya, Đại Từ Điển 5 ngữ và Thư viện đều mở miễn phí cho mọi độc giả.</p>
         </div>
       </section>
     </TrangKho>
