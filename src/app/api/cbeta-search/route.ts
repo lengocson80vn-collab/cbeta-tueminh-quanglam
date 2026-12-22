@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { docMucLucDayDu } from "@/lib/cbeta-server";
+import { replaceCbetaIds } from "@/lib/cbeta-gaiji";
 import { simpToTrad } from "@/lib/indic";
 
 const API = "https://cbdata.dila.edu.tw/stable/search";
@@ -219,7 +220,7 @@ export async function GET(req: Request) {
       return {
         work: r.work,
         juan,
-        title: r.title || r.content || r.work,
+        title: replaceCbetaIds(r.title || r.content || r.work),
         byline: r.byline || r.creators_with_id || "",
         category: r.category || "",
         dynasty: r.time_dynasty || r.dynasty || "",
@@ -231,14 +232,14 @@ export async function GET(req: Request) {
         // Notes / Similar extra fields
         notePlace: r.note_place || "",
         lb: lbFromLinehead,
-        content: r.content || "",
+        content: replaceCbetaIds(r.content || ""),
         score: r.score ?? null,
-        highlight: r.highlight || "",
+        highlight: replaceCbetaIds(r.highlight || ""),
         kwics: (r.kwics?.results || []).slice(0, 8).map((k) => {
           const kl = makeHref(r.work, juan, k.lb);
           return {
             lb: k.lb,
-            kwic: k.kwic,
+            kwic: replaceCbetaIds(k.kwic),
             href: kl.href,
           };
         }),

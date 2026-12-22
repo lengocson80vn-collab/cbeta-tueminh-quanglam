@@ -1,5 +1,6 @@
 import type { Doan } from "@/lib/daitang";
 import { GROUP_B_BLOCKED_CODES } from "@/lib/constants";
+import { replaceCbetaIds } from "@/lib/cbeta-gaiji";
 
 /** Đọc tệp XML (TEI P5) của CBETA ngay trong trình duyệt của quản trị. */
 export interface TepKinh {
@@ -47,7 +48,6 @@ export function docXmlCbeta(
   const the = (name: string) => Array.from(doc.getElementsByTagName(name));
   const han = the("title").find((t) => t.getAttribute("level") === "m")?.textContent?.trim() || ma;
 
-  // Chữ hiếm: tra trong bảng khai báo của tệp (ưu tiên chữ chuẩn BMP hoặc cách ghép chữ CBETA để không hiện ô vuông trống)
   const hiem = new Map<string, string>();
   for (const c of the("char")) {
     let unicodeChar = "";
@@ -57,21 +57,32 @@ export function docXmlCbeta(
       const loai = mp.getAttribute("type") || "";
       if (u) {
         const cp = parseInt(u[1], 16);
-        if (loai === "normal_unicode" && cp <= 0xffff) normalChar = String.fromCodePoint(cp);
-        else if (loai === "unicode") unicodeChar = String.fromCodePoint(cp);
-        else if (!normalChar && loai === "normal_unicode") normalChar = String.fromCodePoint(cp);
+        if (loai === "unicode") unicodeChar = String.fromCodePoint(cp);
+        else if (loai === "normal_unicode") normalChar = String.fromCodePoint(cp);
       }
     }
-    const composition =
-      Array.from(c.getElementsByTagName("value"))
-        .map((v) => v.textContent?.trim() || "")
-        .find((v) => v.startsWith("[")) || "";
-    const isBmp = (s: string) => Boolean(s) && (s.codePointAt(0) || 0) <= 0xffff;
-    const chu = isBmp(unicodeChar)
-      ? unicodeChar
-      : isBmp(normalChar)
-        ? normalChar
-        : composition || unicodeChar || normalChar || "〓";
+    let normalizedProp = "";
+    let composition = "";
+    for (const prop of Array.from(c.getElementsByTagName("charProp"))) {
+      const ln = prop.getElementsByTagName("localName")[0]?.textContent?.trim().toLowerCase() || "";
+      const val = prop.getElementsByTagName("value")[0]?.textContent?.trim() || "";
+      if (!val) continue;
+      if (ln === "normalized form" || ln === "normal") normalizedProp = val;
+      else if (val.startsWith("[")) composition = val;
+    }
+    if (!composition) {
+      composition =
+        Array.from(c.getElementsByTagName("value"))
+          .map((v) => v.textContent?.trim() || "")
+          .find((v) => v.startsWith("[")) || "";
+    }
+    const mappedComp = composition ? replaceCbetaIds(composition) : "";
+    const chu =
+      unicodeChar ||
+      normalChar ||
+      normalizedProp ||
+      (mappedComp && mappedComp !== composition ? mappedComp : "") ||
+      "〓";
     hiem.set(c.getAttribute("xml:id") || "", chu);
   }
 

@@ -100,10 +100,12 @@
   color: #B45309 !important;
 }
 
-/* Giữ chữ sáng vàng / trắng trên các khối nền đậm (Banner, Nút đỏ, Nhãn đậm, Tô sáng) */
+/* Giữ chữ sáng vàng / trắng trên các khối nền đậm (Banner, Nút đỏ, Menu di động #6E1218, Nhãn đậm, Tô sáng) */
 .buddhist-banner-bg .text-\[\#FFE7A8\],
 .bg-\[\#8E1B22\] .text-\[\#FFE7A8\],
 .bg-\[\#8E1B22\].text-\[\#FFE7A8\],
+.bg-\[\#6E1218\] .text-\[\#FFE7A8\],
+.bg-\[\#6E1218\].text-\[\#FFE7A8\],
 .bg-\[\#70141A\] .text-\[\#FFE7A8\],
 .bg-\[\#4A1A0C\] .text-\[\#FFE7A8\],
 .bg-\[\#4A1A0C\].text-\[\#FFE7A8\],
@@ -116,18 +118,21 @@ mark.bg-\[\#8E1B22\] {
 
 .buddhist-banner-bg .text-\[\#F2BE5C\],
 .bg-\[\#8E1B22\] .text-\[\#F2BE5C\],
+.bg-\[\#6E1218\] .text-\[\#F2BE5C\],
 .bg-\[\#4A1A0C\] .text-\[\#F2BE5C\],
 .bg-\[\#4A1C1C\] .text-\[\#F2BE5C\] {
   color: #F5C663 !important;
 }
 
 .buddhist-banner-bg .text-\[\#F3E6CC\],
-.bg-\[\#8E1B22\] .text-\[\#F3E6CC\] {
+.bg-\[\#8E1B22\] .text-\[\#F3E6CC\],
+.bg-\[\#6E1218\] .text-\[\#F3E6CC\] {
   color: #FFF7E6 !important;
 }
 
 .buddhist-banner-bg .text-\[\#CFB48E\],
-.bg-\[\#8E1B22\] .text-\[\#CFB48E\] {
+.bg-\[\#8E1B22\] .text-\[\#CFB48E\],
+.bg-\[\#6E1218\] .text-\[\#CFB48E\] {
   color: #F3DEC0 !important;
 }
 
@@ -158,16 +163,19 @@ mark.bg-\[\#8E1B22\] {
 }
 
 .sutra-serif {
-  font-family: "Noto Serif", "Times New Roman", Georgia, serif;
+  font-family: "Gentium Plus", "Noto Serif", "Times New Roman", Georgia, serif;
 }
 
+/* C3: Nạp đủ phông CJK cơ bản + Plangothic (hỗ trợ trọn khối chữ Hán mở rộng B đến J) */
 .han-text {
-  font-family: "Noto Serif TC", "Noto Serif CJK TC", "BabelStone Han", "TH-Tshyn-P0", "TH-Tshyn-P1", "TH-Tshyn-P2", "PMingLiU", "PMingLiU-ExtB", "Songti TC", "STSong", serif;
+  font-family: "Noto Serif TC", "Noto Serif CJK TC", "Plangothic", "BabelStone Han", "TH-Tshyn-P0", "TH-Tshyn-P1", "TH-Tshyn-P2", "PMingLiU", "PMingLiU-ExtB", "Songti TC", "STSong", serif;
   letter-spacing: 0.03em;
 }
 
+/* M3: Chữ Pāli và Phạn có dấu luôn dùng phông Latin đủ dấu (Gentium Plus / Noto Serif), không rơi sang phông chữ Hán */
 .pali-text {
-  font-family: "Noto Serif", Georgia, serif;
+  font-family: "Gentium Plus", "Noto Serif", "Times New Roman", Georgia, serif !important;
+  font-feature-settings: "kern" 1;
 }
 
 /* Ceremonial Maroon-Brown & Lotus Gold Header Gradient */

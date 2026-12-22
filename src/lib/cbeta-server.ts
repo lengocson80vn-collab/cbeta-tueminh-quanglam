@@ -2,6 +2,7 @@ import { DOMParser as LinkedomParser } from "linkedom";
 import catalogRaw from "@/data/cbeta-catalog.json";
 import catalogGroupBRaw from "@/data/cbeta-group-b-catalog.json";
 import { GROUP_B_BLOCKED_CODES } from "@/lib/constants";
+import { sanitizeDoanGaiji } from "@/lib/cbeta-gaiji";
 import { docXmlCbeta } from "@/lib/cbeta-xml";
 import { docMucLuc, docQuyen, ghiQuyen, type Doan, type MucKinh } from "@/lib/daitang";
 
@@ -99,7 +100,7 @@ function chonTepChoQuyen(m: MucKinh, quyen: number): string[] {
 /** Đọc nội dung 1 quyển: ưu tiên kho R2, nếu chưa đồng bộ thì tải & giải mã trực tiếp từ CBETA GitHub. */
 export async function docQuyenDayDu(m: MucKinh, quyen: number): Promise<Doan[] | null> {
   const tuR2 = await docQuyen(m.id, quyen);
-  if (tuR2 && tuR2.length) return tuR2;
+  if (tuR2 && tuR2.length) return sanitizeDoanGaiji(tuR2);
 
   if (GROUP_B_BLOCKED_CODES.has(m.canon)) return null;
   const dsTep = chonTepChoQuyen(m, quyen);
@@ -116,7 +117,7 @@ export async function docQuyenDayDu(m: MucKinh, quyen: number): Promise<Doan[] |
       console.error(`docQuyenDayDu ${m.id} q${quyen} (${tep}):`, e);
     }
   }
-  return gop.length ? gop : null;
+  return gop.length ? sanitizeDoanGaiji(gop) : null;
 }
 
 /** Tải, giải mã và lưu toàn bộ các quyển của 1 bộ kinh lên kho R2 (gộp an toàn nếu 1 quyển tách nhiều tập). */
