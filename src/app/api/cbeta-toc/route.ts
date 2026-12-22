@@ -64,9 +64,15 @@ export async function GET(req: Request) {
     if (!res.ok) {
       return NextResponse.json({ work, toc: [] });
     }
-    const data = (await res.json()) as { results?: { mulu?: RawMuluNode[] }[] };
-    const mulu = data?.results?.[0]?.mulu || [];
-    return NextResponse.json({ work, toc: normalizeNodes(mulu) });
+    const data = (await res.json()) as {
+      results?: { mulu?: RawMuluNode[]; juan?: RawMuluNode[] }[];
+    };
+    const mulu = normalizeNodes(data?.results?.[0]?.mulu);
+    if (mulu.length > 0) {
+      return NextResponse.json({ work, toc: mulu });
+    }
+    const juans = normalizeNodes(data?.results?.[0]?.juan);
+    return NextResponse.json({ work, toc: juans });
   } catch {
     return NextResponse.json({ work, toc: [] });
   }

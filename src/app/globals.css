@@ -32,6 +32,8 @@
    Giữ nguyên màu đỏ nâu / vàng kim trên banner (.buddhist-banner-bg) và nút đỏ (#8E1B22).
    ============================================================================ */
 .bg-\[\#2A170D\],
+.bg-\[\#2A170D\]\/70,
+.bg-\[\#2A170D\]\/60,
 .bg-\[\#3A1E10\] {
   background-color: #FAF4E8 !important;
 }
@@ -44,12 +46,19 @@
 
 .bg-\[\#432817\],
 .bg-\[\#432817\]\/70,
+.bg-\[\#432817\]\/60,
 .bg-\[\#432817\]\/50,
 .bg-\[\#432817\]\/40 {
   background-color: #F2E6CE !important;
 }
 
+.bg-\[\#3A2415\] {
+  background-color: #F3DEC0 !important;
+  color: #4A1A0C !important;
+}
+
 .hover\:bg-\[\#432817\]:hover,
+.hover\:bg-\[\#432817\]\/60:hover,
 .hover\:bg-\[\#432817\]\/50:hover,
 .hover\:bg-\[\#432817\]\/40:hover,
 .hover\:bg-\[\#2A170D\]:hover {
@@ -91,10 +100,12 @@
   color: #B45309 !important;
 }
 
-/* Giữ chữ sáng vàng / trắng trên các khối nền đậm (Banner, Nút đỏ, Nhãn đậm, Tô sáng) */
+/* Giữ chữ sáng vàng / trắng trên các khối nền đậm (Banner, Nút đỏ, Menu di động #6E1218, Nhãn đậm, Tô sáng) */
 .buddhist-banner-bg .text-\[\#FFE7A8\],
 .bg-\[\#8E1B22\] .text-\[\#FFE7A8\],
 .bg-\[\#8E1B22\].text-\[\#FFE7A8\],
+.bg-\[\#6E1218\] .text-\[\#FFE7A8\],
+.bg-\[\#6E1218\].text-\[\#FFE7A8\],
 .bg-\[\#70141A\] .text-\[\#FFE7A8\],
 .bg-\[\#4A1A0C\] .text-\[\#FFE7A8\],
 .bg-\[\#4A1A0C\].text-\[\#FFE7A8\],
@@ -107,26 +118,39 @@ mark.bg-\[\#8E1B22\] {
 
 .buddhist-banner-bg .text-\[\#F2BE5C\],
 .bg-\[\#8E1B22\] .text-\[\#F2BE5C\],
+.bg-\[\#6E1218\] .text-\[\#F2BE5C\],
 .bg-\[\#4A1A0C\] .text-\[\#F2BE5C\],
 .bg-\[\#4A1C1C\] .text-\[\#F2BE5C\] {
   color: #F5C663 !important;
 }
 
 .buddhist-banner-bg .text-\[\#F3E6CC\],
-.bg-\[\#8E1B22\] .text-\[\#F3E6CC\] {
+.bg-\[\#8E1B22\] .text-\[\#F3E6CC\],
+.bg-\[\#6E1218\] .text-\[\#F3E6CC\] {
   color: #FFF7E6 !important;
 }
 
 .buddhist-banner-bg .text-\[\#CFB48E\],
-.bg-\[\#8E1B22\] .text-\[\#CFB48E\] {
+.bg-\[\#8E1B22\] .text-\[\#CFB48E\],
+.bg-\[\#6E1218\] .text-\[\#CFB48E\] {
   color: #F3DEC0 !important;
 }
 
-/* Giữ ô nhập liệu trong banner luôn nền trắng chữ đen dễ nhìn */
+/* Giữ ô nhập liệu trong banner luôn nền trắng chữ đen dễ nhìn (B1) */
 .buddhist-banner-bg input,
-.buddhist-banner-bg select {
+.buddhist-banner-bg select,
+.buddhist-banner-bg input[class*="text-"],
+.buddhist-banner-bg select[class*="text-"] {
   background-color: #FFFFFF !important;
   color: #23150B !important;
+}
+
+/* Mục menu đang chọn trên nền đỏ đậm (B1): nền kem sáng, chữ đỏ sẫm tương phản rõ */
+.bg-\[\#8E1B22\] .bg-\[\#FAF3E3\],
+.bg-\[\#6E1218\] .bg-\[\#FAF3E3\],
+.buddhist-banner-bg .bg-\[\#FAF3E3\] {
+  background-color: #FAF3E3 !important;
+  color: #8E1B22 !important;
 }
 
 /* Chữ nút khi hover sang nền đỏ #8E1B22 */
@@ -139,16 +163,19 @@ mark.bg-\[\#8E1B22\] {
 }
 
 .sutra-serif {
-  font-family: "Noto Serif", "Times New Roman", Georgia, serif;
+  font-family: "Gentium Plus", "Noto Serif", "Times New Roman", Georgia, serif;
 }
 
+/* C3: Nạp đủ phông CJK cơ bản + Plangothic (hỗ trợ trọn khối chữ Hán mở rộng B đến J) */
 .han-text {
-  font-family: "Noto Serif TC", "PMingLiU", "Songti TC", "STSong", serif;
+  font-family: "Noto Serif TC", "Noto Serif CJK TC", "Plangothic", "BabelStone Han", "TH-Tshyn-P0", "TH-Tshyn-P1", "TH-Tshyn-P2", "PMingLiU", "PMingLiU-ExtB", "Songti TC", "STSong", serif;
   letter-spacing: 0.03em;
 }
 
+/* M3: Chữ Pāli và Phạn có dấu luôn dùng phông Latin đủ dấu (Gentium Plus / Noto Serif), không rơi sang phông chữ Hán */
 .pali-text {
-  font-family: "Noto Serif", Georgia, serif;
+  font-family: "Gentium Plus", "Noto Serif", "Times New Roman", Georgia, serif !important;
+  font-feature-settings: "kern" 1;
 }
 
 /* Ceremonial Maroon-Brown & Lotus Gold Header Gradient */
@@ -173,8 +200,14 @@ mark.bg-\[\#8E1B22\] {
   background: linear-gradient(90deg, #8e1b22 0%, #d97706 100%);
 }
 
+/* Chế độ Giấy cổ (B11): màu giấy vàng cổ dịu mắt phân biệt rõ với nền trắng/kem mặc định */
 .eye-care-surface {
-  background-color: #FAF3E3 !important;
+  background-color: #EFE0BE !important;
+  color: #23150B !important;
+}
+.eye-care-surface article {
+  background-color: #F7EED8 !important;
+  border-color: #C9AE82 !important;
   color: #23150B !important;
 }
 

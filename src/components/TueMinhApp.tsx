@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { HeaderBanner, type ActiveView } from "./HeaderBanner";
 import { Footer } from "./Footer";
 import { SelectorDrawer, type SelectorMode } from "./SelectorDrawer";
@@ -13,6 +13,7 @@ import { StudioView } from "./StudioView";
 import { AdminView } from "./AdminView";
 import { AuthModal } from "./AuthModal";
 import { AudioPlayerBar, type AudioTrackPayload } from "./AudioPlayerBar";
+import { setStoredUiLang } from "@/lib/ui-i18n";
 import type { LibraryBook, MemberAccount, SutraWork, TueMinhDatabase, UILang } from "@/types/tueminh";
 
 interface TueMinhAppProps {
@@ -20,12 +21,16 @@ interface TueMinhAppProps {
   initialUser: MemberAccount | null;
   /** Khu quản trị /quan-tri: Kho & Dịch và Quản trị Admin. */
   adminArea?: boolean;
+  /** True chỉ khi cổng gửi OTP (Zalo ZNS / SMS) đã được cấu hình. */
+  otpEnabled?: boolean;
 }
 
-export function TueMinhApp({ initialDb, initialUser, adminArea = false }: TueMinhAppProps) {
+const UI_LANG_KEY = "tueminh_ui_lang";
+
+export function TueMinhApp({ initialDb, initialUser, adminArea = false, otpEnabled = false }: TueMinhAppProps) {
   const [db, setDb] = useState<TueMinhDatabase>(initialDb);
   const [user, setUser] = useState<MemberAccount | null>(initialUser);
-  const [uiLang, setUiLang] = useState<UILang>("vi");
+  const [uiLang, setUiLangState] = useState<UILang>("vi");
   const [view, setView] = useState<ActiveView>(adminArea ? "studio" : "home");
 
   const [selectorOpen, setSelectorOpen] = useState(false);
@@ -45,6 +50,62 @@ export function TueMinhApp({ initialDb, initialUser, adminArea = false }: TueMin
 
   const [audioTrack, setAudioTrack] = useState<AudioTrackPayload | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  // B4: Khôi phục & ghi nhớ ngôn ngữ giao diện sau khi tải lại trang
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const saved = window.localStorage.getItem(UI_LANG_KEY);
+      if (saved === "vi" || saved === "zh" || saved === "en") {
+        setUiLangState(saved);
+        setStoredUiLang(saved);
+      }
+    } catch {
+      // ignore
+    }
+    // B13 & D2: Đọc đường dẫn riêng của kinh / trang / ngăn Chọn Kinh nếu có trên URL
+    if (!adminArea) {
+      const sp = new URLSearchParams(window.location.search);
+      const qKinh = sp.get("kinh");
+      const qView = sp.get("view") as ActiveView | null;
+      const qSearch = sp.get("q");
+      const qOpen = sp.get("open");
+      if (qOpen === "selector") {
+        setSelectorMode("category");
+        setSelectorOpen(true);
+      }
+      if (qKinh && initialDb.sutras[qKinh]) {
+        setActiveSutraId(qKinh);
+        setView("reader");
+      } else if (qView && ["home", "reader", "search", "dict", "scholar"].includes(qView)) {
+        setView(qView);
+        if (qView === "search" && qSearch) setSearchQuery(qSearch);
+        if (qView === "dict" && qSearch) setDictQuery(qSearch);
+      }
+    }
+  }, [adminArea, initialDb.sutras]);
+
+  const setUiLang = useCallback((next: UILang) => {
+    setUiLangState(next);
+    setStoredUiLang(next);
+  }, []);
+
+  // B13: Đồng bộ đường dẫn riêng cho từng bộ kinh trong Đọc Kinh
+  useEffect(() => {
+    if (adminArea || typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    if (view === "reader") {
+      url.searchParams.set("view", "reader");
+      url.searchParams.set("kinh", activeSutraId);
+    } else if (view === "home") {
+      url.searchParams.delete("view");
+      url.searchParams.delete("kinh");
+    } else {
+      url.searchParams.set("view", view);
+      url.searchParams.delete("kinh");
+    }
+    window.history.replaceState({}, "", url.pathname + (url.search ? url.search : ""));
+  }, [view, activeSutraId, adminArea]);
 
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -94,29 +155,45 @@ export function TueMinhApp({ initialDb, initialUser, adminArea = false }: TueMin
       setView("scholar");
       setAudioTrack({
         title: book.title,
-        segments: book.pages.map((pg) => ({
+        segments: book.pages.map((pg, idx) => ({
           label: `Trang ${pg.page}`,
           domAttr: "data-book-page",
           domVal: String(pg.page),
-          vi: `${pg.chapter}. ${pg.text}`,
-          zh: pg.zh || `《${book.title}》第${pg.page}頁。${pg.text}`,
-          en: pg.en || `${book.title}, page ${pg.page}. ${pg.text}`,
+          vi: idx === 0 ? `${book.title}. ${pg.chapter}. ${pg.text}` : `${pg.chapter}. ${pg.text}`,
+          zh: pg.zh || pg.text,
+          en: pg.en || pg.text,
           pali: pg.pali || "Namo tassa bhagavato arahato sammāsambuddhassa.",
           sanskrit: pg.sanskrit || "Namo buddhāya. Prajñāpāramitā.",
         })),
       });
-      showToast(`Đang phát Sách nói 5 ngôn ngữ: ${book.title}`);
+      showToast(`Đang phát Sách nói: ${book.title}`);
+    },
+    [showToast]
+  );
+
+  // B21: Phát sách nói ngay tại chỗ (không chuyển sang Kệ sách Tuệ Minh) dùng cho Thư viện Mở
+  const playAudioInPlace = useCallback(
+    (track: AudioTrackPayload) => {
+      setAudioTrack(track);
+      showToast(`Đang phát Sách nói: ${track.title}`);
     },
     [showToast]
   );
 
   const sutrasList = Object.values(db.sutras);
-  const vnDone = sutrasList.filter((s) => s.translations.length > 0).length;
+  // A13: Chỉ đếm bộ đã dịch trọn (từ 10 đoạn Việt dịch trở lên; các bộ hiện tại đang ở dạng trích 1–3 đoạn)
+  const vnDone = sutrasList.filter((s) => {
+    const tr = s.translations[0];
+    if (!tr) return false;
+    const count = Object.values(tr.paragraphs || {}).filter((p) => p?.text?.trim()).length;
+    return count >= 10;
+  }).length;
 
   return (
     <div className={`min-h-screen flex flex-col ${audioTrack ? "pb-24" : ""}`}>
       <HeaderBanner
         adminArea={adminArea}
+        otpEnabled={otpEnabled}
         uiLang={uiLang}
         setUiLang={setUiLang}
         activeView={view}
@@ -138,11 +215,13 @@ export function TueMinhApp({ initialDb, initialUser, adminArea = false }: TueMin
       <main className="flex-1 flex flex-col">
         {view === "home" && (
           <HomeView
+            uiLang={uiLang}
             onOpenDict={(q) => {
               setDictQuery(q);
               setView("dict");
             }}
             adminArea={adminArea}
+            otpEnabled={otpEnabled}
             db={db}
             user={user}
             onOpenSutra={openSutra}
@@ -234,6 +313,7 @@ export function TueMinhApp({ initialDb, initialUser, adminArea = false }: TueMin
             user={user}
             onJumpSutra={openSutra}
             onListenBook={listenBook}
+            onPlayAudioTrack={playAudioInPlace}
             onDbUpdated={setDb}
             onOpenAuth={() => setAuthOpen(true)}
             showToast={showToast}
@@ -269,7 +349,7 @@ export function TueMinhApp({ initialDb, initialUser, adminArea = false }: TueMin
         )}
       </main>
 
-      <Footer />
+      <Footer uiLang={uiLang} />
 
       <SelectorDrawer
         open={selectorOpen}
@@ -293,7 +373,11 @@ export function TueMinhApp({ initialDb, initialUser, adminArea = false }: TueMin
       <AudioPlayerBar track={audioTrack} onClose={() => setAudioTrack(null)} showToast={showToast} />
 
       {toastMsg && (
-        <div className="fixed bottom-20 right-5 z-50 px-4 py-2.5 rounded-lg bg-[#8E1B22] border border-[#F5C663]/60 text-white text-xs font-semibold shadow-xl">
+        <div
+          className={`fixed right-4 z-50 max-w-[90vw] px-4 py-2.5 rounded-lg bg-[#8E1B22] border border-[#F5C663]/60 text-white text-xs font-semibold shadow-xl ${
+            audioTrack ? "top-20" : "bottom-6"
+          }`}
+        >
           {toastMsg}
         </div>
       )}

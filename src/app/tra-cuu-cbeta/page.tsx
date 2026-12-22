@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import React from "react";
 import { docMucLucDayDu } from "@/lib/cbeta-server";
+import { replaceCbetaIds } from "@/lib/cbeta-gaiji";
 import { hasCjk, simpToTrad } from "@/lib/indic";
 import { resolveMultilingualQuery } from "@/lib/multilingual-search";
 import { loadDb } from "@/lib/store";
 import { TrangKho } from "@/components/TrangKho";
 import { TermStatsChart, type TermStatsFacets } from "@/components/TermStatsChart";
+import { TraCuuFormClient, TraCuuPagerClient, TraCuuSummaryClient } from "@/components/TraCuuCbetaClient";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Tra cứu toàn tạng CBETA (5 ngôn ngữ) · Tuệ Minh", alternates: { canonical: "/tra-cuu-cbeta" } };
@@ -49,11 +51,12 @@ function cauHoi(kieu: string, q: string, q2: string, n: number) {
   return simpToTrad(q).trim();
 }
 
-/** Chỉ cho phép thẻ <mark> mà CBETA dùng để tô từ tìm được. */
+/** Chỉ cho phép thẻ <mark> mà CBETA dùng để tô từ tìm được, đồng thời chuyển mã ghép chữ hiếm sang chữ chuẩn (C3). */
 function To({ s }: { s: string }) {
+  const clean = replaceCbetaIds(s);
   return (
     <>
-      {s.split(/<mark>|<\/mark>/).map((p, i) => (i % 2 ? <mark key={i}>{p}</mark> : <React.Fragment key={i}>{p}</React.Fragment>))}
+      {clean.split(/<mark>|<\/mark>/).map((p, i) => (i % 2 ? <mark key={i}>{p}</mark> : <React.Fragment key={i}>{p}</React.Fragment>))}
     </>
   );
 }
@@ -86,7 +89,37 @@ export default async function TraCuuPage({ searchParams }: { searchParams: Promi
           : Promise.resolve(null),
         docMucLucDayDu({ gomNhomB: true }),
       ]);
-      data = mainRes;
+      if (kieu === "ten" && Array.isArray(mainRes.results)) {
+        // B7: Khi tìm tên kinh, lấy danh sách rộng hơn (nếu trang 1) để ưu tiên Tạng T và kinh gốc lên trên sớ giải
+        const broadRes =
+          trang === 1
+            ? await hoi<TraLoi>(`${API}/title?${new URLSearchParams({ q: queryStr, rows: "300", start: "0" })}`).catch(() => mainRes)
+            : mainRes;
+        const pool = Array.isArray(broadRes.results) && broadRes.results.length ? broadRes.results : mainRes.results;
+        const isComm = (t: string) =>
+          /(?:疏|鈔|抄|註|注|解|記|義|科|纂|略|演|述|講義|玄義|文句|直解|集註|會解|箋|釋|補註|指歸|宗鏡|懸談)$/.test(
+            t.trim()
+          );
+        const rankItem = (r: KetQua) => {
+          const title = String(r.title || r.content || "");
+          let score = 0;
+          if (r.work.startsWith("T")) score += 60;
+          else if (r.work.startsWith("N")) score += 30;
+          else if (r.work.startsWith("X")) score += 10;
+          if (!isComm(title)) score += 50;
+          if (/經$/.test(title.trim())) score += 25;
+          score -= Math.min(title.length, 30);
+          return score;
+        };
+        const sorted = [...pool].sort((a, b) => rankItem(b) - rankItem(a) || a.work.localeCompare(b.work, "en", { numeric: true }));
+        data = {
+          ...mainRes,
+          num_found: broadRes.num_found ?? mainRes.num_found,
+          results: trang === 1 ? sorted.slice(0, MOI_TRANG) : sorted,
+        };
+      } else {
+        data = mainRes;
+      }
       if (facetRes && !facetRes.error) {
         facets = facetRes;
       }
@@ -106,49 +139,20 @@ export default async function TraCuuPage({ searchParams }: { searchParams: Promi
   const link = (t: number) => `?${new URLSearchParams({ q, q2, kieu, n: String(n), trang: String(t) })}`;
 
   return (
-    <TrangKho tieuDe="Tra cứu toàn tạng CBETA · Đa ngữ (Hán · Việt · Pāli · Phạn · Anh)">
-      <form className="p-4 rounded-xl border border-[#5F3D23] bg-[#2A170D] space-y-2">
-        <div className="flex flex-wrap gap-2">
-          <select name="kieu" defaultValue={kieu} className="px-2 py-2 rounded border border-[#5F3D23]">
-            <option value="thuong">Tìm đúng cụm từ</option>
-            <option value="va">VÀ (có đủ các từ, cách nhau dấu cách)</option>
-            <option value="hoac">HOẶC (một trong các từ)</option>
-            <option value="khong">KHÔNG (ô 1 có, ô 2 không)</option>
-            <option value="gan">Gần nhau (NEAR)</option>
-            <option value="ten">Tìm tên kinh</option>
-          </select>
-          <input name="q" defaultValue={q} maxLength={60} required placeholder="Ô 1: 如是我聞, 观世音, Paññā, Śūnyatā, प्रज्ञा, Emptiness..." className="flex-1 min-w-44 px-3 py-2 rounded border border-[#5F3D23] han-text" />
-          <input name="q2" defaultValue={q2} maxLength={60} placeholder="Ô 2: cho KHÔNG và NEAR" className="flex-1 min-w-44 px-3 py-2 rounded border border-[#5F3D23] han-text" />
-          <label className="flex items-center gap-1">
-            cách tối đa
-            <input name="n" type="number" min={1} max={30} defaultValue={n} className="w-16 px-2 py-2 rounded border border-[#5F3D23]" />
-            chữ
-          </label>
-          <button className="px-5 py-2 rounded bg-[#8E1B22] text-white font-bold cursor-pointer">Tìm</button>
-        </div>
-        <p className="text-[#CFB48E]">
-          Hỗ trợ gõ chữ Hán Phồn thể, Giản thể (tự chuyển Phồn thể), hoặc thuật ngữ Tiếng Việt, Pāli, Phạn (IAST / Devanāgarī), Tiếng Anh (tự ánh xạ sang chữ Hán để tra toàn tạng CBETA).
-        </p>
-        {q && qCbeta !== q && (
-          <p className="text-xs text-[#F2BE5C]">
-            Đã tự động chuyển “{q}” → <strong className="han-text text-[#FFE7A8]">{qCbeta}</strong> để tra cứu toàn tạng CBETA.
-          </p>
-        )}
-      </form>
+    <TrangKho tieuDe="Tra cứu toàn tạng CBETA · Đa ngữ (Hán, Việt, Pāli, Phạn, Anh)">
+      <TraCuuFormClient q={q} q2={q2} kieu={kieu} n={n} qCbeta={qCbeta} q2Cbeta={q2Cbeta} />
 
       {data?.error ? <p className="text-red-300">{typeof data.error === "string" ? data.error : "CBETA không hiểu câu tìm này."}</p> : null}
       {data && !data.error && (
         <>
           {facets && <TermStatsChart term={qCbeta} facets={facets} />}
-          <p className="font-bold">
-            {kieu === "ten" ? `${data.num_found ?? 0} tên kinh` : `${data.num_found ?? 0} quyển có kết quả`}
-            {data.total_term_hits ? ` · ${data.total_term_hits} lần xuất hiện` : ""}
-          </p>
+          <TraCuuSummaryClient kieu={kieu} numFound={data.num_found ?? 0} totalHits={data.total_term_hits} />
           {(data.results || []).map((r, i) => (
             <div key={i} className="p-3 rounded-lg border border-[#5F3D23] bg-[#2A170D] space-y-1">
               <a href={duongDan(r.work, kieu === "ten" ? 1 : r.juan)} className="font-bold text-sm">
-                <span className="font-mono text-[#F2BE5C]">{r.work}</span> <span className="han-text">{r.title || r.content}</span>
-                {kieu !== "ten" && <span className="text-[#CFB48E]"> · quyển {r.juan}{r.term_hits ? ` · ${r.term_hits} lần` : ""}</span>}
+                <span className="font-mono text-[#F2BE5C]">{r.work}</span>{" "}
+                <span className="han-text">{replaceCbetaIds(r.title || r.content || "")}</span>
+                {kieu !== "ten" && <span className="text-[#CFB48E]"> · Q.{r.juan}{r.term_hits ? ` · ${r.term_hits}×` : ""}</span>}
               </a>
               <div className="text-[#CFB48E]">{r.byline}</div>
               {(r.kwics?.results || []).slice(0, 8).map((k, j) => (
@@ -159,10 +163,12 @@ export default async function TraCuuPage({ searchParams }: { searchParams: Promi
               ))}
             </div>
           ))}
-          <div className="flex gap-3">
-            {trang > 1 && <a className="px-3 py-1.5 rounded border border-[#5F3D23]" href={link(trang - 1)}>◂ Trang trước</a>}
-            {(data.num_found ?? 0) > trang * MOI_TRANG && <a className="px-3 py-1.5 rounded border border-[#5F3D23]" href={link(trang + 1)}>Trang sau ▸</a>}
-          </div>
+          <TraCuuPagerClient
+            trang={trang}
+            hasNext={(data.num_found ?? 0) > trang * MOI_TRANG}
+            prevHref={link(trang - 1)}
+            nextHref={link(trang + 1)}
+          />
         </>
       )}
     </TrangKho>

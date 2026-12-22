@@ -268,7 +268,7 @@ export function AudioPlayerBar({ track, onClose, showToast }: AudioPlayerBarProp
                 if (playing && !paused) speakAt(track.segments, index, opt.id, rate);
                 showToast(`Đã chuyển Sách nói sang ${opt.label}`);
               }}
-              className={`px-2 py-1 rounded font-semibold transition cursor-pointer ${
+              className={`px-2.5 min-h-[44px] sm:min-h-[32px] rounded font-semibold transition cursor-pointer ${
                 lang === opt.id ? "bg-[#8E1B22] text-white" : "text-[#CFB48E] hover:text-[#F2BE5C]"
               }`}
             >
@@ -282,7 +282,7 @@ export function AudioPlayerBar({ track, onClose, showToast }: AudioPlayerBarProp
           <button
             type="button"
             onClick={() => speakAt(track.segments, Math.max(0, index - 1), lang, rate)}
-            className="p-1.5 rounded border border-[#5F3D23] bg-[#2A170D] hover:border-[#E0A94A] cursor-pointer"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] flex items-center justify-center rounded border border-[#5F3D23] bg-[#2A170D] hover:border-[#E0A94A] cursor-pointer"
             title="Đoạn trước"
           >
             <SkipBack className="w-3.5 h-3.5" />
@@ -299,7 +299,7 @@ export function AudioPlayerBar({ track, onClose, showToast }: AudioPlayerBarProp
                 speakAt(track.segments, index, lang, rate);
               }
             }}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white font-semibold cursor-pointer"
+            className="inline-flex items-center justify-center gap-1 px-3 min-h-[44px] sm:min-h-[34px] rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white font-semibold cursor-pointer"
           >
             {playing && !paused ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
             <span>{playing && !paused ? "Tạm dừng" : paused ? "Tiếp tục" : "Phát"}</span>
@@ -307,7 +307,7 @@ export function AudioPlayerBar({ track, onClose, showToast }: AudioPlayerBarProp
           <button
             type="button"
             onClick={() => speakAt(track.segments, Math.min(track.segments.length - 1, index + 1), lang, rate)}
-            className="p-1.5 rounded border border-[#5F3D23] bg-[#2A170D] hover:border-[#E0A94A] cursor-pointer"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] flex items-center justify-center rounded border border-[#5F3D23] bg-[#2A170D] hover:border-[#E0A94A] cursor-pointer"
             title="Đoạn tiếp"
           >
             <SkipForward className="w-3.5 h-3.5" />
@@ -315,7 +315,7 @@ export function AudioPlayerBar({ track, onClose, showToast }: AudioPlayerBarProp
           <button
             type="button"
             onClick={() => stopAll("Đã dừng")}
-            className="p-1.5 rounded border border-[#5F3D23] bg-[#2A170D] hover:border-[#E0A94A] hover:text-[#F2BE5C] cursor-pointer"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] flex items-center justify-center rounded border border-[#5F3D23] bg-[#2A170D] hover:border-[#E0A94A] hover:text-[#F2BE5C] cursor-pointer"
             title="Dừng"
           >
             <Square className="w-3.5 h-3.5" />
@@ -332,7 +332,7 @@ export function AudioPlayerBar({ track, onClose, showToast }: AudioPlayerBarProp
               rateRef.current = r;
               if (playing && !paused) speakAt(track.segments, index, lang, r);
             }}
-            className="px-2 py-1 rounded border border-[#5F3D23] bg-[#2A170D] font-mono"
+            className="px-2 min-h-[44px] sm:min-h-[34px] rounded border border-[#5F3D23] bg-[#2A170D] font-mono"
           >
             <option value={0.75}>0.75x</option>
             <option value={0.9}>0.9x</option>
@@ -355,7 +355,7 @@ export function AudioPlayerBar({ track, onClose, showToast }: AudioPlayerBarProp
                 }, sm * 60 * 1000);
               }
             }}
-            className="hidden sm:block px-2 py-1 rounded border border-[#5F3D23] bg-[#2A170D]"
+            className="hidden sm:block px-2 min-h-[34px] rounded border border-[#5F3D23] bg-[#2A170D]"
           >
             <option value={0}>Hẹn ngủ: Tắt</option>
             <option value={15}>Tắt sau 15p</option>
@@ -369,7 +369,7 @@ export function AudioPlayerBar({ track, onClose, showToast }: AudioPlayerBarProp
               stopAll("Đã đóng");
               onClose();
             }}
-            className="p-1.5 rounded border border-[#5F3D23] bg-[#2A170D] hover:text-[#F2BE5C] cursor-pointer"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] flex items-center justify-center rounded border border-[#5F3D23] bg-[#2A170D] hover:text-[#F2BE5C] cursor-pointer"
             title="Đóng trình phát"
           >
             <X className="w-3.5 h-3.5" />

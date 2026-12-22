@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Star, Trash2, Copy, Check, Edit3, ExternalLink } from "lucide-react";
 import type { BookmarkItem } from "@/lib/reader-prefs";
+import { tx, useUiLang } from "@/lib/ui-i18n";
 
 interface BookmarksPanelProps {
   bookmarks: BookmarkItem[];
@@ -17,6 +18,7 @@ export function BookmarksPanel({
   onUpdateNote,
   onDelete,
 }: BookmarksPanelProps) {
+  const [uiLang] = useUiLang();
   const [filterCurrent, setFilterCurrent] = useState(Boolean(currentSutraId));
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftNote, setDraftNote] = useState("");
@@ -41,20 +43,20 @@ export function BookmarksPanel({
           <button
             type="button"
             onClick={() => setFilterCurrent(true)}
-            className={`flex-1 py-1 rounded-lg font-semibold cursor-pointer ${
+            className={`flex-1 py-1.5 rounded-lg font-semibold cursor-pointer ${
               filterCurrent ? "bg-[#8E1B22] text-white" : "bg-[#1F120A] text-[#CFB48E] border border-[#5F3D23]"
             }`}
           >
-            Trong kinh này ({bookmarks.filter((b) => b.sutraId === currentSutraId).length})
+            {tx(uiLang, "Trong kinh này", "This sutra", "本經")} ({bookmarks.filter((b) => b.sutraId === currentSutraId).length})
           </button>
           <button
             type="button"
             onClick={() => setFilterCurrent(false)}
-            className={`flex-1 py-1 rounded-lg font-semibold cursor-pointer ${
+            className={`flex-1 py-1.5 rounded-lg font-semibold cursor-pointer ${
               !filterCurrent ? "bg-[#8E1B22] text-white" : "bg-[#1F120A] text-[#CFB48E] border border-[#5F3D23]"
             }`}
           >
-            Tất cả ({bookmarks.length})
+            {tx(uiLang, "Tất cả", "All", "全部")} ({bookmarks.length})
           </button>
         </div>
       )}
@@ -62,10 +64,15 @@ export function BookmarksPanel({
       {visible.length === 0 ? (
         <div className="p-3 rounded-lg bg-[#1F120A] border border-[#5F3D23] text-[#CFB48E] space-y-1">
           <div className="font-bold text-[#F2BE5C] flex items-center gap-1">
-            <Star className="w-3.5 h-3.5" /> Chưa có đánh dấu nào
+            <Star className="w-3.5 h-3.5" /> {tx(uiLang, "Chưa có đánh dấu nào", "No bookmarks yet", "尚無書籤")}
           </div>
           <p className="leading-relaxed">
-            Bôi đen một đoạn kinh hoặc bấm biểu tượng <strong>⭐</strong> bên cạnh đoạn văn để lưu đánh dấu và ghi chú học tập (lưu ngay trên trình duyệt, không cần đăng nhập).
+            {tx(
+              uiLang,
+              "Bôi đen một đoạn kinh hoặc bấm biểu tượng ⭐ bên cạnh đoạn văn để lưu đánh dấu và ghi chú học tập (lưu ngay trên trình duyệt, không cần đăng nhập).",
+              "Highlight a passage or click the ⭐ icon beside a paragraph to save bookmarks and study notes locally in your browser.",
+              "選取任一段經文或點擊段落旁的 ⭐ 圖示，即可將書籤與研讀筆記儲存在瀏覽器中（無須登入）。"
+            )}
           </p>
         </div>
       ) : (
@@ -87,7 +94,7 @@ export function BookmarksPanel({
                     type="button"
                     onClick={() => copyItem(b)}
                     className="p-1 rounded hover:bg-[#432817] text-[#CFB48E] cursor-pointer"
-                    title="Chép kèm trích dẫn"
+                    title={tx(uiLang, "Chép kèm trích dẫn", "Copy citation", "複製引用")}
                   >
                     {copiedId === b.id ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <Copy className="w-3.5 h-3.5" />}
                   </button>
@@ -98,7 +105,7 @@ export function BookmarksPanel({
                       setDraftNote(b.note || "");
                     }}
                     className="p-1 rounded hover:bg-[#432817] text-[#CFB48E] cursor-pointer"
-                    title="Sửa ghi chú"
+                    title={tx(uiLang, "Sửa ghi chú", "Edit note", "編輯筆記")}
                   >
                     <Edit3 className="w-3.5 h-3.5" />
                   </button>
@@ -106,7 +113,7 @@ export function BookmarksPanel({
                     type="button"
                     onClick={() => onDelete(b.id)}
                     className="p-1 rounded hover:bg-[#432817] text-red-700 cursor-pointer"
-                    title="Xóa đánh dấu"
+                    title={tx(uiLang, "Xóa đánh dấu", "Delete bookmark", "刪除書籤")}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -129,7 +136,7 @@ export function BookmarksPanel({
                   <input
                     value={draftNote}
                     onChange={(e) => setDraftNote(e.target.value)}
-                    placeholder="Nhập ghi chú học tập..."
+                    placeholder={tx(uiLang, "Nhập ghi chú học tập...", "Enter study note...", "輸入研讀筆記...")}
                     className="flex-1 px-2 py-1 rounded border border-[#5F3D23] bg-white text-xs"
                     autoFocus
                   />
@@ -137,13 +144,13 @@ export function BookmarksPanel({
                     type="submit"
                     className="px-2.5 py-1 rounded bg-[#8E1B22] text-white font-bold cursor-pointer"
                   >
-                    Lưu
+                    {tx(uiLang, "Lưu", "Save", "儲存")}
                   </button>
                 </form>
               ) : (
                 b.note && (
                   <div className="p-2 rounded bg-[#432817] text-[#F3E6CC] text-[11px] leading-relaxed">
-                    <strong>Ghi chú:</strong> {b.note}
+                    <strong>{tx(uiLang, "Ghi chú:", "Note:", "筆記：")}</strong> {b.note}
                   </div>
                 )
               )}

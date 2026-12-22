@@ -1,8 +1,24 @@
 "use client";
 
 import React from "react";
+import { I18N } from "@/lib/constants";
+import type { UILang } from "@/types/tueminh";
 
-export function Footer() {
+export function Footer({ uiLang = "vi" }: { uiLang?: UILang }) {
+  const t = I18N[uiLang] || I18N.vi;
+  const subLine =
+    uiLang === "en"
+      ? "Official site: https://quanglam.net · CBETA Vietnam Canon · 5-Language Dictionary & Audio"
+      : uiLang === "zh"
+        ? "官方網站：https://quanglam.net · 越南大藏經數位平台 · 五語辭典與有聲書"
+        : "Website chính thức: https://quanglam.net · Đại Tạng Kinh CBETA Việt Nam · Từ điển 5 Ngữ & Sách nói";
+  const licenseLine =
+    uiLang === "en"
+      ? "Chinese Canon: CBETA 2026.R3 (Group A: 22 Canons, 4,806 Works · CC BY-NC-SA 4.0 · Non-profit)"
+      : uiLang === "zh"
+        ? "漢文底本：CBETA 2026.R3（A 組 22 藏 4,806 部 · CC BY-NC-SA 4.0 · 非營利）"
+        : "Nền Hán văn: CBETA 2026.R3 (Nhóm A: 22 Tạng, 4.806 bộ · CC BY-NC-SA 4.0 · Phi lợi nhuận)";
+
   return (
     <footer className="mt-auto buddhist-banner-bg text-white border-t-4 border-[#D97706]">
       <div className="max-w-[1340px] mx-auto px-4 py-6 flex flex-col md:flex-row items-center md:items-start justify-between gap-5">
@@ -20,26 +36,31 @@ export function Footer() {
 
           <div className="space-y-1 text-xs leading-relaxed">
             <div className="text-sm font-extrabold tracking-wide text-[#F5C663] uppercase sutra-serif">
-              TRUNG TÂM BIÊN PHIÊN DỊCH PHẬT GIÁO TUỆ MINH
+              {t.org_top}
             </div>
             <div className="text-[#FFE7A8]/95">
-              Bản quyền Web: <strong className="text-white">Thích Quảng Lâm</strong> · Email:{" "}
+              {uiLang === "en" ? "Website copyright: " : uiLang === "zh" ? "網站版權：" : "Bản quyền Web: "}
+              <strong className="text-white">Thích Quảng Lâm</strong> · Email:{" "}
               <a href="mailto:thichquanglam@gmail.com" className="font-bold text-[#F5C663] hover:underline">
                 thichquanglam@gmail.com
               </a>
             </div>
-            <div className="text-white/85">
-              Website chính thức: <strong>https://quanglam.net</strong> · Đại Tạng Kinh CBETA Việt Nam · Từ điển 5 Ngữ &amp; Sách nói
-            </div>
+            <div className="text-white/85">{subLine}</div>
           </div>
         </div>
 
         <div className="text-xs text-white/90 md:text-right space-y-1.5">
           <div className="inline-block px-3 py-1 rounded bg-[#8E1B22] border border-[#F5C663]/50 font-semibold text-[#FFE7A8]">
-            Nền Hán văn: CBETA 2026.R3 (Nhóm A · CC BY-NC-SA 4.0 · Phi lợi nhuận)
+            {licenseLine}
           </div>
           <div className="text-[#FFE7A8]/80">
-            © 2026 Bản quyền Web: <strong>Thích Quảng Lâm</strong> (thichquanglam@gmail.com). Không quảng cáo thương mại.
+            {uiLang === "en" ? (
+              <>© 2026 Website copyright: <strong>Thích Quảng Lâm</strong> (thichquanglam@gmail.com). Non-commercial, ad-free.</>
+            ) : uiLang === "zh" ? (
+              <>© 2026 網站版權：<strong>Thích Quảng Lâm</strong>（thichquanglam@gmail.com）。無商業廣告。</>
+            ) : (
+              <>© 2026 Bản quyền Web: <strong>Thích Quảng Lâm</strong> (thichquanglam@gmail.com). Không quảng cáo thương mại.</>
+            )}
           </div>
         </div>
       </div>

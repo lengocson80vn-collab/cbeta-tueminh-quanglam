@@ -28,6 +28,15 @@ export function AuthModal({ open, onClose, user, onAuthenticated, showToast }: A
     return () => clearInterval(t);
   }, [countdown]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const requestOtp = async (e: React.FormEvent) => {
@@ -88,8 +97,8 @@ export function AuthModal({ open, onClose, user, onAuthenticated, showToast }: A
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-xl bg-white border border-[#5F3D23] shadow-2xl overflow-hidden text-xs">
+    <div className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4" onClick={onClose}>
+      <div className="w-full max-w-md rounded-xl bg-white border border-[#5F3D23] shadow-2xl overflow-hidden text-xs" onClick={(e) => e.stopPropagation()}>
         <div className="px-4 py-3 buddhist-banner-bg text-white flex justify-between items-center border-b-2 border-[#E0A94A]">
           <div>
             <h3 className="text-sm font-bold text-[#FFE7A8]">Đăng nhập Hội viên &amp; Quản trị</h3>
@@ -122,63 +131,35 @@ export function AuthModal({ open, onClose, user, onAuthenticated, showToast }: A
               </button>
             </div>
           ) : step === 1 ? (
-            <>
-              <div className="p-2.5 rounded-lg bg-[#2A170D] border border-[#5F3D23] space-y-1.5">
-                <div className="font-semibold text-[#CFB48E]">Chọn nhanh tài khoản mẫu:</div>
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEmail("thichquanglam@gmail.com");
-                      setPhone("0909 123 678");
-                    }}
-                    className="px-2.5 py-1 rounded bg-[#432817] text-[#F2BE5C] font-semibold border border-[#E0A94A]/30 cursor-pointer"
-                  >
-                    Thầy Thích Quảng Lâm (Admin)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEmail("minhtam.phattu@gmail.com");
-                      setPhone("0912 456 889");
-                    }}
-                    className="px-2.5 py-1 rounded bg-white border border-[#5F3D23] cursor-pointer"
-                  >
-                    Hội viên Phật tử
-                  </button>
-                </div>
-              </div>
-
-              <form onSubmit={requestOtp} className="space-y-2.5">
-                <label className="block space-y-1">
-                  <span className="font-semibold">Email tài khoản</span>
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-[#5F3D23] focus:outline-none focus:ring-2 focus:ring-[#8E1B22]"
-                  />
-                </label>
-                <label className="block space-y-1">
-                  <span className="font-semibold">Số điện thoại nhận mã OTP (Zalo ZNS / SMS)</span>
-                  <input
-                    type="tel"
-                    required
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-[#5F3D23] font-mono focus:outline-none focus:ring-2 focus:ring-[#8E1B22]"
-                  />
-                </label>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full py-2.5 rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold cursor-pointer disabled:opacity-60"
-                >
-                  {loading ? "Đang phát mã OTP..." : "Gửi mã OTP 6 số về Số điện thoại"}
-                </button>
-              </form>
-            </>
+            <form onSubmit={requestOtp} className="space-y-2.5">
+              <label className="block space-y-1">
+                <span className="font-semibold">Email tài khoản</span>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-[#5F3D23] focus:outline-none focus:ring-2 focus:ring-[#8E1B22]"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="font-semibold">Số điện thoại nhận mã OTP (Zalo ZNS / SMS)</span>
+                <input
+                  type="tel"
+                  required
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-[#5F3D23] font-mono focus:outline-none focus:ring-2 focus:ring-[#8E1B22]"
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-2.5 rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold cursor-pointer disabled:opacity-60"
+              >
+                {loading ? "Đang phát mã OTP..." : "Gửi mã OTP 6 số về Số điện thoại"}
+              </button>
+            </form>
           ) : (
             <div className="space-y-3">
               <div className="p-3 rounded-lg bg-[#432817] border border-[#E0A94A]/40 space-y-1">
