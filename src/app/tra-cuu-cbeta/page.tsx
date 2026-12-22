@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import React from "react";
 import { docMucLucDayDu } from "@/lib/cbeta-server";
 import { replaceCbetaIds } from "@/lib/cbeta-gaiji";
+import { formatBylineLabel, formatCategoryLabel, formatDynastyLabel } from "@/lib/cbeta-labels";
 import { hasCjk, simpToTrad } from "@/lib/indic";
 import { resolveMultilingualQuery } from "@/lib/multilingual-search";
 import { loadDb } from "@/lib/store";
@@ -23,6 +24,8 @@ type KetQua = {
   title?: string;
   content?: string;
   byline?: string;
+  category?: string;
+  time_dynasty?: string;
   term_hits?: number;
   kwics?: { results: Kwic[] };
 };
@@ -154,7 +157,14 @@ export default async function TraCuuPage({ searchParams }: { searchParams: Promi
                 <span className="han-text">{replaceCbetaIds(r.title || r.content || "")}</span>
                 {kieu !== "ten" && <span className="text-[#CFB48E]"> · Q.{r.juan}{r.term_hits ? ` · ${r.term_hits}×` : ""}</span>}
               </a>
-              <div className="text-[#CFB48E]">{r.byline}</div>
+              <div className="text-[#CFB48E] text-xs">
+                {[
+                  r.category ? formatCategoryLabel(r.category) : "",
+                  r.byline ? formatBylineLabel(r.byline) : r.time_dynasty ? formatDynastyLabel(r.time_dynasty) : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </div>
               {(r.kwics?.results || []).slice(0, 8).map((k, j) => (
                 <a key={j} href={duongDan(r.work, r.juan, k.lb)} className="flex gap-3 hover:bg-[#432817] rounded px-1">
                   <span className="font-mono text-[#F2BE5C] shrink-0">{k.lb}</span>

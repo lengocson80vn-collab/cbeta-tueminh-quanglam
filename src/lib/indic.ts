@@ -46,8 +46,9 @@ export function iastToDevanagari(input: string): string {
     }
     if (ch === ".") {
       const prevDigit = i > 0 && /\d/.test(s[i - 1]);
-      const nextDigit = i + 1 < s.length && /\d/.test(s[i + 1]);
-      out += prevDigit && nextDigit ? "." : "।";
+      const nextChar = i + 1 < s.length ? s[i + 1] : "";
+      const keepDot = prevDigit && (!nextChar || /\d|\s/.test(nextChar));
+      out += keepDot ? "." : "।";
       i++;
       continue;
     }
@@ -185,11 +186,14 @@ export function simpToTrad(input: string): string {
   return openccSimpToTrad(s);
 }
 
-/** Quy đổi chữ Hán Phồn thể sang Giản thể bằng trọn bảng OpenCC (t -> cn, B12). */
+/** Quy đổi chữ Hán Phồn thể sang Giản thể bằng trọn bảng OpenCC (t -> cn, B12, T4). */
 export function tradToSimp(input: string): string {
   const s = String(input || "");
   if (!/[\u3400-\u9fff]/.test(s)) return s;
-  return openccTradToSimp(s);
+  return openccTradToSimp(s)
+    .replace(/目干连/g, "目乾连")
+    .replace(/干闼婆/g, "乾闼婆")
+    .replace(/干陀罗/g, "乾陀罗");
 }
 
 /** Chuẩn hoá văn bản tìm kiếm đa ngữ: Devanāgarī -> IAST, Hán Giản thể -> Phồn thể, bỏ dấu Việt/Pāli/Phạn. */

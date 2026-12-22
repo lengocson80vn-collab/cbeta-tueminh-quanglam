@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import { CATEGORIES_22, CANONS_GROUP_A, CANONS_GROUP_B, ALL_CANONS } from "@/lib/constants";
+import { formatBylineLabel } from "@/lib/cbeta-labels";
 import { stripDiacritics } from "@/lib/indic";
 import { tx, useUiLang } from "@/lib/ui-i18n";
 import type { SutraWork } from "@/types/tueminh";
@@ -26,36 +27,36 @@ interface DynastyDef {
   isFallback?: boolean;
 }
 
-// B5: Đủ mọi triều đại trong mục lục 4.921 bộ + dòng Chưa rõ để tổng số bộ bằng đúng 4.921
+// B5 & C4: Đủ mọi triều đại trong mục lục 4.921 bộ + dòng Chưa rõ, dùng thống nhất định dạng Việt kèm Hán
 const CBETA_DYNASTIES: DynastyDef[] = [
-  { id: "donghan", name: "Đông Hán (後漢 · 東漢)", period: "25–220 CN", tokens: ["後漢", "東漢", "漢"] },
-  { id: "tamquoc", name: "Tam Quốc · Ngụy Ngô (曹魏 · 吳)", period: "220–280 CN", tokens: ["曹魏", "三國吳", "吳", "魏"] },
+  { id: "donghan", name: "Đông Hán, Hậu Hán (東漢, 後漢)", period: "25–220 CN", tokens: ["後漢", "東漢", "漢"] },
+  { id: "tamquoc", name: "Tam Quốc, Tào Ngụy, Ngô (曹魏, 吳)", period: "220–280 CN", tokens: ["曹魏", "三國吳", "吳", "魏"] },
   { id: "taytan", name: "Tây Tấn (西晉)", period: "265–316 CN", tokens: ["西晉", "晉"] },
   { id: "dongtan", name: "Đông Tấn (東晉)", period: "317–420 CN", tokens: ["東晉"] },
-  { id: "tientan", name: "Tiền Tần · Phù Tần (前秦 · 符秦)", period: "351–394 CN", tokens: ["前秦", "符秦", "苻秦"] },
-  { id: "hautan", name: "Hậu Tần · Diêu Tần (後秦 · 姚秦)", period: "384–417 CN", tokens: ["姚秦", "後秦", "秦"] },
-  { id: "taytan_qf", name: "Tây Tần (西秦 · 乞伏秦)", period: "385–431 CN", tokens: ["西秦", "乞伏秦"] },
-  { id: "bacluong", name: "Bắc Lương · Tiền Lương (北涼 · 前涼)", period: "397–439 CN", tokens: ["北涼", "前涼", "西涼", "後涼"] },
+  { id: "tientan", name: "Tiền Tần, Phù Tần (前秦, 符秦)", period: "351–394 CN", tokens: ["前秦", "符秦", "苻秦"] },
+  { id: "hautan", name: "Hậu Tần, Diêu Tần (後秦, 姚秦)", period: "384–417 CN", tokens: ["姚秦", "後秦", "秦"] },
+  { id: "taytan_qf", name: "Tây Tần, Khất Phục Tần (西秦, 乞伏秦)", period: "385–431 CN", tokens: ["西秦", "乞伏秦"] },
+  { id: "bacluong", name: "Bắc Lương, Tiền Lương (北涼, 前涼)", period: "397–439 CN", tokens: ["北涼", "前涼", "西涼", "後涼"] },
   { id: "luutong", name: "Lưu Tống (劉宋)", period: "420–479 CN", tokens: ["劉宋"] },
-  { id: "tieute", name: "Nam Tề · Tiêu Tề (蕭齊 · 齊)", period: "479–502 CN", tokens: ["蕭齊", "齊"] },
-  { id: "luong", name: "Nhà Lương (梁)", period: "502–557 CN", tokens: ["梁"] },
+  { id: "tieute", name: "Nam Tề, Tiêu Tề (蕭齊, 齊)", period: "479–502 CN", tokens: ["蕭齊", "齊"] },
+  { id: "luong", name: "Lương, Tiêu Lương (梁, 蕭梁)", period: "502–557 CN", tokens: ["梁", "蕭梁"] },
   { id: "tran", name: "Nhà Trần (陳)", period: "557–589 CN", tokens: ["陳"] },
-  { id: "bacnguy", name: "Nguyên Ngụy · Bắc Ngụy · Hậu Ngụy (元魏 · 北魏 · 後魏)", period: "386–581 CN", tokens: ["元魏", "後魏", "北魏", "東魏", "西魏", "北齊", "北周"] },
+  { id: "bacnguy", name: "Nguyên Ngụy, Bắc Ngụy, Hậu Ngụy (元魏, 北魏, 後魏)", period: "386–581 CN", tokens: ["元魏", "後魏", "北魏", "東魏", "西魏", "北齊", "北周"] },
   { id: "tuy", name: "Nhà Tùy (隋)", period: "581–618 CN", tokens: ["隋"] },
-  { id: "ho", name: "Hồ · gốc Tây Vực (Cát Tạng, 胡)", period: "549–623 CN", tokens: ["胡"] },
+  { id: "ho", name: "Hồ, gốc Tây Vực, Cát Tạng (胡)", period: "549–623 CN", tokens: ["胡"] },
   { id: "duong", name: "Nhà Đường (唐)", period: "618–907 CN", tokens: ["唐"] },
-  { id: "ngudai", name: "Ngũ Đại (五代 · 後唐 · 後周 · 吳越 · 南唐)", period: "907–960 CN", tokens: ["五代", "後梁", "後唐", "後晉", "後周", "吳越", "南唐", "南漢"] },
+  { id: "ngudai", name: "Ngũ Đại (五代, 後唐, 後周, 吳越, 南唐)", period: "907–960 CN", tokens: ["五代", "後梁", "後唐", "後晉", "後周", "吳越", "南唐", "南漢"] },
   { id: "lieu", name: "Nhà Liêu (遼)", period: "916–1125 CN", tokens: ["遼"] },
-  { id: "tong", name: "Nhà Tống (宋 · 北宋 · 南宋)", period: "960–1279 CN", tokens: ["宋", "南宋", "北宋"] },
-  { id: "kim_tayha", name: "Nhà Kim · Tây Hạ (金 · 西夏)", period: "1038–1234 CN", tokens: ["金", "西夏"] },
+  { id: "tong", name: "Nhà Tống (宋, 北宋, 南宋)", period: "960–1279 CN", tokens: ["宋", "南宋", "北宋"] },
+  { id: "kim_tayha", name: "Nhà Kim, Tây Hạ (金, 西夏)", period: "1038–1234 CN", tokens: ["金", "西夏"] },
   { id: "nguyen", name: "Nhà Nguyên (元)", period: "1271–1368 CN", tokens: ["元"] },
   { id: "minh", name: "Nhà Minh (明)", period: "1368–1644 CN", tokens: ["明"] },
   { id: "thanh", name: "Nhà Thanh (清)", period: "1644–1912 CN", tokens: ["清"] },
-  { id: "danquoc", name: "Dân Quốc · Cận hiện đại (民國)", period: "1912–nay", tokens: ["民國", "現代", "當代"] },
+  { id: "danquoc", name: "Dân Quốc, Cận hiện đại (民國)", period: "1912–nay", tokens: ["民國", "現代", "當代"] },
   { id: "nhatban", name: "Nhật Bản (日本)", period: "Phật giáo Nhật", tokens: ["日本"] },
-  { id: "trieutien", name: "Tân La · Cao Ly · Triều Tiên (新羅 · 高麗 · 朝鮮)", period: "Phật giáo Triều Tiên", tokens: ["新羅", "高麗", "朝鮮"] },
-  { id: "thatdich", name: "Thất dịch · Khuyết dịch (失譯 · 闕譯)", period: "Không rõ dịch giả", tokens: ["失譯", "闕譯"] },
-  { id: "unknown", name: "Chưa rõ (Khuyết triều đại / Hiện đại / Ấn Độ)", period: "Không ghi triều đại đầu dòng", tokens: [], isFallback: true },
+  { id: "trieutien", name: "Tân La, Cao Ly, Triều Tiên (新羅, 高麗, 朝鮮)", period: "Phật giáo Triều Tiên", tokens: ["新羅", "高麗", "朝鮮"] },
+  { id: "thatdich", name: "Thất dịch, Khuyết dịch (失譯, 闕譯)", period: "Không rõ dịch giả", tokens: ["失譯", "闕譯"] },
+  { id: "unknown", name: "Chưa rõ (Khuyết triều đại, Hiện đại, Ấn Độ)", period: "Không ghi triều đại đầu dòng", tokens: [], isFallback: true },
 ];
 
 const NAMED_DYNASTIES = CBETA_DYNASTIES.filter((d) => !d.isFallback);
@@ -376,7 +377,7 @@ export function SelectorDrawer({
                   <strong className="text-[#F3E6CC]">{m.vn} · </strong>
                 ) : null}
                 <span className="han-text text-[#F3E6CC]">{m.han}</span>
-                {m.tacGia && <span className="text-[#CFB48E]"> · {m.tacGia}</span>}
+                {m.tacGia && <span className="text-[#CFB48E]"> · {formatBylineLabel(m.tacGia)}</span>}
               </div>
               {inDb ? (
                 <button

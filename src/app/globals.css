@@ -166,10 +166,10 @@ mark.bg-\[\#8E1B22\] {
   font-family: "Gentium Plus", "Noto Serif", "Times New Roman", Georgia, serif;
 }
 
-/* C3: Nạp đủ phông CJK cơ bản + Plangothic (hỗ trợ trọn khối chữ Hán mở rộng B đến J) */
+/* C3 & M3: Đặt phông Latin đủ dấu (Gentium Plus / Noto Serif) trước phông CJK để chữ Pāli/Latin cùng dòng không dùng phông Hán; Plangothic hỗ trợ trọn khối CJK mở rộng B–J */
 .han-text {
-  font-family: "Noto Serif TC", "Noto Serif CJK TC", "Plangothic", "BabelStone Han", "TH-Tshyn-P0", "TH-Tshyn-P1", "TH-Tshyn-P2", "PMingLiU", "PMingLiU-ExtB", "Songti TC", "STSong", serif;
-  letter-spacing: 0.03em;
+  font-family: "Gentium Plus", "Noto Serif", "Noto Serif TC", "Noto Serif CJK TC", "Plangothic", "BabelStone Han", "TH-Tshyn-P0", "TH-Tshyn-P1", "TH-Tshyn-P2", "PMingLiU", "PMingLiU-ExtB", "Songti TC", "STSong", serif;
+  letter-spacing: 0.02em;
 }
 
 /* M3: Chữ Pāli và Phạn có dấu luôn dùng phông Latin đủ dấu (Gentium Plus / Noto Serif), không rơi sang phông chữ Hán */

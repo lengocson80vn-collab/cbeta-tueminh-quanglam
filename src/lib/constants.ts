@@ -115,7 +115,7 @@ export const GROUP_B_BLOCKED_CODES = new Set<string>();
 
 export const DYNASTIES = [
   { id: "donghan", name: "Đông Hán", start: 25, end: 220 },
-  { id: "hautan", name: "Hậu Tần (Diêu Tần)", start: 384, end: 417 },
+  { id: "hautan", name: "Hậu Tần, Diêu Tần", start: 384, end: 417 },
   { id: "duong", name: "Nhà Đường", start: 618, end: 907 },
   { id: "tong", name: "Nhà Tống", start: 960, end: 1279 },
 ];

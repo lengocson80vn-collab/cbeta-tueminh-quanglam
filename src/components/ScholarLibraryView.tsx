@@ -451,8 +451,24 @@ export function ScholarLibraryView({
                             </span>
                             <span className="px-2 py-0.5 rounded bg-[#432817] text-[#F2BE5C] font-bold">
                               {m.matchMode === "term"
-                                ? tx(uiLang, `Khớp theo thuật ngữ (${m.matchedField.replace(/^Khớp theo thuật ngữ\s*/i, "").replace(/^\(|\)$/g, "") || m.matchedField})`, `Term match (${m.matchedField})`, `術語比對（${m.matchedField}）`)
-                                : tx(uiLang, `Độ khớp ${m.score}% (${m.matchedField})`, `${m.score}% match (${m.matchedField})`, `吻合度 ${m.score}%（${m.matchedField}）`)}
+                                ? (() => {
+                                    const termClean = m.matchedField
+                                      .replace(/^Khớp theo thuật ngữ\s*:?\s*/i, "")
+                                      .replace(/^\(|\)$/g, "")
+                                      .trim();
+                                    return tx(
+                                      uiLang,
+                                      `Khớp theo thuật ngữ: ${termClean || m.matchedField}`,
+                                      `Term match: ${termClean || m.matchedField}`,
+                                      `術語比對：${termClean || m.matchedField}`
+                                    );
+                                  })()
+                                : tx(
+                                    uiLang,
+                                    `Độ khớp ${m.score}% · ${m.matchedField}`,
+                                    `${m.score}% match · ${m.matchedField}`,
+                                    `吻合度 ${m.score}% · ${m.matchedField}`
+                                  )}
                             </span>
                           </div>
                           <h3 className="text-base font-extrabold sutra-serif text-[#F3E6CC] mt-1">{m.title}</h3>
@@ -833,7 +849,10 @@ export function ScholarLibraryView({
                       </div>
                     );
                   }
-                  return matchedPages.map((pg) => (
+                  const isExcerptBook = activeBook.pages.length < activeBook.totalPages;
+                  return matchedPages.map((pg) => {
+                    const seqIdx = activeBook.pages.indexOf(pg) + 1;
+                    return (
                     <article
                       key={pg.page}
                       data-book-page={pg.page}
@@ -861,7 +880,11 @@ export function ScholarLibraryView({
                                 : "bg-[#FAF4E8] border-[#D4B47C] text-[#4A250E]"
                             }`}
                           >
-                            {tx(uiLang, "Trang", "Page", "頁")} {pg.page} / {activeBook.totalPages}
+                            {isExcerptBook
+                              ? `${tx(uiLang, "Đoạn", "Excerpt", "節錄")} ${seqIdx} / ${activeBook.pages.length}${
+                                  pg.page !== seqIdx ? ` · ${tx(uiLang, "tr.", "p.", "頁")} ${pg.page}` : ""
+                                }`
+                              : `${tx(uiLang, "Trang", "Page", "頁")} ${pg.page} / ${activeBook.pages.length}`}
                           </span>
                           <button
                             type="button"
@@ -882,7 +905,8 @@ export function ScholarLibraryView({
                         {pg.text}
                       </p>
                     </article>
-                  ));
+                    );
+                  });
                 })()}
               </div>
             </div>

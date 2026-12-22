@@ -164,9 +164,10 @@ export function DaiTangReader({
   const [parallelsLoading, setParallelsLoading] = useState(false);
   const [parallelSourceLabel, setParallelSourceLabel] = useState("");
 
-  // Phiên âm Hán–Việt
+  // Phiên âm Hán Việt
   const [showHv, setShowHv] = useState(false);
   const [hvLines, setHvLines] = useState<string[] | null>(null);
+  const [hvSource, setHvSource] = useState<string>("");
   const [hvLoading, setHvLoading] = useState(false);
 
   // Nghe đọc kinh (Audio TTS)
@@ -292,6 +293,9 @@ export function DaiTangReader({
       const data = await res.json();
       const arr = Array.isArray(data.readings) ? (data.readings as string[]) : [];
       setHvLines(arr);
+      if (typeof data.source === "string" && data.source) {
+        setHvSource(data.source);
+      }
       return arr;
     } catch {
       return [];
@@ -528,8 +532,7 @@ export function DaiTangReader({
 
   const dictResolved = useMemo(() => resolveMultilingualQuery(dictTerm, dictionary), [dictTerm, dictionary]);
 
-  const renderHighlighted = (rawChu: string, counterRef: { current: number }) => {
-    const chu = prefs.hanScript === "simp" ? tradToSimp(rawChu) : rawChu;
+  const renderHighlighted = (chu: string, counterRef: { current: number }) => {
     if (!effectiveHighlight || !chu.includes(effectiveHighlight)) return chu;
     const parts = chu.split(new RegExp(`(${escapeRegExp(effectiveHighlight)})`, "g"));
     return parts.map((part, idx) => {
@@ -833,6 +836,20 @@ export function DaiTangReader({
           "提示：點選「顯示漢越音」可逐句對照讀音；選取經文即可複製 CBETA 引用、儲存筆記或查詢五語辭典。"
         )}
       </p>
+      {showHv && (
+        <p className="text-[11px] text-[#6B4A2E] bg-[#FFF8EB] border border-[#D8BE92] rounded-lg px-3 py-1.5 no-print">
+          <strong>{tx(uiLang, "Nguồn âm Hán Việt:", "Sino-Vietnamese source:", "漢越音來源：")}</strong>{" "}
+          {hvSource ||
+            "Unicode Unihan kVietnamese (Hội Bảo tồn Di sản Chữ Nôm / Từ điển Hán Việt Thiều Chửu) & hiệu đính từ ghép Phật học"}
+          .{" "}
+          {tx(
+            uiLang,
+            "Chữ chưa có trong bảng nguồn được đánh dấu [?].",
+            "Characters absent from the source are marked [?].",
+            "來源未收錄之字標記為 [?]。"
+          )}
+        </p>
+      )}
       </div>
 
       {/* Thanh nổi Chép kèm trích dẫn chuẩn học thuật khi bôi đen */}
@@ -879,6 +896,19 @@ export function DaiTangReader({
             const firstLb = d.s[0][0];
             const isBookmarked = bookmarkedAnchors.has(firstLb);
             const fullParaText = d.s.map(([, c]) => c).join("");
+            const displayChunks = (() => {
+              if (prefs.hanScript !== "simp") return d.s.map(([, c]) => c);
+              const fullSimp = tradToSimp(fullParaText);
+              if (fullSimp.length === fullParaText.length) {
+                let off = 0;
+                return d.s.map(([, c]) => {
+                  const part = fullSimp.slice(off, off + c.length);
+                  off += c.length;
+                  return part;
+                });
+              }
+              return d.s.map(([, c]) => tradToSimp(c));
+            })();
             return (
               <div
                 key={x}
@@ -898,7 +928,7 @@ export function DaiTangReader({
                   {prefs.showLineNumbers && (
                     <span className="line-anchor mr-2 select-none">{firstLb}</span>
                   )}
-                  {d.s.map(([dong, chu], y) => (
+                  {d.s.map(([dong], y) => (
                     <span
                       key={y}
                       id={dong}
@@ -906,7 +936,7 @@ export function DaiTangReader({
                       title={`${kinh.id}, tr. ${dong}`}
                       className="target:bg-[#8E1B22]/70 target:text-[#FFE7A8] target:px-0.5 rounded"
                     >
-                      {renderHighlighted(chu, matchCounter)}
+                      {renderHighlighted(displayChunks[y], matchCounter)}
                     </span>
                   ))}
                   <button

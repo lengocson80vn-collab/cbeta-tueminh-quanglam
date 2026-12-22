@@ -3,6 +3,7 @@
 import React from "react";
 import { ExternalLink, ArrowLeftRight, Loader2 } from "lucide-react";
 import type { ParallelItem } from "@/app/api/parallels/route";
+import { hasCjk } from "@/lib/indic";
 import { tx, useUiLang } from "@/lib/ui-i18n";
 
 interface ParallelsPanelProps {
@@ -99,7 +100,7 @@ export function ParallelsPanel({
                 <div className="text-[#F3E6CC] leading-snug">
                   {item.translatedTitle && <strong>{item.translatedTitle}</strong>}
                   {item.originalTitle && item.originalTitle !== item.translatedTitle && (
-                    <span className="text-[#CFB48E] han-text">
+                    <span className={`text-[#CFB48E] ${hasCjk(item.originalTitle) ? "han-text" : "pali-text"}`}>
                       {item.translatedTitle ? " · " : ""}
                       {item.originalTitle}
                     </span>

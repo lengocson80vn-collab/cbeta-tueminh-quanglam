@@ -511,14 +511,34 @@ export function StudyPathAndCompare() {
                   <div className="text-[11px] text-[#CFB48E]">{sub}</div>
                 </div>
                 {items.length ? (
-                  items.map((item) => (
+                  items.map((item) => {
+                    const badgeLabel =
+                      item.langBadge === "CBETA Hán + Âm Hán Việt"
+                        ? tx(uiLang, "CBETA Hán + Âm Hán Việt", "CBETA Chinese + Sino-Vietnamese", "CBETA 漢文 + 越音")
+                        : item.langBadge === "Pāli và Anh song ngữ"
+                          ? tx(uiLang, "Pāli và Anh song ngữ", "Bilingual Pāli & English", "巴英雙語對照")
+                          : item.langBadge;
+                    const subtitleParts = item.subtitle.split(/([\u3400-\u9fff\u{20000}-\u{323af}]+)/u).filter(Boolean);
+                    return (
                     <div key={item.id} className="p-3 rounded-lg bg-white border border-[#5F3D23] space-y-1.5">
                       <div className="font-bold text-xs sm:text-sm text-[#F2BE5C]">{item.title}</div>
-                      <div className={`text-[11px] text-[#CFB48E] ${item.isPali ? "pali-text" : "han-text"}`}>{item.subtitle}</div>
+                      <div className="text-[11px] text-[#CFB48E]">
+                        {item.isPali ? (
+                          <span className="pali-text">{item.subtitle}</span>
+                        ) : (
+                          subtitleParts.map((part, pIdx) =>
+                            /[\u3400-\u9fff\u{20000}-\u{323af}]/u.test(part) ? (
+                              <span key={pIdx} className="han-text">{part}</span>
+                            ) : (
+                              <span key={pIdx} className="pali-text">{part}</span>
+                            )
+                          )
+                        )}
+                      </div>
                       <p className="text-xs leading-relaxed text-[#F3E6CC]">{item.why}</p>
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                         <span className="px-2 py-1 rounded bg-[#432817] text-[10px] font-semibold text-[#F2BE5C]">
-                          {item.langBadge}
+                          {badgeLabel}
                         </span>
                         <a
                           href={item.href}
@@ -528,7 +548,8 @@ export function StudyPathAndCompare() {
                         </a>
                       </div>
                     </div>
-                  ))
+                    );
+                  })
                 ) : (
                   <p className="text-xs text-[#CFB48E] italic">
                     {tx(uiLang, "Chưa có kinh ở bậc này cho bộ lọc hiện tại.", "No scriptures at this level for the selected tradition.", "此傳承在此階段尚無推薦經典。")}

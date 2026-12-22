@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { ALL_CANONS, CANONS_GROUP_A, CANONS_GROUP_B, CATEGORIES_22 } from "@/lib/constants";
+import { formatBylineLabel } from "@/lib/cbeta-labels";
 import { filterAndRankMuc } from "@/lib/cbeta-vn-names";
 import { tx, useUiLang } from "@/lib/ui-i18n";
 import type { MucKinh } from "@/lib/daitang";
@@ -220,7 +221,7 @@ export function DaiTangList({
             <span className="han-text text-sm">{m.han}</span>
             {m.vn && <strong>{m.vn}</strong>}
             <span className="text-[#CFB48E] ml-auto">
-              {m.tacGia ? `${m.tacGia} · ` : ""}
+              {m.tacGia ? `${formatBylineLabel(m.tacGia)} · ` : ""}
               {m.juans.length} {tx(uiLang, "quyển", "fasc.", "卷")}
             </span>
           </a>

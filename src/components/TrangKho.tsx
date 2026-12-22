@@ -78,25 +78,25 @@ export function TrangKho({
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
               aria-expanded={menuOpen}
-              aria-label="Menu"
+              aria-label={tx(uiLang, "Mở danh mục trang", "Open navigation menu", "開啟導覽選單")}
               className="lg:hidden inline-flex items-center justify-center gap-1.5 px-3 min-h-[44px] min-w-[44px] rounded-lg bg-[#8E1B22] hover:bg-[#70141A] border border-[#F5C663]/60 text-[#FFE7A8] text-xs font-bold shrink-0 cursor-pointer"
             >
               {menuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-              <span>Menu</span>
+              <span>{tx(uiLang, "Menu", "Menu", "選單")}</span>
             </button>
           </div>
         </div>
 
-        {/* Thanh menu đầy đủ 10 mục trên máy tính (lg+) */}
+        {/* Thanh menu đầy đủ 10 mục trên máy tính (lg+, T1: nằm gọn 1 hàng ở 1366 & 1440 như trang chính) */}
         <nav aria-label="Điều hướng" className="hidden lg:block bg-[#8E1B22] border-t border-[#F5C663]/25">
-          <div className="max-w-6xl mx-auto px-3 py-1.5 flex flex-wrap items-center justify-center gap-1 font-bold text-xs uppercase tracking-wide">
+          <div className="max-w-[1340px] mx-auto px-3 py-1.5 flex flex-wrap xl:flex-nowrap items-center justify-center gap-0.5 xl:gap-1 font-bold text-[11px] xl:text-xs uppercase tracking-tight xl:tracking-wide whitespace-nowrap">
             {allLinks.map((item) => {
               const active = isActive(item.href);
               return (
                 <a
                   key={item.href}
                   href={item.href}
-                  className={`inline-flex items-center gap-1.5 px-2.5 min-h-[36px] rounded transition ${
+                  className={`inline-flex items-center gap-1.5 px-2 xl:px-2.5 min-h-[38px] rounded transition shrink-0 ${
                     item.isSelector
                       ? "bg-[#4A1A0C] hover:bg-[#361106] border border-[#F5C663]/40 text-[#FFE7A8] mr-1"
                       : active
@@ -104,7 +104,7 @@ export function TrangKho({
                         : "text-white hover:bg-[#70141A]"
                   }`}
                 >
-                  {item.isSelector && <Layers className="w-3.5 h-3.5" />}
+                  {item.isSelector && <Layers className="w-3.5 h-3.5 shrink-0" />}
                   <span>{item.label}</span>
                 </a>
               );

@@ -6,7 +6,29 @@ import { iastToDevanagari, normalizeSearchText, tradToSimp } from "@/lib/indic";
 import { tx, useUiLang } from "@/lib/ui-i18n";
 import { prepareIndicPayload } from "./AudioPlayerBar";
 import { EditModal } from "./EditModal";
-import type { AudioLang, MemberAccount, TueMinhDatabase } from "@/types/tueminh";
+import type { AudioLang, MemberAccount, TueMinhDatabase, UILang } from "@/types/tueminh";
+
+const DICT_TOPIC_I18N: Record<string, { en: string; zh: string }> = {
+  "Tất cả": { en: "All", zh: "全部" },
+  "Bát-nhã & Trung Quán": { en: "Prajñāpāramitā & Madhyamaka", zh: "般若與中觀" },
+  "Giáo lý Cốt lõi": { en: "Core Teachings", zh: "核心教理" },
+  "Nhân danh & Địa danh": { en: "Names & Places", zh: "人名與地名" },
+  "Thực hành & Thiền quán": { en: "Practice & Meditation", zh: "修行與禪觀" },
+  "Tịnh Độ": { en: "Pure Land", zh: "淨土" },
+  "Tịnh Độ Tông": { en: "Pure Land School", zh: "淨土宗" },
+  "Thiền tông": { en: "Chan / Zen", zh: "禪宗" },
+  "Thiền học & Thực hành": { en: "Meditation & Practice", zh: "禪學與實修" },
+  "Duy Thức": { en: "Yogācāra", zh: "唯識" },
+  "Giới luật": { en: "Vinaya & Precepts", zh: "戒律" },
+  "Nghiên cứu Kinh điển": { en: "Scriptural Studies", zh: "經典研究" },
+};
+
+function translateDictTopic(uiLang: UILang, topic: string): string {
+  if (uiLang === "vi") return topic;
+  const hit = DICT_TOPIC_I18N[topic];
+  if (hit) return uiLang === "en" ? hit.en : hit.zh;
+  return topic;
+}
 
 interface DictionaryViewProps {
   adminArea?: boolean;
@@ -305,7 +327,7 @@ export function DictionaryView({
                   : "bg-[#2A170D] border-[#5F3D23] hover:border-[#E0A94A]"
               }`}
             >
-              {tp === "Tất cả" ? tx(uiLang, "Tất cả", "All", "全部") : tp}
+              {translateDictTopic(uiLang, tp)}
             </button>
           ))}
         </div>
@@ -373,7 +395,9 @@ export function DictionaryView({
             <>
               <div className="flex flex-wrap justify-between items-start gap-2 pb-3 border-b border-[#5F3D23]">
                 <div>
-                  <span className="px-2 py-0.5 rounded-full bg-[#432817] text-[#F2BE5C] font-bold">{activeEntry.topic}</span>
+                  <span className="px-2 py-0.5 rounded-full bg-[#432817] text-[#F2BE5C] font-bold">
+                    {translateDictTopic(uiLang, activeEntry.topic)}
+                  </span>
                   <h2 className="text-xl sm:text-2xl font-extrabold sutra-serif text-[#F3E6CC] mt-1">{activeEntry.hv}</h2>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -430,7 +454,7 @@ export function DictionaryView({
                     </button>
                   </div>
                   {(() => {
-                    const simp = activeEntry.hanSimp || tradToSimp(activeEntry.han);
+                    const simp = tradToSimp(activeEntry.han || activeEntry.hanSimp || "");
                     return (
                       <div className="han-text text-base font-bold text-[#F2BE5C]">
                         <span>{tx(uiLang, "Phồn:", "Trad:", "繁：")} {activeEntry.han}</span>
