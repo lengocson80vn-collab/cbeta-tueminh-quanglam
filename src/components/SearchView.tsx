@@ -817,8 +817,8 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                 setScopeWorksInput(e.target.value);
                 setCbetaPage(1);
               }}
-              placeholder="Mã kinh (VD: T0251, T0235)"
-              className="w-44 px-2 py-1 rounded border border-[#5F3D23] bg-[#1F120A] text-[#F3E6CC] text-[11px] font-mono"
+              placeholder="Mã kinh (VD: T0251)"
+              className="w-full sm:w-44 px-2.5 min-h-[40px] sm:min-h-0 py-1 rounded border border-[#5F3D23] bg-[#1F120A] text-[#F3E6CC] text-[11px] font-mono"
             />
             {activeFilterCount > 0 && (
               <button
