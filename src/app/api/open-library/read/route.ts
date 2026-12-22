@@ -79,19 +79,52 @@ async function readWikisource(lang: "vi" | "zh", title: string): Promise<OpenBoo
     if (paragraphs.length >= 260) break;
   }
 
-  // Tìm các trang con (chương/quyển) thuộc bộ sách này: dạng "Tên sách/Chương 1"
+  // B20: Trích trang con (chương/quyển) theo ĐÚNG THỨ TỰ xuất hiện trong văn bản HTML (tránh thứ tự A-Z của prop=links) và loại trùng lặp
   const prefix = `${resolvedTitle}/`;
   const subpages: { title: string; label: string }[] = [];
   const seenSub = new Set<string>();
-  for (const lk of data.parse.links || []) {
-    if (lk.ns !== 0 || !lk["*"] || lk.exists === undefined) continue;
-    const target = lk["*"];
-    if (target.startsWith(prefix) && !seenSub.has(target)) {
-      seenSub.add(target);
-      subpages.push({
-        title: target,
-        label: target.slice(prefix.length).replace(/_/g, " "),
-      });
+  const seenLabelNorm = new Set<string>();
+  const existingLinks = new Set<string>(
+    (data.parse.links || [])
+      .filter((lk) => lk.ns === 0 && lk["*"] && lk.exists !== undefined)
+      .map((lk) => lk["*"] as string)
+  );
+
+  const pushSubpage = (target: string, anchorText?: string) => {
+    const cleanTarget = target.replace(/_/g, " ").trim();
+    if (!cleanTarget.startsWith(prefix)) return;
+    if (existingLinks.size > 0 && !existingLinks.has(cleanTarget)) return;
+    if (seenSub.has(cleanTarget)) return;
+    const rawLabel = cleanTarget.slice(prefix.length).trim();
+    const displayLabel = (anchorText || rawLabel).replace(/\s+/g, " ").trim();
+    const normKey = rawLabel.replace(/\s+/g, "");
+    if (seenLabelNorm.has(normKey)) return;
+    // Tránh trùng chương chuyển hướng cùng số phẩm (VD: 自序品第一 và 行由品第一 trong Đàn Kinh)
+    const chapterNumMatch = rawLabel.match(/第([一二三四五六七八九十百千\d]+)[品章卷回節]/);
+    if (chapterNumMatch && seenLabelNorm.has(`num:${chapterNumMatch[1]}`)) return;
+    seenSub.add(cleanTarget);
+    seenLabelNorm.add(normKey);
+    if (chapterNumMatch) seenLabelNorm.add(`num:${chapterNumMatch[1]}`);
+    subpages.push({ title: cleanTarget, label: displayLabel || rawLabel });
+  };
+
+  for (const a of doc.querySelectorAll("a[href]")) {
+    const href = String(a.getAttribute("href") || "");
+    const m = href.match(/^\/wiki\/([^#?]+)/);
+    if (!m) continue;
+    try {
+      const decoded = decodeURIComponent(m[1]).replace(/_/g, " ");
+      pushSubpage(decoded, a.textContent || "");
+    } catch {
+      // ignore malformed uri
+    }
+  }
+
+  // Bổ sung nếu có trang con trong prop=links chưa nằm trong danh sách thẻ <a>
+  if (subpages.length === 0) {
+    for (const lk of data.parse.links || []) {
+      if (lk.ns !== 0 || !lk["*"] || lk.exists === undefined) continue;
+      pushSubpage(lk["*"]);
     }
   }
 

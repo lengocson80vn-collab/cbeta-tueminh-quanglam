@@ -2,7 +2,8 @@
 
 import { EditModal } from "./EditModal";
 import { OpenLibraryPanel } from "./OpenLibraryPanel";
-import React, { useState } from "react";
+import type { AudioTrackPayload } from "./AudioPlayerBar";
+import React, { useEffect, useState } from "react";
 import { Search, Headphones, BookOpen, Quote, ArrowLeft, Eye, Upload, Globe, Library } from "lucide-react";
 import { hasCjk, stripDiacritics } from "@/lib/indic";
 import { extractDocxParagraphs } from "@/lib/docx";
@@ -28,6 +29,7 @@ interface ScholarLibraryViewProps {
   user: MemberAccount | null;
   onJumpSutra: (sid: string, pid?: string) => void;
   onListenBook: (book: LibraryBook) => void;
+  onPlayAudioTrack?: (track: AudioTrackPayload) => void;
   onDbUpdated: (db: TueMinhDatabase) => void;
   onOpenAuth: () => void;
   showToast: (msg: string) => void;
@@ -41,6 +43,7 @@ export function ScholarLibraryView({
   user,
   onJumpSutra,
   onListenBook,
+  onPlayAudioTrack,
   onDbUpdated,
   onOpenAuth,
   showToast,
@@ -548,7 +551,7 @@ export function ScholarLibraryView({
           )}
 
           {libMode === "open" && !activeBook ? (
-            <OpenLibraryPanel onListenBook={onListenBook} showToast={showToast} />
+            <OpenLibraryPanel onListenBook={onListenBook} onPlayAudioTrack={onPlayAudioTrack} showToast={showToast} />
           ) : !activeBook ? (
           <div className="space-y-4">
             <div className="rounded-xl bg-white border border-[#5F3D23] p-3.5 sm:p-4 flex flex-col sm:flex-row flex-wrap gap-2">
@@ -565,23 +568,25 @@ export function ScholarLibraryView({
               >
                 <option value="all">Tất cả Chủ đề</option>
                 <option value="Nghiên cứu Kinh điển">Nghiên cứu Kinh điển</option>
-                <option value="Đối chiếu Pāli – Hán">Đối chiếu Pāli – Hán</option>
+                <option value="Đối chiếu Pāli – Hán">Đối chiếu Pāli và Hán</option>
                 <option value="Thiền học & Thực hành">Thiền học &amp; Thực hành</option>
                 <option value="Lịch sử Phật giáo">Lịch sử Phật giáo</option>
               </select>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredBooks.map((bk) => (
+              {filteredBooks.map((bk) => {
+                const isPartial = bk.pages.length < bk.totalPages;
+                return (
                 <div
                   key={bk.id}
                   className="rounded-xl bg-white border border-[#5F3D23] hover:border-[#E0A94A] p-4 flex flex-col justify-between gap-3 shadow-xs"
                 >
                   <div className="space-y-2">
                     <div className="flex items-start gap-3">
-                      <div className="w-14 h-20 rounded-md buddhist-banner-bg border border-[#F5C663]/60 text-[#FFE7A8] p-1.5 flex flex-col justify-between shrink-0 shadow">
-                        <span className="font-mono text-[10px]">{bk.year}</span>
-                        <span className="sutra-serif font-bold text-[11px] leading-tight line-clamp-3">
+                      <div className="w-14 h-20 rounded-md buddhist-banner-bg border border-[#F5C663]/60 p-1.5 flex flex-col justify-between shrink-0 shadow">
+                        <span className="font-mono text-[10px] text-[#FFE7A8]">{bk.year}</span>
+                        <span className="sutra-serif font-bold text-[11px] leading-tight line-clamp-3 text-[#FFE7A8]">
                           {bk.title.split(" ").slice(0, 3).join(" ")}
                         </span>
                       </div>
@@ -600,7 +605,8 @@ export function ScholarLibraryView({
                     <p className="text-[#CFB48E] leading-relaxed">{bk.summary}</p>
                     <div className="pt-1.5 border-t border-[#5F3D23] text-[#CFB48E] space-y-0.5">
                       <div>
-                        NXB: <strong>{bk.publisher}</strong> ({bk.place}, {bk.year}) · {bk.totalPages} trang
+                        NXB: <strong>{bk.publisher}</strong> ({bk.place}, {bk.year}) ·{" "}
+                        <strong>{isPartial ? `Trích ${bk.pages.length} đoạn` : `${bk.pages.length} trang`}</strong>
                       </div>
                       <div className="font-mono">ISBN: {bk.isbn}</div>
                     </div>
@@ -610,7 +616,7 @@ export function ScholarLibraryView({
                     <button
                       type="button"
                       onClick={() => setActiveBookId(bk.id)}
-                      className="flex-1 py-1.5 rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                      className="flex-1 min-h-[44px] sm:min-h-[36px] py-1.5 rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <BookOpen className="w-3.5 h-3.5" /> Đọc Online
                     </button>
@@ -620,21 +626,22 @@ export function ScholarLibraryView({
                         setActiveBookId(bk.id);
                         onListenBook(bk);
                       }}
-                      className="px-2.5 py-1.5 rounded-lg bg-[#D97706] hover:bg-[#B45309] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
+                      className="px-3 min-h-[44px] sm:min-h-[36px] py-1.5 rounded-lg bg-[#D97706] hover:bg-[#B45309] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Headphones className="w-3.5 h-3.5" /> Nghe
                     </button>
                     <button
                       type="button"
                       onClick={() => setCiteBookModal({ book: bk })}
-                      className="px-2.5 py-1.5 rounded-lg border border-[#5F3D23] bg-[#2A170D] font-semibold cursor-pointer"
+                      className="px-3 min-h-[44px] sm:min-h-[36px] py-1.5 rounded-lg border border-[#5F3D23] bg-[#2A170D] font-semibold cursor-pointer"
                     >
                       Chi tiết
                     </button>
                     {adminButtons(bk)}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         ) : (
@@ -644,13 +651,13 @@ export function ScholarLibraryView({
                 <button
                   type="button"
                   onClick={() => setActiveBookId(null)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#5F3D23] bg-[#2A170D] hover:border-[#E0A94A] font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 min-h-[44px] sm:min-h-[36px] rounded border border-[#5F3D23] bg-[#2A170D] hover:border-[#E0A94A] font-semibold cursor-pointer shrink-0"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" /> Kệ sách
                 </button>
                 <div className="min-w-0">
-                  <div className="font-extrabold text-sm sutra-serif truncate">{activeBook.title}</div>
-                  <div className="text-[#CFB48E] truncate">
+                  <div className="font-extrabold text-sm sutra-serif break-words">{activeBook.title}</div>
+                  <div className="text-[#CFB48E] break-words">
                     {activeBook.author} · {activeBook.publisher} ({activeBook.year}) · ISBN {activeBook.isbn}
                   </div>
                 </div>
@@ -660,8 +667,8 @@ export function ScholarLibraryView({
                 <input
                   value={bookSearch}
                   onChange={(e) => setBookSearch(e.target.value)}
-                  placeholder="Tìm trang trong sách..."
-                  className="w-40 px-2.5 py-1 rounded border border-[#5F3D23] bg-[#2A170D]"
+                  placeholder="Tìm trong sách..."
+                  className="w-40 px-2.5 min-h-[44px] sm:min-h-[34px] rounded border border-[#5F3D23] bg-[#2A170D]"
                 />
                 <div className="inline-flex items-center rounded border border-[#D4B47C] bg-[#FAF4E8] p-0.5 text-xs">
                   {(
@@ -675,7 +682,7 @@ export function ScholarLibraryView({
                       key={val}
                       type="button"
                       onClick={() => setBookTheme(val)}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded font-semibold cursor-pointer ${
+                      className={`inline-flex items-center gap-1 px-2.5 min-h-[40px] sm:min-h-[32px] rounded font-semibold cursor-pointer ${
                         bookTheme === val
                           ? "bg-[#8E1B22] text-white shadow-xs"
                           : "text-[#4A250E] hover:bg-[#EFE2C6]"
@@ -689,14 +696,14 @@ export function ScholarLibraryView({
                 <button
                   type="button"
                   onClick={() => onListenBook(activeBook)}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded bg-[#D97706] hover:bg-[#B45309] text-white font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 min-h-[44px] sm:min-h-[34px] rounded bg-[#D97706] hover:bg-[#B45309] text-white font-bold cursor-pointer"
                 >
-                  <Headphones className="w-3.5 h-3.5" /> Nghe Sách nói (5 ngữ)
+                  <Headphones className="w-3.5 h-3.5" /> Nghe Sách nói
                 </button>
                 <button
                   type="button"
                   onClick={() => setCiteBookModal({ book: activeBook })}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded bg-[#8E1B22] text-white font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 min-h-[44px] sm:min-h-[34px] rounded bg-[#8E1B22] text-white font-bold cursor-pointer"
                 >
                   <Quote className="w-3.5 h-3.5" /> APA / BibTeX
                 </button>
@@ -710,20 +717,35 @@ export function ScholarLibraryView({
                   <div className="font-extrabold text-[#F2BE5C] uppercase pb-1.5 border-b border-[#5F3D23]">
                     Mục lục Sách
                   </div>
-                  {activeBook.pages.map((pg) => (
-                    <button
-                      key={pg.page}
-                      type="button"
-                      onClick={() => {
-                        const el = document.querySelector(`[data-book-page="${pg.page}"]`);
-                        el?.scrollIntoView({ behavior: "smooth", block: "center" });
-                      }}
-                      className="w-full text-left px-2 py-1.5 rounded hover:bg-[#432817] flex justify-between gap-2 cursor-pointer"
-                    >
-                      <span className="truncate">{pg.chapter}</span>
-                      <span className="font-mono font-bold text-[#F2BE5C] shrink-0">tr.{pg.page}</span>
-                    </button>
-                  ))}
+                  {(() => {
+                    // B22: Gộp các dòng mục lục "(tiếp theo)" trùng lặp liên tiếp thành 1 mục có khoảng trang
+                    const groups: { title: string; startPage: number; endPage: number }[] = [];
+                    for (const pg of activeBook.pages) {
+                      const base = pg.chapter.replace(/\s*\(tiếp theo\)\s*$/i, "").trim();
+                      const last = groups[groups.length - 1];
+                      if (last && last.title === base) {
+                        last.endPage = pg.page;
+                      } else {
+                        groups.push({ title: base, startPage: pg.page, endPage: pg.page });
+                      }
+                    }
+                    return groups.map((g) => (
+                      <button
+                        key={`${g.title}-${g.startPage}`}
+                        type="button"
+                        onClick={() => {
+                          const el = document.querySelector(`[data-book-page="${g.startPage}"]`);
+                          el?.scrollIntoView({ behavior: "smooth", block: "center" });
+                        }}
+                        className="w-full text-left px-2 py-2 min-h-[40px] rounded hover:bg-[#432817] flex justify-between gap-2 cursor-pointer"
+                      >
+                        <span className="break-words">{g.title}</span>
+                        <span className="font-mono font-bold text-[#F2BE5C] shrink-0">
+                          {g.startPage === g.endPage ? `tr.${g.startPage}` : `tr.${g.startPage}–${g.endPage}`}
+                        </span>
+                      </button>
+                    ));
+                  })()}
                 </div>
 
                 <div className="rounded-xl bg-white border border-[#5F3D23] p-3.5 space-y-1.5">
@@ -733,7 +755,12 @@ export function ScholarLibraryView({
                   <div><strong>Tác giả:</strong> {activeBook.author}</div>
                   <div><strong>NXB:</strong> {activeBook.publisher} ({activeBook.place})</div>
                   <div><strong>Năm XB:</strong> {activeBook.year} · {activeBook.edition}</div>
-                  <div><strong>Số trang:</strong> {activeBook.totalPages} trang</div>
+                  <div>
+                    <strong>Nội dung hiện có:</strong>{" "}
+                    {activeBook.pages.length < activeBook.totalPages
+                      ? `Trích ${activeBook.pages.length} đoạn`
+                      : `${activeBook.pages.length} trang`}
+                  </div>
                   <div className="font-mono text-[#CFB48E]">ISBN: {activeBook.isbn}</div>
                 </div>
               </aside>
@@ -860,15 +887,17 @@ export function ScholarLibraryView({
       {citeBookModal && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => setCiteBookModal(null)}>
           <div className="max-w-xl w-full rounded-xl bg-white border border-[#5F3D23] shadow-2xl overflow-hidden text-xs" onClick={(e) => e.stopPropagation()}>
-            <div className="px-4 py-3 bg-[#8E1B22] text-white font-bold flex justify-between">
-              <span>Hồ sơ Thư mục &amp; Trích dẫn — {citeBookModal.book.title}</span>
-              <button type="button" onClick={() => setCiteBookModal(null)} className="cursor-pointer">×</button>
+            <div className="px-4 py-3 bg-[#8E1B22] text-white font-bold flex justify-between items-center gap-2">
+              <span className="truncate">Hồ sơ Thư mục &amp; Trích dẫn: {citeBookModal.book.title}</span>
+              <button type="button" onClick={() => setCiteBookModal(null)} className="min-h-[36px] min-w-[36px] cursor-pointer text-base">×</button>
             </div>
             <div className="p-4 space-y-3">
               {(() => {
                 const bk = citeBookModal.book;
                 const pStr = citeBookModal.page ? `, tr. ${citeBookModal.page}` : "";
-                const apa = `${bk.author}. (${bk.year}). ${bk.title} (${bk.edition}). ${bk.place}: ${bk.publisher}${pStr}. ISBN: ${bk.isbn}.`;
+                const cleanEdition = bk.edition ? bk.edition.replace(/^\((.*)\)$/, "$1").replace(/\(/g, "[").replace(/\)/g, "]").trim() : "";
+                const edPart = cleanEdition ? ` (${cleanEdition})` : "";
+                const apa = `${bk.author}. (${bk.year}). ${bk.title}${edPart}. ${bk.place}: ${bk.publisher}${pStr}. ISBN: ${bk.isbn}.`;
                 const chi = `${bk.author}. ${bk.title}. ${bk.place}: ${bk.publisher}, ${bk.year}${pStr}.`;
                 const bib = `@book{${bk.id.toLowerCase().replace("-", "_")}_${bk.year},\n  title={${bk.title}},\n  author={${bk.author}},\n  publisher={${bk.publisher}},\n  year={${bk.year}},\n  isbn={${bk.isbn}}\n}`;
                 return (

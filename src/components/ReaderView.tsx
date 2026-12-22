@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Headphones, Share2, Download, Quote, Bookmark, AlertCircle, Eye, Settings2, PanelLeft, PanelRight } from "lucide-react";
 import { hasCjk, simpToTrad, stripDiacritics } from "@/lib/indic";
 import { resolveMultilingualQuery } from "@/lib/multilingual-search";
+import { recordRecentRead } from "@/lib/reader-prefs";
 import type { MemberAccount, ReadMode, SutraWork, TueMinhDatabase } from "@/types/tueminh";
 
 interface ReaderViewProps {
@@ -45,10 +46,12 @@ export function ReaderView({
   const [mobileTocOpen, setMobileTocOpen] = useState(false);
   const [mobileRefOpen, setMobileRefOpen] = useState(false);
   const [tocTab, setTocTab] = useState<"index" | "juan">("index");
-  const [refTab, setRefTab] = useState<"dict" | "compare" | "ngram" | "member" | "ai">("dict");
+  const [refTab, setRefTab] = useState<"dict" | "compare" | "ngram" | "member">("dict");
+  const [selectedParaId, setSelectedParaId] = useState<string>(sutra.paragraphs[0]?.id || "");
   const [refQuery, setRefQuery] = useState("Bát-nhã");
   const [inSutraFilter, setInSutraFilter] = useState("");
   const [showSettings, setShowSettings] = useState(false);
+  const settingsRef = useRef<HTMLDivElement | null>(null);
   const [eyeCare, setEyeCare] = useState(false);
   const [fontSize, setFontSize] = useState(16);
   const [opts, setOpts] = useState({
@@ -68,6 +71,44 @@ export function ReaderView({
     dynasties: { name: string; hits: number }[];
     error?: string;
   }>({ loading: false, term: "", totalHits: 0, dynasties: [] });
+
+  // B13: Ghi vào danh sách Vừa đọc khi mở kinh trong Đọc Kinh
+  useEffect(() => {
+    setSelectedParaId(sutra.paragraphs[0]?.id || "");
+    recordRecentRead({
+      key: `reader:${sutra.id}`,
+      kind: "cbeta",
+      id: sutra.id,
+      title: sutra.titleVn,
+      subtitle: `${sutra.id} · ${sutra.titleHan}`,
+      juan: sutra.currentJuan || 1,
+      href: `/?view=reader&kinh=${encodeURIComponent(sutra.id)}`,
+    });
+  }, [sutra]);
+
+  // C1: Đóng hộp Hiển thị khi bấm ra ngoài và đóng mọi hộp khi nhấn Esc
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowSettings(false);
+        setPopupInfo(null);
+        setReportAnchor(null);
+        setMobileTocOpen(false);
+        setMobileRefOpen(false);
+      }
+    };
+    const onClickOutside = (e: MouseEvent) => {
+      if (showSettings && settingsRef.current && !settingsRef.current.contains(e.target as Node)) {
+        setShowSettings(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onClickOutside);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onClickOutside);
+    };
+  }, [showSettings]);
 
   useEffect(() => {
     if (refTab !== "ngram") return;
@@ -116,6 +157,7 @@ export function ReaderView({
   }, [refTab, refQuery, db.dictionary]);
 
   const activeTr = sutra.translations.find((t) => t.id === transId) || sutra.translations[0] || null;
+  const selectedPara = sutra.paragraphs.find((p) => p.id === selectedParaId) || sutra.paragraphs[0];
 
   const toggleBookmark = async (paraId: string, anchor: string, hv: string) => {
     if (!user) {
@@ -167,7 +209,9 @@ export function ReaderView({
   };
 
   const copyCite = (anchor?: string) => {
-    const str = `《${sutra.titleHan}》(${sutra.titleVn}) Quyển ${sutra.currentJuan} (CBETA 2026.R3 / Tuệ Minh 2026.1, ${sutra.vol}, no. ${sutra.num}, p. ${anchor || sutra.paragraphs[0].anchor}).`;
+    const rawAnchor = anchor || sutra.paragraphs[0]?.anchor || "";
+    const cleanAnchor = rawAnchor.replace(/^0+(?=\d)/, "");
+    const str = `《${sutra.titleHan}》(${sutra.titleVn}) Quyển ${sutra.currentJuan} (CBETA 2026.R3 / Tuệ Minh 2026.1, ${sutra.vol}, no. ${sutra.num}, p. ${cleanAnchor}).`;
     navigator.clipboard?.writeText(str).catch(() => {});
     setPopupInfo({ title: "Trích dẫn Học thuật chuẩn CBETA & Tuệ Minh", body: str });
     showToast("Đã sao chép Trích dẫn chuẩn!");
@@ -325,7 +369,7 @@ export function ReaderView({
 
       {/* Secondary Action Toolbar */}
       <div className={`${mobileToolsOpen ? "flex" : "hidden lg:flex"} bg-[#2A170D] border-b border-[#5F3D23] px-3 sm:px-4 py-2 flex-wrap items-center justify-between gap-2 text-xs`}>
-        <div className="flex flex-wrap items-center gap-1.5 relative">
+        <div ref={settingsRef} className="flex flex-wrap items-center gap-1.5 relative">
           <button
             type="button"
             onClick={() => setShowSettings((v) => !v)}
@@ -516,7 +560,8 @@ export function ReaderView({
           <div className="max-w-5xl mx-auto space-y-4">
             {visibleParas.map((p) => {
               const vnObj = activeTr?.paragraphs[p.id];
-              const isBm = db.bookmarks.some((b) => b.sutraId === sutra.id && b.paraId === p.id);
+              const isBm = Boolean(user) && db.bookmarks.some((b) => b.sutraId === sutra.id && b.paraId === p.id);
+              const isSelected = selectedPara?.id === p.id;
               const cleanHan = opts.punctuation ? p.han : p.han.replace(/[，。、；：！？「」『』]/g, "");
 
               const hanBlock = (
@@ -607,7 +652,10 @@ export function ReaderView({
                 <article
                   key={p.id}
                   data-para-id={p.id}
-                  className="rounded-xl p-4 border border-[#5F3D23] bg-white shadow-xs space-y-2.5 min-w-0"
+                  onClick={() => setSelectedParaId(p.id)}
+                  className={`rounded-xl p-4 border bg-white shadow-xs space-y-2.5 min-w-0 transition ${
+                    isSelected ? "border-[#D97706] ring-1 ring-[#D97706]/40" : "border-[#5F3D23]"
+                  }`}
                 >
                   <div className="flex flex-wrap justify-between items-center gap-2 text-xs pb-2 border-b border-[#5F3D23]">
                     {opts.lineAnchors && !simpleMode ? (
@@ -685,7 +733,7 @@ export function ReaderView({
 
             <div className="pt-3 border-t border-[#5F3D23] text-xs text-[#CFB48E] flex flex-wrap justify-between gap-2">
               <span>
-                Nguồn Hán văn: <strong>CBETA 2026.R3</strong> ({sutra.baseEdition}) — CC BY-NC-SA 4.0 (Phi lợi nhuận).
+                Nguồn Hán văn: <strong>CBETA 2026.R3</strong> ({sutra.baseEdition}). Giấy phép CC BY-NC-SA 4.0 (Phi lợi nhuận).
               </span>
               <span>{activeTr ? activeTr.label : "Nền Hán + Phiên âm"}</span>
             </div>
@@ -850,14 +898,17 @@ export function ReaderView({
 
                 {refTab === "compare" && (
                   <div className="space-y-2">
-                    <div className="p-2.5 rounded-lg bg-[#2A170D] border border-[#5F3D23]">
-                      <strong className="text-[#F2BE5C]">Pāli:</strong> {sutra.paragraphs[0]?.pali || "Chưa có dữ liệu"}
+                    <div className="text-[11px] font-semibold text-[#F2BE5C]">
+                      Đoạn đang chọn: [{selectedPara?.anchor || "—"}]
                     </div>
                     <div className="p-2.5 rounded-lg bg-[#2A170D] border border-[#5F3D23]">
-                      <strong className="text-[#F2BE5C]">Phạn:</strong> {sutra.paragraphs[0]?.sanskrit || "Chưa có dữ liệu"}
+                      <strong className="text-[#F2BE5C]">Pāli:</strong> {selectedPara?.pali || "Chưa có dữ liệu"}
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-[#2A170D] border border-[#5F3D23]">
+                      <strong className="text-[#F2BE5C]">Phạn:</strong> {selectedPara?.sanskrit || "Chưa có dữ liệu"}
                     </div>
                     <div className="p-2.5 rounded-lg bg-[#2A170D] border border-[#5F3D23] han-text">
-                      <strong>Hán:</strong> {sutra.paragraphs[0]?.han}
+                      <strong>Hán:</strong> {selectedPara?.han}
                     </div>
                   </div>
                 )}

@@ -201,6 +201,19 @@ export function DaiTangReader({
     saveReaderPrefs(next);
   };
 
+  // B12: Khi bật Giản thể, đổi trọn cả tiêu đề kinh ở đầu trang và tác giả chữ Hán
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.querySelectorAll<HTMLElement>("[data-han-trad]").forEach((el) => {
+      const trad = el.getAttribute("data-han-trad") || "";
+      el.textContent = prefs.hanScript === "simp" ? tradToSimp(trad) : trad;
+    });
+    const headerTitle = document.querySelector<HTMLElement>("header strong");
+    if (headerTitle && !kinh.vn && kinh.han) {
+      headerTitle.textContent = prefs.hanScript === "simp" ? tradToSimp(kinh.han) : kinh.han;
+    }
+  }, [prefs.hanScript, kinh.han, kinh.vn]);
+
   // Tải Mục lục Phẩm / Chương (目次) từ /api/cbeta-toc
   useEffect(() => {
     let active = true;
@@ -677,7 +690,11 @@ export function DaiTangReader({
               setPanelOpen(true);
               setPanelTab("parallels");
             }}
-            className="px-3 min-h-[44px] sm:min-h-[36px] rounded-lg border border-[#8E5B2D] bg-[#432817] hover:bg-[#8E1B22] text-[#F2BE5C] font-bold inline-flex items-center gap-1 cursor-pointer"
+            className={`px-3 min-h-[44px] sm:min-h-[36px] rounded-lg border font-bold inline-flex items-center gap-1 cursor-pointer ${
+              panelOpen && panelTab === "parallels"
+                ? "bg-[#8E1B22] border-[#8E1B22] text-white"
+                : "border-[#8E5B2D] bg-[#432817] hover:bg-[#8E1B22] hover:text-white text-[#8E1B22]"
+            }`}
             title="Xem danh sách kinh tương đương Bắc ↔ Nam truyền"
           >
             <ArrowLeftRight className="w-3.5 h-3.5" />

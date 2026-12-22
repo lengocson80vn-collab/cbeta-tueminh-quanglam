@@ -254,7 +254,7 @@ const TERM_COMPARISONS: TermComparison[] = [
     theravada: "Trình bày quy luật 12 nhân duyên (từ Vô minh → Hành → Thức ... → Lão tử) giải thích sự sinh khởi và đoạn diệt của khổ đau mà không cần đấng sáng tạo.",
     mahayana: "Mở rộng từ 12 nhân duyên sang Nghiệp cảm duyên khởi, A-lại-da duyên khởi (Duy Thức), Như Lai Tạng duyên khởi và Pháp giới duyên khởi trùng trùng vô tận (Hoa Nghiêm).",
     refs: [
-      { label: "Đại Duyên Phương Tiện (T0001)", href: "/dai-tang/T0001?quyen=10&q=%E7%B7%A3%E8%B5%B7" },
+      { label: "Đại Duyên Phương Tiện (T0001)", href: "/dai-tang/T0001?quyen=10&q=%E5%9B%A0%E7%B7%A3" },
       { label: "Kinh Đại Duyên (DN 15 · Pāli–Anh)", href: "/kinh-pali/dn15?q=dependent" },
     ],
   },
@@ -384,7 +384,7 @@ const TERM_COMPARISONS: TermComparison[] = [
     refs: [
       { label: "Kinh Đại Bát Niết-bàn (T0374)", href: "/dai-tang/T0374?quyen=27&q=%E4%BD%9B%E6%80%A7" },
       { label: "Kinh Như Lai Tạng (T0666)", href: "/dai-tang/T0666?quyen=1&q=%E5%A6%82%E4%BE%86%E8%97%8F" },
-      { label: "Tăng Chi Bộ (AN 1.49 · Pāli–Anh)", href: "/kinh-pali/an1.49?q=radiant" },
+      { label: "Tăng Chi Bộ (AN 1.41–50 · Pāli và Anh)", href: "/kinh-pali/an1.41-50?q=radiant" },
     ],
   },
   {

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Search,
   BookOpen,
@@ -21,11 +21,13 @@ import {
   type OpenLibraryBook,
 } from "@/lib/open-library";
 import type { OpenBookReadPayload } from "@/app/api/open-library/read/route";
-import type { LibraryBook } from "@/types/tueminh";
-import { stripDiacritics } from "@/lib/indic";
+import type { AudioTrackPayload } from "./AudioPlayerBar";
+import type { AudioLang, LibraryBook } from "@/types/tueminh";
+import { hasCjk, stripDiacritics } from "@/lib/indic";
 
 interface OpenLibraryPanelProps {
   onListenBook: (book: LibraryBook) => void;
+  onPlayAudioTrack?: (track: AudioTrackPayload) => void;
   showToast: (msg: string) => void;
 }
 
@@ -36,14 +38,14 @@ const SOURCE_BADGE_STYLE: Record<OpenBookSource, string> = {
   openlibrary: "bg-sky-900/80 text-sky-200 border border-sky-500/40",
 };
 
-export function OpenLibraryPanel({ onListenBook, showToast }: OpenLibraryPanelProps) {
+export function OpenLibraryPanel({ onListenBook, onPlayAudioTrack, showToast }: OpenLibraryPanelProps) {
   const [query, setQuery] = useState("");
   const [source, setSource] = useState<"all" | OpenBookSource>("all");
   const [lang, setLang] = useState<"all" | "vi" | "zh" | "en">("all");
   const [activeShelf, setActiveShelf] = useState("featured");
   const [books, setBooks] = useState<OpenLibraryBook[]>(FEATURED_OPEN_BOOKS);
   const [loading, setLoading] = useState(false);
-  const [searchedLabel, setSearchedLabel] = useState("Tủ sách Kinh điển Chọn lọc (Public Domain)");
+  const [searchedLabel, setSearchedLabel] = useState("Tủ sách Kinh điển Chọn lọc");
 
   // Reader state
   const [activeBook, setActiveBook] = useState<OpenLibraryBook | null>(null);
@@ -53,6 +55,15 @@ export function OpenLibraryPanel({ onListenBook, showToast }: OpenLibraryPanelPr
   const [textFilter, setTextFilter] = useState("");
   const [eyeCare, setEyeCare] = useState(false);
   const [citeBook, setCiteBook] = useState<OpenLibraryBook | null>(null);
+
+  useEffect(() => {
+    if (!citeBook) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setCiteBook(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [citeBook]);
 
   const runSearch = async (opts?: {
     q?: string;
@@ -80,7 +91,7 @@ export function OpenLibraryPanel({ onListenBook, showToast }: OpenLibraryPanelPr
       setBooks(data.books || []);
       setSearchedLabel(
         opts?.label ||
-          (qVal ? `Kết quả tìm kiếm mở cho “${qVal}”` : "Tủ sách Kinh điển Chọn lọc (Public Domain)")
+          (qVal ? `Kết quả tìm kiếm mở cho “${qVal}”` : "Tủ sách Kinh điển Chọn lọc")
       );
     } catch {
       showToast("Chưa kết nối được thư viện mở, vui lòng thử lại.");
@@ -121,14 +132,43 @@ export function OpenLibraryPanel({ onListenBook, showToast }: OpenLibraryPanelPr
     }
   };
 
+  // B21: Nghe tại chỗ, chọn đúng giọng theo ngôn ngữ của đoạn, tên sách chỉ đọc một lần
   const listenWikisource = () => {
     if (!activeBook || !readData || !readData.paragraphs.length) {
       showToast("Chưa có văn bản để đọc sách nói.");
       return;
     }
+    const bookTitle = readData.title || activeBook.title;
+    const sampleText = readData.paragraphs.slice(0, 3).join(" ");
+    const detectedLang: AudioLang =
+      activeBook.source === "wikisource-zh" || hasCjk(sampleText)
+        ? "zh"
+        : /anh|english|eng/i.test(activeBook.language)
+          ? "en"
+          : "vi";
+
+    if (onPlayAudioTrack) {
+      onPlayAudioTrack({
+        title: bookTitle,
+        initialLang: detectedLang,
+        segments: readData.paragraphs.slice(0, 60).map((text, idx) => {
+          const spoken = idx === 0 ? `${bookTitle}。 ${text}` : text;
+          return {
+            label: `Đoạn ${idx + 1}`,
+            vi: detectedLang === "vi" ? spoken : text,
+            zh: detectedLang === "zh" ? spoken : text,
+            en: detectedLang === "en" ? spoken : text,
+            pali: text,
+            sanskrit: text,
+          };
+        }),
+      });
+      return;
+    }
+
     const syntheticBook: LibraryBook = {
       id: activeBook.id,
-      title: readData.title || activeBook.title,
+      title: bookTitle,
       author: activeBook.author,
       translator: activeBook.sourceLabel,
       publisher: activeBook.publisher,
@@ -142,9 +182,10 @@ export function OpenLibraryPanel({ onListenBook, showToast }: OpenLibraryPanelPr
       summary: activeBook.summary,
       pages: readData.paragraphs.slice(0, 60).map((text, idx) => ({
         page: idx + 1,
-        chapter: readData.title || activeBook.title,
+        chapter: idx === 0 ? bookTitle : `Đoạn ${idx + 1}`,
         text,
-        zh: activeBook.source === "wikisource-zh" ? text : undefined,
+        zh: detectedLang === "zh" ? text : undefined,
+        en: detectedLang === "en" ? text : undefined,
       })),
     };
     onListenBook(syntheticBook);
@@ -166,6 +207,7 @@ export function OpenLibraryPanel({ onListenBook, showToast }: OpenLibraryPanelPr
     const filteredParas = (readData?.paragraphs || []).filter(
       (p) => !textFilter.trim() || stripDiacritics(p).includes(stripDiacritics(textFilter))
     );
+    const displayYear = (readData?.year || activeBook.year || "").trim();
 
     return (
       <div className="space-y-3">
@@ -178,7 +220,7 @@ export function OpenLibraryPanel({ onListenBook, showToast }: OpenLibraryPanelPr
                 setReadData(null);
                 setReadError(null);
               }}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#5F3D23] bg-[#2A170D] hover:border-[#E0A94A] font-semibold cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1 px-3 min-h-[44px] sm:min-h-[36px] rounded border border-[#5F3D23] bg-[#2A170D] hover:border-[#E0A94A] font-semibold cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-3.5 h-3.5" /> Kệ sách mở
             </button>
@@ -187,13 +229,13 @@ export function OpenLibraryPanel({ onListenBook, showToast }: OpenLibraryPanelPr
                 <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${SOURCE_BADGE_STYLE[activeBook.source]}`}>
                   {activeBook.sourceLabel}
                 </span>
-                <span className="font-extrabold text-sm sutra-serif truncate">
+                <span className="font-extrabold text-sm sutra-serif break-words">
                   {readData?.title || activeBook.title}
                 </span>
               </div>
-              <div className="text-[#CFB48E] truncate">
-                {readData?.creator || activeBook.author} · {readData?.publisher || activeBook.publisher} (
-                {readData?.year || activeBook.year})
+              <div className="text-[#CFB48E] break-words">
+                {readData?.creator || activeBook.author} · {readData?.publisher || activeBook.publisher}
+                {displayYear ? ` (${displayYear})` : ""}
               </div>
             </div>
           </div>
@@ -210,8 +252,8 @@ export function OpenLibraryPanel({ onListenBook, showToast }: OpenLibraryPanelPr
                 <button
                   type="button"
                   onClick={() => setEyeCare((v) => !v)}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded border cursor-pointer ${
-                    eyeCare ? "bg-[#3A2415] border-[#D97706] font-bold" : "bg-[#2A170D] border-[#5F3D23]"
+                  className={`inline-flex items-center gap-1 px-3 min-h-[44px] sm:min-h-[34px] rounded border cursor-pointer font-semibold ${
+                    eyeCare ? "bg-[#8E1B22] border-[#8E1B22] text-white" : "bg-white border-[#5F3D23] text-[#23150B]"
                   }`}
                 >
                   <Eye className="w-3.5 h-3.5" /> Giấy cổ
@@ -498,10 +540,10 @@ export function OpenLibraryPanel({ onListenBook, showToast }: OpenLibraryPanelPr
                   src: sh.source,
                   lg: sh.lang,
                   shelfId: sh.id,
-                  label: `${sh.label} — ${sh.description}`,
+                  label: `${sh.label}: ${sh.description}`,
                 });
               }}
-              className={`px-2.5 py-1 rounded-full border cursor-pointer transition-colors ${
+              className={`px-3 min-h-[40px] sm:min-h-[32px] rounded-full border cursor-pointer transition-colors ${
                 activeShelf === sh.id
                   ? "bg-[#8E1B22] text-white border-[#E0A94A] font-bold"
                   : "bg-[#2A170D] border-[#5F3D23] text-[#CFB48E] hover:border-[#E0A94A]"
@@ -547,9 +589,9 @@ export function OpenLibraryPanel({ onListenBook, showToast }: OpenLibraryPanelPr
                       className="w-14 h-20 object-cover rounded-md border border-[#F5C663]/50 shrink-0 bg-[#2A170D]"
                     />
                   ) : (
-                    <div className="w-14 h-20 rounded-md buddhist-banner-bg border border-[#F5C663]/60 text-[#FFE7A8] p-1.5 flex flex-col justify-between shrink-0 shadow">
-                      <span className="font-mono text-[9px] truncate">{bk.language}</span>
-                      <span className="sutra-serif font-bold text-[11px] leading-tight line-clamp-3">
+                    <div className="w-14 h-20 rounded-md buddhist-banner-bg border border-[#F5C663]/60 p-1.5 flex flex-col justify-between shrink-0 shadow">
+                      <span className="font-mono text-[9px] truncate text-[#FFE7A8]">{bk.language}</span>
+                      <span className="sutra-serif font-bold text-[11px] leading-tight line-clamp-3 text-[#FFE7A8]">
                         {bk.title.split(" ").slice(0, 3).join(" ")}
                       </span>
                     </div>
@@ -569,7 +611,8 @@ export function OpenLibraryPanel({ onListenBook, showToast }: OpenLibraryPanelPr
                 <p className="text-[#CFB48E] leading-relaxed line-clamp-3">{bk.summary}</p>
                 <div className="pt-1.5 border-t border-[#5F3D23] text-[#CFB48E] space-y-0.5">
                   <div className="truncate">
-                    Nguồn: <strong>{bk.publisher}</strong> ({bk.year})
+                    Nguồn: <strong>{bk.publisher}</strong>
+                    {bk.year && bk.year.trim() ? ` (${bk.year.trim()})` : ""}
                   </div>
                   <div className="font-mono text-[11px] truncate">
                     {bk.isbn} · {bk.language}

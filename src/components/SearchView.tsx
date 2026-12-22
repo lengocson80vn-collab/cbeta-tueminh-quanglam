@@ -98,9 +98,10 @@ const EMPTY_FACETS: AppliedFacets = { canon: [], category: [], work: [], creator
 let cachedCatalogMuc: MucKinh[] | null = null;
 
 function RenderMarked({ s }: { s: string }) {
+  const clean = String(s || "").replace(/<(?!\/?(?:mark|em)\b)[^>]+>/gi, "");
   return (
     <>
-      {s.split(/<(?:mark|em)>|<\/(?:mark|em)>/).map((part, i) =>
+      {clean.split(/<(?:mark|em)>|<\/(?:mark|em)>/i).map((part, i) =>
         i % 2 ? (
           <mark key={i} className="bg-[#8E1B22] text-[#FFE7A8] px-0.5 rounded">
             {part}
@@ -192,7 +193,21 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
 
   const [similarData, setSimilarData] = useState<CbetaSearchResponse | null>(null);
   const [similarLoading, setSimilarLoading] = useState(false);
+  const [similarPage, setSimilarPage] = useState(1);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const [searchTick, setSearchTick] = useState(0);
+
+  useEffect(() => {
+    if (!showSettings && !mobileFilterOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowSettings(false);
+        setMobileFilterOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showSettings, mobileFilterOpen]);
 
   useEffect(() => {
     if (initialQuery) setQuery(initialQuery);
@@ -227,18 +242,22 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
   const scQuery = useMemo(() => {
     const raw = query.trim();
     if (!raw) return "";
-    // Nếu gõ tiếng Anh / Pāli / Phạn (IAST hoặc Devanāgarī) trực tiếp
+    // Nếu gõ tiếng Anh / Pāli / Phạn / tiếng Việt (có dấu hoặc không dấu)
     if (!hasCjk(raw)) {
       if (scLang === "pli") {
         if (resolved.equivalents.pali.length > 0 && crossLang) return resolved.equivalents.pali[0];
         return devanagariToIast(raw);
       }
       if (scLang === "en") {
-        // Nếu người dùng gõ tiếng Việt có ánh xạ tiếng Anh/Pāli thì dùng từ tiếng Anh để ra nhiều kinh Nikāya
-        if (/[àáảãạăắằẳẵặâấầẩẫậèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵđ]/i.test(raw) && crossLang) {
+        if (crossLang && (resolved.equivalents.en.length > 0 || resolved.equivalents.pali.length > 0)) {
+          const exactEn = resolved.equivalents.en.find((e) => e.toLowerCase() === raw.toLowerCase());
+          if (exactEn) return exactEn;
           return resolved.equivalents.en[0] || resolved.equivalents.pali[0] || raw;
         }
         return devanagariToIast(raw);
+      }
+      if (scLang === "vi" && crossLang && resolved.equivalents.vi.length > 0) {
+        return resolved.equivalents.vi[0];
       }
       return raw;
     }
@@ -372,10 +391,13 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
     setCbetaNotesPage(1);
   };
 
-  // Reset trang & facet khi từ khóa chính thay đổi
+  // Reset trang & tab phụ khi từ khóa chính thay đổi (B15)
   useEffect(() => {
     setCbetaPage(1);
     setCbetaNotesPage(1);
+    setSimilarPage(1);
+    setCbetaNotesData(null);
+    setSimilarData(null);
   }, [cbetaRequestParams?.kieu, cbetaRequestParams?.q, cbetaRequestParams?.q2, cbetaRequestParams?.n]);
 
   // 1. Gọi CBETA Toàn văn + Facet + Dị thể tự + Từ đồng nghĩa
@@ -411,9 +433,9 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
         .then((d: CbetaSearchResponse) => {
           setCbetaData((prev) => ({
             ...d,
-            facets: d.facets || prev?.facets,
-            variants: d.variants ?? prev?.variants,
-            synonyms: d.synonyms ?? prev?.synonyms,
+            facets: cbetaPage === 1 ? d.facets : d.facets || prev?.facets,
+            variants: cbetaPage === 1 ? (d.variants || []) : (d.variants ?? prev?.variants),
+            synonyms: cbetaPage === 1 ? (d.synonyms || []) : (d.synonyms ?? prev?.synonyms),
           }));
         })
         .catch((e) => {
@@ -438,6 +460,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
     effectiveCreator,
     effectiveDynasty,
     effectiveWorks,
+    searchTick,
   ]);
 
   // 2. Gọi CBETA Hiệu chú & Giáp chú (khi mở tab cbetaNotes)
@@ -864,13 +887,25 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                 )}
               </div>
             ))}
-            <button
-              type="button"
-              onClick={() => setAdvRows((r) => [...r, { op: "EXCLUDE", term: "" }])}
-              className="px-3 py-1 rounded border border-[#5F3D23] bg-[#2A170D] font-semibold cursor-pointer"
-            >
-              + Thêm điều kiện Boolean
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setAdvRows((r) => [...r, { op: "EXCLUDE", term: "" }])}
+                className="px-3 min-h-[44px] rounded-lg border border-[#5F3D23] bg-[#2A170D] font-semibold cursor-pointer"
+              >
+                + Thêm điều kiện
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCbetaPage(1);
+                  setSearchTick((t) => t + 1);
+                }}
+                className="px-5 min-h-[44px] rounded-lg bg-[#8E1B22] text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Search className="w-4 h-4" /> Tìm kiếm
+              </button>
+            </div>
           </div>
         )}
 
@@ -881,7 +916,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                 value={near1}
                 onChange={(e) => setNear1(e.target.value)}
                 placeholder="Từ 1 (Việt/Hán/Pāli/Phạn/Anh)"
-                className="flex-1 min-w-[140px] px-3 py-1.5 rounded border border-[#5F3D23]"
+                className="flex-1 min-w-[140px] px-3 min-h-[44px] rounded-lg border border-[#5F3D23]"
               />
               <span className="font-mono font-bold text-[#F2BE5C]">NEAR /</span>
               <input
@@ -890,14 +925,24 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                 max={30}
                 value={nearDist}
                 onChange={(e) => setNearDist(Number(e.target.value) || 12)}
-                className="w-20 px-2 py-1.5 rounded border border-[#5F3D23] font-mono"
+                className="w-20 px-2 min-h-[44px] rounded-lg border border-[#5F3D23] font-mono"
               />
               <input
                 value={near2}
                 onChange={(e) => setNear2(e.target.value)}
                 placeholder="Từ 2 (Việt/Hán/Pāli/Phạn/Anh)"
-                className="flex-1 min-w-[140px] px-3 py-1.5 rounded border border-[#5F3D23]"
+                className="flex-1 min-w-[140px] px-3 min-h-[44px] rounded-lg border border-[#5F3D23]"
               />
+              <button
+                type="button"
+                onClick={() => {
+                  setCbetaPage(1);
+                  setSearchTick((t) => t + 1);
+                }}
+                className="px-5 min-h-[44px] rounded-lg bg-[#8E1B22] text-white font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+              >
+                <Search className="w-4 h-4" /> Tìm kiếm
+              </button>
             </div>
             {(near1.trim() || near2.trim()) && (() => {
               const r1 = resolveMultilingualQuery(near1, db.dictionary);
@@ -1630,14 +1675,25 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                 </div>
               ) : similarData?.error ? (
                 <div className="p-4 bg-white rounded-xl border border-[#8E1B22] text-[#F0A94B]">{similarData.error}</div>
-              ) : similarData?.results?.length ? (
+              ) : similarData?.results?.length ? (() => {
+                const pageSize = 15;
+                const totalItems = similarData.results.length;
+                const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+                const safePage = Math.min(similarPage, totalPages);
+                const pageItems = similarData.results.slice((safePage - 1) * pageSize, safePage * pageSize);
+                return (
                 <>
-                  <div className="p-2.5 rounded-xl bg-[#432817] border border-[#E0A94A]/30 text-[#F2BE5C] font-bold">
-                    Tìm thấy {(similarData.num_found || 0).toLocaleString("vi-VN")} đoạn tương đồng trên toàn tạng CBETA
+                  <div className="p-2.5 rounded-xl bg-[#432817] border border-[#E0A94A]/30 text-[#F2BE5C] font-bold flex flex-wrap justify-between items-center gap-2">
+                    <span>
+                      Tìm thấy {(similarData.num_found || totalItems).toLocaleString("vi-VN")} đoạn tương đồng trên toàn tạng CBETA
+                    </span>
+                    <span className="text-[11px] font-normal text-[#F3E6CC]">
+                      Trang {safePage} / {totalPages}
+                    </span>
                   </div>
-                  {similarData.results.map((r, i) => (
+                  {pageItems.map((r, i) => (
                     <a
-                      key={`${r.work}-${r.lb}-${i}`}
+                      key={`${r.work}-${r.lb}-${safePage}-${i}`}
                       href={r.href}
                       target={r.isExternal ? "_blank" : undefined}
                       rel={r.isExternal ? "noopener noreferrer" : undefined}
@@ -1660,8 +1716,32 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                       </p>
                     </a>
                   ))}
+                  {totalPages > 1 && (
+                    <div className="flex items-center gap-3 pt-1">
+                      <button
+                        type="button"
+                        disabled={safePage <= 1}
+                        onClick={() => setSimilarPage((p) => Math.max(1, p - 1))}
+                        className="px-3 min-h-[44px] rounded-lg border border-[#5F3D23] bg-[#2A170D] disabled:opacity-45 cursor-pointer"
+                      >
+                        ◂ Trang trước
+                      </button>
+                      <span className="text-[#CFB48E]">
+                        Trang {safePage} / {totalPages}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={safePage >= totalPages}
+                        onClick={() => setSimilarPage((p) => Math.min(totalPages, p + 1))}
+                        className="px-3 min-h-[44px] rounded-lg border border-[#5F3D23] bg-[#2A170D] disabled:opacity-45 cursor-pointer"
+                      >
+                        Trang sau ▸
+                      </button>
+                    </div>
+                  )}
                 </>
-              ) : (
+                );
+              })() : (
                 <div className="p-6 text-center bg-white rounded-xl border border-[#5F3D23] text-[#CFB48E]">
                   Nhập đoạn chữ Hán dài hơn 8 ký tự để tìm các câu tương đồng trên toàn tạng CBETA.
                 </div>

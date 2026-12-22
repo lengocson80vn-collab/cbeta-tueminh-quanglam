@@ -27,6 +27,8 @@ export const CATEGORIES_22 = [
 
 export const CBETA_TOTAL_WORKS = 4921;
 export const CBETA_TOTAL_CANONS = 26;
+export const CBETA_GROUP_A_WORKS = 4806;
+export const CBETA_GROUP_A_CANONS = 22;
 export const CBETA_GROUP_B_WORKS = 115;
 export const CBETA_GROUP_B_CANONS = 4;
 

@@ -129,10 +129,10 @@ export function DaiTangList({
             ))}
           </optgroup>
           {activeGroupB.length > 0 && (
-            <optgroup label="Nhóm B · 4 Tạng cận-hiện đại (Mục lục · CBETA Online)">
+            <optgroup label="Nhóm B · 4 Tạng (115 bộ)">
               {activeGroupB.map((c) => (
                 <option key={c.code} value={c.code}>
-                  {c.code} · {c.name} ({canonCounts.get(c.code)}) ↗
+                  {c.code} · {c.name} ({canonCounts.get(c.code)})
                 </option>
               ))}
             </optgroup>

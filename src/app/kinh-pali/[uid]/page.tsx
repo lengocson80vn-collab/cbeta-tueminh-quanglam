@@ -48,13 +48,38 @@ async function fetchJson<T>(url: string): Promise<T | null> {
 }
 
 async function loadPaliSutta(uid: string, preferredAuthor?: string) {
-  const cleanUid = uid.trim().toLowerCase();
+  let cleanUid = uid.trim().toLowerCase();
   if (!/^[a-z0-9._-]+$/i.test(cleanUid)) return null;
 
-  const plexArr = await fetchJson<SuttaplexItem[]>(
-    `https://suttacentral.net/api/suttaplex/${encodeURIComponent(cleanUid)}`
-  );
-  const plex = Array.isArray(plexArr) && plexArr[0] ? plexArr[0] : null;
+  const tryFetchPlex = async (targetUid: string) => {
+    const arr = await fetchJson<SuttaplexItem[]>(
+      `https://suttacentral.net/api/suttaplex/${encodeURIComponent(targetUid)}`
+    );
+    const first = Array.isArray(arr) && arr[0] ? arr[0] : null;
+    return first && first.uid ? first : null;
+  };
+
+  let plex = await tryFetchPlex(cleanUid);
+  if (!plex) {
+    const rangeMatch = cleanUid.match(/^(an|sn)(\d+)\.(\d+)$/);
+    if (rangeMatch) {
+      const prefix = `${rangeMatch[1]}${rangeMatch[2]}`;
+      const num = Number(rangeMatch[3]);
+      const start10 = Math.floor((num - 1) / 10) * 10 + 1;
+      const candidateRanges = [
+        `${prefix}.${start10}-${start10 + 9}`,
+        `${prefix}.${Math.floor((num - 1) / 5) * 5 + 1}-${Math.floor((num - 1) / 5) * 5 + 5}`,
+      ];
+      for (const cand of candidateRanges) {
+        const found = await tryFetchPlex(cand);
+        if (found) {
+          plex = found;
+          cleanUid = cand;
+          break;
+        }
+      }
+    }
+  }
 
   // Chọn bản dịch phân đoạn (Bilara) ưu tiên: author truyền vào -> sujato (English CC0) -> bản segmented English khác -> ms (Pāli gốc)
   const segmentedList = (plex?.translations || []).filter((t) => t.segmented);
@@ -105,7 +130,7 @@ async function loadPaliSutta(uid: string, preferredAuthor?: string) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { uid } = await params;
-  return { title: `Kinh Pāli – Anh (${uid.toUpperCase()}) · Tuệ Minh` };
+  return { title: `Kinh Pāli và Anh (${uid.toUpperCase()}) · Tuệ Minh` };
 }
 
 export default async function KinhPaliPage({ params, searchParams }: Props) {
@@ -119,7 +144,10 @@ export default async function KinhPaliPage({ params, searchParams }: Props) {
   if (!sutta) notFound();
 
   return (
-    <TrangKho tieuDe={`${sutta.acronym} · ${sutta.translatedTitle || sutta.originalTitle || sutta.uid}`}>
+    <TrangKho
+      tieuDe={`${sutta.acronym} · ${sutta.translatedTitle || sutta.originalTitle || sutta.uid}`}
+      footerText="Nguồn kinh Pāli gốc: Mahāsaṅgīti Tipiṭaka Buddhavasse 2500 và bản dịch tiếng Anh từ SuttaCentral (giấy phép CC0, sử dụng phi lợi nhuận)."
+    >
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <a href="/" className="text-[#F2BE5C] font-bold hover:underline">
           ← Về trang chủ &amp; Tìm kiếm đa ngữ

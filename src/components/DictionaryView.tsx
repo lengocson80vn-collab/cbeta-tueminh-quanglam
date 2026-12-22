@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { Volume2, Square, Plus, BookOpen, Copy, Search } from "lucide-react";
-import { iastToDevanagari, iastToVnPhonetic, normalizeSearchText } from "@/lib/indic";
+import { iastToDevanagari, normalizeSearchText, tradToSimp } from "@/lib/indic";
 import { prepareIndicPayload } from "./AudioPlayerBar";
 import { EditModal } from "./EditModal";
 import type { AudioLang, MemberAccount, TueMinhDatabase } from "@/types/tueminh";
@@ -31,7 +31,7 @@ export function DictionaryView({
   showToast,
 }: DictionaryViewProps) {
   const [query, setQuery] = useState(initialQuery || "");
-  const [langFilter, setLangFilter] = useState<"all" | "en" | "pali" | "sanskrit" | "zh">("all");
+  const [langFilter, setLangFilter] = useState<"all" | "vi" | "en" | "pali" | "sanskrit" | "zh">("all");
   const [topicFilter, setTopicFilter] = useState("Tất cả");
   const [selectedId, setSelectedId] = useState(db.dictionary[0]?.id || "");
   const [mobileDetailOpen, setMobileDetailOpen] = useState(Boolean(initialQuery));
@@ -57,17 +57,36 @@ export function DictionaryView({
     [db.dictionary]
   );
 
+  // B18: Xếp hạng mục từ khớp tên/đầu đề lên trước, có hỗ trợ lọc Tiếng Việt ("vi")
   const filtered = useMemo(() => {
     const qn = normalizeSearchText(query.trim());
-    return db.dictionary.filter((d) => {
+    const matched = db.dictionary.filter((d) => {
       if (topicFilter !== "Tất cả" && d.topic !== topicFilter) return false;
       if (!qn) return true;
+      if (langFilter === "vi") return normalizeSearchText(`${d.hv} ${d.vn}`).includes(qn);
       if (langFilter === "en") return normalizeSearchText(d.en).includes(qn);
       if (langFilter === "pali") return normalizeSearchText(d.pali).includes(qn);
       if (langFilter === "sanskrit") return normalizeSearchText(d.sanskrit).includes(qn);
-      if (langFilter === "zh") return normalizeSearchText(`${d.han} ${d.hanSimp || ""} ${d.hv}`).includes(qn);
-      return normalizeSearchText(`${d.hv} ${d.han} ${d.hanSimp || ""} ${d.pali} ${d.sanskrit} ${d.en} ${d.vn}`).includes(qn);
+      if (langFilter === "zh") return normalizeSearchText(`${d.han} ${d.hanSimp || tradToSimp(d.han)} ${d.hv}`).includes(qn);
+      return normalizeSearchText(`${d.hv} ${d.han} ${d.hanSimp || tradToSimp(d.han)} ${d.pali} ${d.sanskrit} ${d.en} ${d.vn}`).includes(qn);
     });
+    if (!qn) return matched;
+
+    const scoreEntry = (d: (typeof db.dictionary)[number]): number => {
+      const hv = normalizeSearchText(d.hv);
+      const hvMain = hv.split("(")[0].trim();
+      const han = normalizeSearchText(`${d.han} ${d.hanSimp || tradToSimp(d.han)}`);
+      const pali = normalizeSearchText(d.pali);
+      const skt = normalizeSearchText(d.sanskrit);
+      const en = normalizeSearchText(d.en);
+      if (hv === qn || hvMain === qn || pali === qn || skt === qn || en === qn || han === qn) return 100;
+      if (hv.startsWith(qn) || pali.startsWith(qn) || skt.startsWith(qn) || en.startsWith(qn)) return 85;
+      if (` ${hv} `.includes(` ${qn} `) || ` ${pali} `.includes(` ${qn} `) || ` ${skt} `.includes(` ${qn} `) || ` ${en} `.includes(` ${qn} `)) return 70;
+      if (hv.includes(qn) || pali.includes(qn) || skt.includes(qn) || en.includes(qn) || han.includes(qn)) return 55;
+      return 20;
+    };
+
+    return [...matched].sort((a, b) => scoreEntry(b) - scoreEntry(a));
   }, [db.dictionary, query, langFilter, topicFilter]);
 
   const activeEntry = filtered.find((d) => d.id === selectedId) || filtered[0] || null;
@@ -190,6 +209,7 @@ export function DictionaryView({
             {(
               [
                 ["all", "Tất cả"],
+                ["vi", "Việt"],
                 ["en", "Anh"],
                 ["pali", "Pāli"],
                 ["sanskrit", "Phạn"],
@@ -382,7 +402,7 @@ export function DictionaryView({
                 </div>
               </div>
 
-              {/* 4 Source Languages + 🔊 Pronunciation Buttons + Devanāgarī */}
+              {/* 4 Source Languages + Pronunciation Buttons + Devanāgarī */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="p-3 rounded-lg bg-[#2A170D] border border-[#5F3D23] space-y-1">
                   <div className="flex justify-between items-center">
@@ -390,32 +410,43 @@ export function DictionaryView({
                     <button
                       type="button"
                       onClick={() => speakTerm("zh", activeEntry.han.split("・")[0])}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#8E1B22]/15 text-[#F2BE5C] font-bold hover:bg-[#8E1B22] hover:text-white cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 min-h-[36px] rounded bg-[#8E1B22]/15 text-[#F2BE5C] font-bold hover:bg-[#8E1B22] hover:text-white cursor-pointer"
                     >
-                      <Volume2 className="w-3 h-3" /> Nghe
+                      <Volume2 className="w-3.5 h-3.5" /> Nghe
                     </button>
                   </div>
-                  <div className="han-text text-base font-bold text-[#F2BE5C]">{activeEntry.han}</div>
+                  {(() => {
+                    const simp = activeEntry.hanSimp || tradToSimp(activeEntry.han);
+                    return (
+                      <div className="han-text text-base font-bold text-[#F2BE5C]">
+                        <span>Phồn: {activeEntry.han}</span>
+                        <span className="mx-1.5 text-[#CFB48E]">·</span>
+                        <span>Giản: {simp}</span>
+                      </div>
+                    );
+                  })()}
                 </div>
 
-                <div className="p-3 rounded-lg bg-[#2A170D] border border-[#5F3D23] space-y-1">
-                  <div className="flex justify-between items-center">
-                    <span className="font-bold text-[#CFB48E]">Tiếng Anh (English)</span>
-                    <button
-                      type="button"
-                      onClick={() => speakTerm("en", activeEntry.en.split("·")[0].trim())}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#8E1B22]/15 text-[#F2BE5C] font-bold hover:bg-[#8E1B22] hover:text-white cursor-pointer"
-                    >
-                      <Volume2 className="w-3 h-3" /> Nghe
-                    </button>
+                {activeEntry.en && activeEntry.en !== "—" && (
+                  <div className="p-3 rounded-lg bg-[#2A170D] border border-[#5F3D23] space-y-1">
+                    <div className="flex justify-between items-center">
+                      <span className="font-bold text-[#CFB48E]">Tiếng Anh (English)</span>
+                      <button
+                        type="button"
+                        onClick={() => speakTerm("en", activeEntry.en.split("·")[0].trim())}
+                        className="inline-flex items-center gap-1 px-2.5 min-h-[36px] rounded bg-[#8E1B22]/15 text-[#F2BE5C] font-bold hover:bg-[#8E1B22] hover:text-white cursor-pointer"
+                      >
+                        <Volume2 className="w-3.5 h-3.5" /> Nghe
+                      </button>
+                    </div>
+                    <div className="text-sm font-bold">{activeEntry.en}</div>
                   </div>
-                  <div className="text-sm font-bold">{activeEntry.en}</div>
-                </div>
+                )}
 
-                <div className="p-3 rounded-lg bg-[#2A170D] border border-[#5F3D23] space-y-1">
-                  <div className="flex justify-between items-center">
-                    <span className="font-bold text-[#CFB48E]">Tiếng Pāli (Nam truyền)</span>
-                    {activeEntry.pali !== "—" && (
+                {activeEntry.pali && activeEntry.pali !== "—" && (
+                  <div className="p-3 rounded-lg bg-[#2A170D] border border-[#5F3D23] space-y-1">
+                    <div className="flex justify-between items-center">
+                      <span className="font-bold text-[#CFB48E]">Tiếng Pāli (Nam truyền)</span>
                       <button
                         type="button"
                         onClick={() => {
@@ -424,24 +455,22 @@ export function DictionaryView({
                           setIndicText(w);
                           speakTerm("pali", w, 0.88);
                         }}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#D97706]/15 text-[#F0A94B] font-bold hover:bg-[#D97706] hover:text-white cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 min-h-[36px] rounded bg-[#D97706]/15 text-[#F0A94B] font-bold hover:bg-[#D97706] hover:text-white cursor-pointer"
                       >
-                        <Volume2 className="w-3 h-3" /> Nghe Pāli
+                        <Volume2 className="w-3.5 h-3.5" /> Nghe Pāli
                       </button>
-                    )}
-                  </div>
-                  <div className="pali-text text-sm font-bold italic">{activeEntry.pali}</div>
-                  {activeEntry.pali !== "—" && (
+                    </div>
+                    <div className="pali-text text-sm font-bold italic">{activeEntry.pali}</div>
                     <div className="text-[#F2BE5C] font-semibold">
                       Devanāgarī: {iastToDevanagari(activeEntry.pali.split("(")[0].trim())}
                     </div>
-                  )}
-                </div>
+                  </div>
+                )}
 
-                <div className="p-3 rounded-lg bg-[#2A170D] border border-[#5F3D23] space-y-1">
-                  <div className="flex justify-between items-center">
-                    <span className="font-bold text-[#CFB48E]">Tiếng Phạn (Sanskrit)</span>
-                    {activeEntry.sanskrit !== "—" && (
+                {activeEntry.sanskrit && activeEntry.sanskrit !== "—" && (
+                  <div className="p-3 rounded-lg bg-[#2A170D] border border-[#5F3D23] space-y-1">
+                    <div className="flex justify-between items-center">
+                      <span className="font-bold text-[#CFB48E]">Tiếng Phạn (Sanskrit)</span>
                       <button
                         type="button"
                         onClick={() => {
@@ -450,19 +479,17 @@ export function DictionaryView({
                           setIndicText(w);
                           speakTerm("sanskrit", w, 0.88);
                         }}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#8E1B22]/15 text-[#F2BE5C] font-bold hover:bg-[#8E1B22] hover:text-white cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 min-h-[36px] rounded bg-[#8E1B22]/15 text-[#F2BE5C] font-bold hover:bg-[#8E1B22] hover:text-white cursor-pointer"
                       >
-                        <Volume2 className="w-3 h-3" /> Nghe Phạn
+                        <Volume2 className="w-3.5 h-3.5" /> Nghe Phạn
                       </button>
-                    )}
-                  </div>
-                  <div className="pali-text text-sm font-bold italic">{activeEntry.sanskrit}</div>
-                  {activeEntry.sanskrit !== "—" && (
+                    </div>
+                    <div className="pali-text text-sm font-bold italic">{activeEntry.sanskrit}</div>
                     <div className="text-[#F2BE5C] font-semibold">
                       Devanāgarī: {iastToDevanagari(activeEntry.sanskrit.split("(")[0].trim())}
                     </div>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
 
               <div className="space-y-1.5">
@@ -596,10 +623,6 @@ export function DictionaryView({
             <div className="p-3.5 rounded-lg bg-[#432817] border border-[#E0A94A]/30 space-y-1">
               <div className="font-bold text-[#F2BE5C]">Chuyển tự tự động sang Devanāgarī (Cầu nối âm vị chuẩn Ấn Độ):</div>
               <div className="text-lg font-bold text-[#F3E6CC] leading-relaxed">{iastToDevanagari(indicText) || "—"}</div>
-            </div>
-            <div className="p-3.5 rounded-lg bg-[#2A170D] border border-[#5F3D23] space-y-1">
-              <div className="font-bold text-[#F2BE5C]">Gợi ý phát âm gần âm Tiếng Việt (dành cho Tăng Ni &amp; học viên):</div>
-              <div className="sutra-serif text-sm leading-relaxed">{iastToVnPhonetic(indicText) || "—"}</div>
             </div>
           </div>
         </div>

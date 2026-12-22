@@ -64,7 +64,9 @@ export default async function KinhPage({ params, searchParams }: Props) {
   return (
     <TrangKho tieuDe={m.vn || m.han}>
       <p className="text-[#CFB48E] text-[11px] sm:text-xs leading-snug">
-        <span className="font-mono text-[#F2BE5C]">{m.id}</span> · <span className="han-text">{m.han}</span> · {m.tacGia} · {m.vol}
+        <span className="font-mono text-[#F2BE5C]">{m.id}</span> ·{" "}
+        <span className="han-text" data-han-trad={m.han}>{m.han}</span> ·{" "}
+        <span data-han-trad={m.tacGia}>{m.tacGia}</span> · {m.vol}
       </p>
       {thongTinNhomB && (
         <div className="px-3 py-2 rounded-lg border border-[#8E5B2D] bg-[#432817] text-xs flex flex-wrap items-center justify-between gap-2">

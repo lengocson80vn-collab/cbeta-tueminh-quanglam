@@ -2,13 +2,14 @@
 
 import React, { useState } from "react";
 import { Search, Headphones, BookOpen, PenTool, Share2, ShieldCheck, BookMarked, GraduationCap, Library, ChevronRight } from "lucide-react";
-import { CANONS_GROUP_A, CANONS_GROUP_B, CBETA_GROUP_B_WORKS, CBETA_TOTAL_CANONS, CBETA_TOTAL_WORKS } from "@/lib/constants";
-import type { LibraryBook, MemberAccount, SutraWork, TueMinhDatabase } from "@/types/tueminh";
+import { CANONS_GROUP_A, CANONS_GROUP_B, CBETA_GROUP_A_WORKS, CBETA_GROUP_B_WORKS, CBETA_TOTAL_CANONS, CBETA_TOTAL_WORKS, I18N } from "@/lib/constants";
+import type { LibraryBook, MemberAccount, SutraWork, TueMinhDatabase, UILang } from "@/types/tueminh";
 import type { ActiveView } from "./HeaderBanner";
 import type { SelectorMode } from "./SelectorDrawer";
 import { RecentAndBookmarksWidget } from "./RecentAndBookmarksWidget";
 
 interface HomeViewProps {
+  uiLang?: UILang;
   db: TueMinhDatabase;
   user: MemberAccount | null;
   onOpenSutra: (id: string, paraId?: string) => void;
@@ -37,6 +38,7 @@ function isFullVnTranslation(s: SutraWork): boolean {
 }
 
 export function HomeView({
+  uiLang = "vi",
   db,
   user,
   onOpenSutra,
@@ -53,6 +55,7 @@ export function HomeView({
   otpEnabled = false,
   onOpenDict,
 }: HomeViewProps) {
+  const t = I18N[uiLang] || I18N.vi;
   const [heroQuery, setHeroQuery] = useState("");
   const [dictWord, setDictWord] = useState("");
   const sutras = Object.values(db.sutras);
@@ -72,13 +75,16 @@ export function HomeView({
             <div className="buddhist-banner-bg text-white p-5 sm:p-6 relative overflow-hidden">
               <div className="relative z-10 max-w-2xl space-y-3">
                 <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-[#8E1B22] border border-[#F5C663]/50 text-[#FFE7A8] text-[11px] font-bold uppercase tracking-wider">
-                  <span>CBETA 2026.R3 · Nhóm A (CC BY-NC-SA 4.0)</span>
+                  <span>CBETA 2026.R3 · {CBETA_TOTAL_CANONS} Tạng · {CBETA_TOTAL_WORKS.toLocaleString("vi-VN")} bộ</span>
                 </div>
-                <h1 className="text-xl sm:text-2xl font-extrabold sutra-serif text-[#FFE7A8] leading-snug">
-                  Đại Tạng Kinh Điện Tử Việt Nam — Tra Cứu Pāli · Phạn · Hán · Việt &amp; Sách Nói 5 Ngôn Ngữ
-                </h1>
+                <div className="space-y-1">
+                  <h1 className="text-xl sm:text-2xl font-extrabold sutra-serif text-[#FFE7A8] leading-snug">
+                    {t.hero_title}
+                  </h1>
+                  <p className="text-sm font-semibold text-[#F5C663]">{t.hero_sub}</p>
+                </div>
                 <p className="text-xs sm:text-sm text-white/90 leading-relaxed">
-                  Nền tảng nghiên cứu Phật học phi lợi nhuận do Trung tâm Biên phiên dịch Phật giáo Tuệ Minh xây dựng: giữ trọn sức mạnh học thuật CBETA, bổ sung Từ điển 5 ngữ, Công cụ Truy xuất Trích dẫn Học giả và Thư viện Sách Phật học Online.
+                  {t.hero_desc}
                 </p>
 
                 <form
@@ -93,7 +99,7 @@ export function HomeView({
                       type="text"
                       value={heroQuery}
                       onChange={(e) => setHeroQuery(e.target.value)}
-                      placeholder="Nhập từ khóa Việt, Hán, Pāli, Phạn, Anh..."
+                      placeholder={t.hero_placeholder}
                       className="w-full px-3.5 min-h-[44px] rounded-lg bg-white !text-[#23150B] placeholder:text-[#785E45] text-sm focus:outline-none focus:ring-2 focus:ring-[#F5C663]"
                     />
                   </div>
@@ -102,7 +108,7 @@ export function HomeView({
                     className="px-5 min-h-[44px] rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white text-sm font-bold inline-flex items-center justify-center gap-1.5 shadow cursor-pointer shrink-0"
                   >
                     <Search className="w-4 h-4" />
-                    <span>Tìm toàn tạng</span>
+                    <span>{t.hero_search_btn}</span>
                   </button>
                 </form>
 
@@ -125,9 +131,12 @@ export function HomeView({
             {/* Live KPI Strip */}
             <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#5F3D23] bg-white text-xs">
               <a href="/dai-tang" className="p-3.5 block hover:bg-[#432817]/40 transition">
-                <div className="text-[#CFB48E]">Nền CBETA Nhóm A ({CBETA_TOTAL_CANONS} Tạng)</div>
+                <div className="text-[#CFB48E]">Toàn tạng CBETA ({CBETA_TOTAL_CANONS} Tạng)</div>
                 <div className="text-base font-extrabold font-mono text-[#F2BE5C] mt-0.5">
                   {CBETA_TOTAL_WORKS.toLocaleString("vi-VN")} bộ
+                </div>
+                <div className="text-[11px] text-[#CFB48E] mt-0.5">
+                  Nhóm A: 22 ({CBETA_GROUP_A_WORKS.toLocaleString("vi-VN")}) · B: 4 ({CBETA_GROUP_B_WORKS})
                 </div>
               </a>
               <div className="p-3.5">
@@ -157,11 +166,11 @@ export function HomeView({
           {/* LỊCH SỬ VỪA ĐỌC (10 BỘ GẦN NHẤT) & ĐÁNH DẤU / GHI CHÚ CÁ NHÂN */}
           <RecentAndBookmarksWidget />
 
-          {/* SECTION 1: KINH ĐIỂN NỔI BẬT (Green Underline Header matching Reference) */}
+          {/* SECTION 1: KINH ĐIỂN NỔI BẬT */}
           <section className="space-y-3">
             <div className="section-heading-crimson pb-2 flex items-center justify-between">
               <h2 className="text-sm sm:text-base font-extrabold uppercase tracking-wide">
-                Kinh Điển Nổi Bật — Đối Chiếu Pāli · Hán · Việt
+                {t.sec_featured}
               </h2>
               {adminArea && (
               <button
@@ -435,16 +444,39 @@ export function HomeView({
                 </button>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {db.dictionary.slice(0, 6).map((d) => (
-                  <button
-                    key={d.id}
-                    type="button"
-                    onClick={() => onOpenDict(d.hv)}
-                    className="px-2.5 py-0.5 rounded-full border border-[#5F3D23] bg-[#2A170D] hover:border-[#E0A94A] cursor-pointer"
-                  >
-                    {d.hv}
-                  </button>
-                ))}
+                {(() => {
+                  const picked: typeof db.dictionary = [];
+                  const seenTopics = new Set<string>();
+                  const preferred = ["Tứ Thánh Đế", "Bát-nhã", "Không (Tánh Không)", "Chánh Niệm", "Duyên Khởi", "Niết-bàn"];
+                  for (const name of preferred) {
+                    const hit = db.dictionary.find((x) => x.hv === name || x.hv.startsWith(name));
+                    if (hit && !picked.some((p) => p.id === hit.id)) {
+                      picked.push(hit);
+                      seenTopics.add(hit.topic);
+                    }
+                  }
+                  for (const d of db.dictionary) {
+                    if (picked.length >= 6) break;
+                    if (!picked.some((p) => p.id === d.id) && !seenTopics.has(d.topic)) {
+                      picked.push(d);
+                      seenTopics.add(d.topic);
+                    }
+                  }
+                  for (const d of db.dictionary) {
+                    if (picked.length >= 6) break;
+                    if (!picked.some((p) => p.id === d.id)) picked.push(d);
+                  }
+                  return picked.slice(0, 6).map((d) => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() => onOpenDict(d.hv)}
+                      className="px-2.5 min-h-[36px] rounded-full border border-[#5F3D23] bg-[#2A170D] hover:border-[#E0A94A] cursor-pointer"
+                    >
+                      {d.hv}
+                    </button>
+                  ));
+                })()}
               </div>
             </form>
           </div>

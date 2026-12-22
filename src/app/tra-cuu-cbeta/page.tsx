@@ -86,7 +86,37 @@ export default async function TraCuuPage({ searchParams }: { searchParams: Promi
           : Promise.resolve(null),
         docMucLucDayDu({ gomNhomB: true }),
       ]);
-      data = mainRes;
+      if (kieu === "ten" && Array.isArray(mainRes.results)) {
+        // B7: Khi tìm tên kinh, lấy danh sách rộng hơn (nếu trang 1) để ưu tiên Tạng T và kinh gốc lên trên sớ giải
+        const broadRes =
+          trang === 1
+            ? await hoi<TraLoi>(`${API}/title?${new URLSearchParams({ q: queryStr, rows: "300", start: "0" })}`).catch(() => mainRes)
+            : mainRes;
+        const pool = Array.isArray(broadRes.results) && broadRes.results.length ? broadRes.results : mainRes.results;
+        const isComm = (t: string) =>
+          /(?:疏|鈔|抄|註|注|解|記|義|科|纂|略|演|述|講義|玄義|文句|直解|集註|會解|箋|釋|補註|指歸|宗鏡|懸談)$/.test(
+            t.trim()
+          );
+        const rankItem = (r: KetQua) => {
+          const title = String(r.title || r.content || "");
+          let score = 0;
+          if (r.work.startsWith("T")) score += 60;
+          else if (r.work.startsWith("N")) score += 30;
+          else if (r.work.startsWith("X")) score += 10;
+          if (!isComm(title)) score += 50;
+          if (/經$/.test(title.trim())) score += 25;
+          score -= Math.min(title.length, 30);
+          return score;
+        };
+        const sorted = [...pool].sort((a, b) => rankItem(b) - rankItem(a) || a.work.localeCompare(b.work, "en", { numeric: true }));
+        data = {
+          ...mainRes,
+          num_found: broadRes.num_found ?? mainRes.num_found,
+          results: trang === 1 ? sorted.slice(0, MOI_TRANG) : sorted,
+        };
+      } else {
+        data = mainRes;
+      }
       if (facetRes && !facetRes.error) {
         facets = facetRes;
       }

@@ -131,11 +131,21 @@ mark.bg-\[\#8E1B22\] {
   color: #F3DEC0 !important;
 }
 
-/* Giữ ô nhập liệu trong banner luôn nền trắng chữ đen dễ nhìn */
+/* Giữ ô nhập liệu trong banner luôn nền trắng chữ đen dễ nhìn (B1) */
 .buddhist-banner-bg input,
-.buddhist-banner-bg select {
+.buddhist-banner-bg select,
+.buddhist-banner-bg input[class*="text-"],
+.buddhist-banner-bg select[class*="text-"] {
   background-color: #FFFFFF !important;
   color: #23150B !important;
+}
+
+/* Mục menu đang chọn trên nền đỏ đậm (B1): nền kem sáng, chữ đỏ sẫm tương phản rõ */
+.bg-\[\#8E1B22\] .bg-\[\#FAF3E3\],
+.bg-\[\#6E1218\] .bg-\[\#FAF3E3\],
+.buddhist-banner-bg .bg-\[\#FAF3E3\] {
+  background-color: #FAF3E3 !important;
+  color: #8E1B22 !important;
 }
 
 /* Chữ nút khi hover sang nền đỏ #8E1B22 */
@@ -152,7 +162,7 @@ mark.bg-\[\#8E1B22\] {
 }
 
 .han-text {
-  font-family: "Noto Serif TC", "PMingLiU", "Songti TC", "STSong", serif;
+  font-family: "Noto Serif TC", "Noto Serif CJK TC", "BabelStone Han", "TH-Tshyn-P0", "TH-Tshyn-P1", "TH-Tshyn-P2", "PMingLiU", "PMingLiU-ExtB", "Songti TC", "STSong", serif;
   letter-spacing: 0.03em;
 }
 
@@ -182,8 +192,14 @@ mark.bg-\[\#8E1B22\] {
   background: linear-gradient(90deg, #8e1b22 0%, #d97706 100%);
 }
 
+/* Chế độ Giấy cổ (B11): màu giấy vàng cổ dịu mắt phân biệt rõ với nền trắng/kem mặc định */
 .eye-care-surface {
-  background-color: #FAF3E3 !important;
+  background-color: #EFE0BE !important;
+  color: #23150B !important;
+}
+.eye-care-surface article {
+  background-color: #F7EED8 !important;
+  border-color: #C9AE82 !important;
   color: #23150B !important;
 }
 
