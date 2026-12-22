@@ -41,24 +41,24 @@ export function ReaderToolbar({
       <div className="inline-flex items-center rounded-lg border border-[#5F3D23] bg-[#1F120A] overflow-hidden">
         <button
           type="button"
-          onClick={() => update({ fontSize: Math.max(14, prefs.fontSize - 2) })}
-          disabled={prefs.fontSize <= 14}
-          className="px-2 py-1 hover:bg-[#432817] disabled:opacity-40 font-bold inline-flex items-center gap-0.5 cursor-pointer"
+          onClick={() => update({ fontSize: Math.max(16, prefs.fontSize - 2) })}
+          disabled={prefs.fontSize <= 16}
+          className="px-3 min-h-[44px] min-w-[44px] hover:bg-[#432817] disabled:opacity-40 font-bold inline-flex items-center justify-center gap-0.5 cursor-pointer"
           title="Giảm cỡ chữ"
         >
-          <Minus className="w-3 h-3" /> A-
+          <Minus className="w-3.5 h-3.5" /> A-
         </button>
-        <span className="px-2 py-1 font-mono text-[11px] border-x border-[#5F3D23] text-[#CFB48E]">
+        <span className="px-2.5 min-h-[44px] inline-flex items-center font-mono text-xs border-x border-[#5F3D23] text-[#CFB48E]">
           {prefs.fontSize}px
         </span>
         <button
           type="button"
           onClick={() => update({ fontSize: Math.min(28, prefs.fontSize + 2) })}
           disabled={prefs.fontSize >= 28}
-          className="px-2 py-1 hover:bg-[#432817] disabled:opacity-40 font-bold inline-flex items-center gap-0.5 cursor-pointer"
+          className="px-3 min-h-[44px] min-w-[44px] hover:bg-[#432817] disabled:opacity-40 font-bold inline-flex items-center justify-center gap-0.5 cursor-pointer"
           title="Tăng cỡ chữ"
         >
-          A+ <Plus className="w-3 h-3" />
+          A+ <Plus className="w-3.5 h-3.5" />
         </button>
       </div>
 
@@ -71,7 +71,7 @@ export function ReaderToolbar({
               key={opt.value}
               type="button"
               onClick={() => update({ lineHeight: opt.value })}
-              className={`px-2 py-1 font-semibold cursor-pointer ${
+              className={`px-3 min-h-[44px] font-semibold cursor-pointer ${
                 prefs.lineHeight === opt.value
                   ? "bg-[#8E1B22] text-white"
                   : "hover:bg-[#432817] text-[#CFB48E]"
@@ -88,7 +88,7 @@ export function ReaderToolbar({
       <button
         type="button"
         onClick={() => update({ showLineNumbers: !prefs.showLineNumbers })}
-        className={`px-2.5 py-1 rounded-lg border font-semibold inline-flex items-center gap-1 cursor-pointer ${
+        className={`px-3 min-h-[44px] rounded-lg border font-semibold inline-flex items-center gap-1 cursor-pointer ${
           prefs.showLineNumbers
             ? "bg-[#432817] border-[#8E5B2D] text-[#F2BE5C]"
             : "bg-[#1F120A] border-[#5F3D23] text-[#CFB48E]"
@@ -100,16 +100,16 @@ export function ReaderToolbar({
       </button>
 
       {/* 3 Chế độ màu nền */}
-      <div className="inline-flex items-center gap-1">
+      <div className="inline-flex flex-wrap items-center gap-1">
         {THEME_OPTIONS.map((t) => (
           <button
             key={t.value}
             type="button"
             onClick={() => update({ theme: t.value })}
-            className={`px-2 py-1 rounded-lg border font-semibold inline-flex items-center gap-1 cursor-pointer transition ${
+            className={`px-3 min-h-[44px] rounded-lg border font-semibold inline-flex items-center gap-1 cursor-pointer transition ${
               prefs.theme === t.value
                 ? "ring-2 ring-[#8E1B22] font-bold " + t.swatch
-                : "opacity-80 hover:opacity-100 " + t.swatch
+                : "opacity-85 hover:opacity-100 " + t.swatch
             }`}
             title={`Chế độ nền: ${t.label}`}
           >
@@ -124,7 +124,7 @@ export function ReaderToolbar({
         <button
           type="button"
           onClick={() => update({ hanScript: prefs.hanScript === "trad" ? "simp" : "trad" })}
-          className={`px-2.5 py-1 rounded-lg border font-bold inline-flex items-center gap-1 cursor-pointer ${
+          className={`px-3 min-h-[44px] rounded-lg border font-bold inline-flex items-center gap-1 cursor-pointer ${
             prefs.hanScript === "simp"
               ? "bg-[#8E1B22] border-[#8E1B22] text-white"
               : "bg-[#1F120A] border-[#5F3D23] text-[#F2BE5C] hover:border-[#8E5B2D]"

@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { ALL_CANONS, CANONS_GROUP_A, CANONS_GROUP_B, CATEGORIES_22 } from "@/lib/constants";
-import { normalizeSearchText } from "@/lib/indic";
+import { filterAndRankMuc } from "@/lib/cbeta-vn-names";
 import type { MucKinh } from "@/lib/daitang";
 
 interface DaiTangListProps {
@@ -40,18 +40,14 @@ export function DaiTangList({
   }, [muc, canon]);
 
   const loc = useMemo(() => {
-    const k = normalizeSearchText(q.trim());
-    return muc.filter(
-      (m) =>
-        (canon === "all" || m.canon === canon) &&
-        (bo === "all" || m.bo === bo) &&
-        (!k || normalizeSearchText(`${m.id} ${m.canon} ${m.vol} ${m.han} ${m.vn} ${m.tacGia}`).includes(k))
+    const pre = muc.filter(
+      (m) => (canon === "all" || m.canon === canon) && (bo === "all" || m.bo === bo)
     );
+    return filterAndRankMuc(pre, q);
   }, [muc, q, canon, bo]);
 
   const activeGroupA = CANONS_GROUP_A.filter((c) => c.group === "A" && (canonCounts.get(c.code) || 0) > 0);
   const activeGroupB = CANONS_GROUP_B.filter((c) => (canonCounts.get(c.code) || 0) > 0);
-  const r2Count = useMemo(() => muc.filter((m) => m.trongKho).length, [muc]);
   const groupBCount = useMemo(() => muc.filter((m) => CANONS_GROUP_B.some((b) => b.code === m.canon)).length, [muc]);
 
   return (
@@ -63,7 +59,7 @@ export function DaiTangList({
             setCanon("all");
             setSo(200);
           }}
-          className={`px-2.5 py-1 rounded border text-xs font-bold cursor-pointer ${
+          className={`px-3 min-h-[44px] sm:min-h-[36px] rounded border text-xs font-bold cursor-pointer ${
             canon === "all"
               ? "bg-[#8E1B22] border-[#F5C663] text-[#FFE7A8]"
               : "bg-[#2A170D] border-[#5F3D23] text-[#F3E6CC] hover:border-[#E0A94A]"
@@ -80,7 +76,7 @@ export function DaiTangList({
               setSo(200);
             }}
             title={`${c.name} (${c.han})`}
-            className={`px-2.5 py-1 rounded border text-xs font-bold cursor-pointer ${
+            className={`px-2.5 min-h-[44px] sm:min-h-[36px] rounded border text-xs font-bold cursor-pointer ${
               canon === c.code
                 ? "bg-[#8E1B22] border-[#F5C663] text-[#FFE7A8]"
                 : "bg-[#2A170D] border-[#5F3D23] text-[#F3E6CC] hover:border-[#E0A94A]"
@@ -98,7 +94,7 @@ export function DaiTangList({
               setSo(200);
             }}
             title={`${c.name} (${c.han}) · Đọc trực tiếp trên trang`}
-            className={`px-2.5 py-1 rounded border text-xs font-bold cursor-pointer ${
+            className={`px-2.5 min-h-[44px] sm:min-h-[36px] rounded border text-xs font-bold cursor-pointer ${
               canon === c.code
                 ? "bg-[#8E1B22] border-[#F5C663] text-[#FFE7A8]"
                 : "bg-[#3A1E10] border-[#8E5B2D] text-[#FFE7A8] hover:border-[#F5C663]"
@@ -109,12 +105,12 @@ export function DaiTangList({
         ))}
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col sm:flex-row flex-wrap gap-2">
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Tên kinh (Hán, Việt), mã số (T0235, X0001, Y0001, LC0001, TX0001, YP0001...) hoặc tác giả..."
-          className="flex-1 min-w-60 px-3 py-2 rounded border border-[#5F3D23] bg-[#1F120A] text-[#F3E6CC]"
+          placeholder="Tên kinh, dịch giả, mã (T0235)..."
+          className="flex-1 min-w-0 px-3 min-h-[44px] rounded border border-[#5F3D23] bg-[#1F120A] text-[#F3E6CC] text-sm sm:text-xs"
         />
         <select
           value={canon}
@@ -122,7 +118,7 @@ export function DaiTangList({
             setCanon(e.target.value);
             setSo(200);
           }}
-          className="px-2 py-2 rounded border border-[#5F3D23] bg-[#1F120A] text-[#F3E6CC]"
+          className="w-full sm:w-auto max-w-full px-2.5 min-h-[44px] rounded border border-[#5F3D23] bg-[#1F120A] text-[#F3E6CC]"
         >
           <option value="all">Tất cả {ALL_CANONS.length} Tạng ({muc.length})</option>
           <optgroup label="Nhóm A · 22 Tạng mở (CC BY-NC-SA 4.0)">
@@ -148,7 +144,7 @@ export function DaiTangList({
             setBo(e.target.value);
             setSo(200);
           }}
-          className="px-2 py-2 rounded border border-[#5F3D23] bg-[#1F120A] text-[#F3E6CC]"
+          className="w-full sm:w-auto max-w-full px-2.5 min-h-[44px] rounded border border-[#5F3D23] bg-[#1F120A] text-[#F3E6CC]"
         >
           <option value="all">Tất cả bộ</option>
           {CATEGORIES_22.map((c) => (
@@ -161,11 +157,11 @@ export function DaiTangList({
       </div>
 
       <p className="text-[#CFB48E]">
-        Đang hiển thị <strong className="text-[#F2BE5C]">{loc.length}</strong> bộ · Nhóm A:{" "}
-        <strong className="text-[#F2BE5C]">{muc.length - groupBCount}</strong> bộ (kho R2: {r2Count} bộ, còn lại đọc từ CBETA XML-P5)
+        Đang hiển thị <strong className="text-[#F2BE5C]">{loc.length.toLocaleString("vi-VN")}</strong> bộ · Nhóm A:{" "}
+        <strong className="text-[#F2BE5C]">{(muc.length - groupBCount).toLocaleString("vi-VN")}</strong> bộ (22 tạng mở)
         {groupBCount > 0 && (
           <>
-            {" "}· Nhóm B: <strong className="text-[#F2BE5C]">{groupBCount}</strong> bộ (mục lục &amp; liên kết đọc trực tiếp trên CBETA Online).
+            {" "}· Nhóm B: <strong className="text-[#F2BE5C]">{groupBCount.toLocaleString("vi-VN")}</strong> bộ (4 tạng cận-hiện đại).
           </>
         )}
       </p>

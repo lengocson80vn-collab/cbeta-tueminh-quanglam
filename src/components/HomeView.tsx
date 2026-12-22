@@ -93,27 +93,27 @@ export function HomeView({
                       type="text"
                       value={heroQuery}
                       onChange={(e) => setHeroQuery(e.target.value)}
-                      placeholder="Nhập Việt, Trung (Phồn/Giản), Pāli, Phạn (IAST/Deva) hoặc English (VD: Tứ Thánh đế, 般若, Paññā, Śūnyatā, Emptiness)..."
-                      className="w-full px-3.5 py-2.5 rounded-lg bg-white text-[#F3E6CC] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#F5C663]"
+                      placeholder="Nhập từ khóa Việt, Hán, Pāli, Phạn, Anh..."
+                      className="w-full px-3.5 min-h-[44px] rounded-lg bg-white !text-[#23150B] placeholder:text-[#785E45] text-sm focus:outline-none focus:ring-2 focus:ring-[#F5C663]"
                     />
                   </div>
                   <button
                     type="submit"
-                    className="px-5 py-2.5 rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 shadow cursor-pointer shrink-0"
+                    className="px-5 min-h-[44px] rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white text-sm font-bold inline-flex items-center justify-center gap-1.5 shadow cursor-pointer shrink-0"
                   >
                     <Search className="w-4 h-4" />
                     <span>Tìm toàn tạng</span>
                   </button>
                 </form>
 
-                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                  <span className="text-[#FFE7A8]/90">Gợi ý tra nhanh 5 ngữ:</span>
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                  <span className="text-[#FFE7A8]/90">Gợi ý tra nhanh:</span>
                   {["Tứ Thánh đế", "五蘊皆空", "Paññā", "Śūnyatā", "प्रज्ञा", "Emptiness"].map((chip) => (
                     <button
                       key={chip}
                       type="button"
                       onClick={() => onRunSearch(chip)}
-                      className="px-2.5 py-0.5 rounded-full bg-[#F5C663]/15 hover:bg-[#8E1B22] text-white border border-white/25 transition cursor-pointer"
+                      className="px-3 min-h-[36px] rounded-full bg-[#F5C663]/15 hover:bg-[#8E1B22] text-white border border-white/25 transition cursor-pointer"
                     >
                       {chip}
                     </button>
@@ -209,7 +209,7 @@ export function HomeView({
                       {s.titleHan} · {s.translator} ({s.dynasty})
                     </div>
                     {s.paliParallel && (
-                      <div className="text-[11px] text-[#F2BE5C] font-medium truncate">{s.paliParallel}</div>
+                      <div className="text-[11px] text-[#F2BE5C] font-medium leading-snug break-words">{s.paliParallel}</div>
                     )}
                   </div>
 
@@ -217,14 +217,14 @@ export function HomeView({
                     <button
                       type="button"
                       onClick={() => onOpenSutra(s.id)}
-                      className="flex-1 py-1.5 px-2.5 rounded bg-[#8E1B22] hover:bg-[#70141A] text-white font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
+                      className="flex-1 min-h-[44px] sm:min-h-[36px] py-1.5 px-2.5 rounded bg-[#8E1B22] hover:bg-[#70141A] text-white font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <BookOpen className="w-3.5 h-3.5" /> Mở đọc
                     </button>
                     <button
                       type="button"
                       onClick={() => onListenSutra(s)}
-                      className="py-1.5 px-2.5 rounded bg-[#D97706] hover:bg-[#B45309] text-white font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      className="min-h-[44px] sm:min-h-[36px] py-1.5 px-3 rounded bg-[#D97706] hover:bg-[#B45309] text-white font-semibold inline-flex items-center gap-1 cursor-pointer"
                       title="Nghe Kinh nói 5 ngôn ngữ"
                     >
                       <Headphones className="w-3.5 h-3.5" /> Nghe
@@ -234,14 +234,14 @@ export function HomeView({
                     <button
                       type="button"
                       onClick={() => onOpenStudio(s.id, "direct")}
-                      className="py-1.5 px-2.5 rounded border border-[#5F3D23] bg-[#2A170D] hover:border-[#E0A94A] font-medium cursor-pointer"
+                      className="min-h-[44px] sm:min-h-[36px] py-1.5 px-2.5 rounded border border-[#5F3D23] bg-[#2A170D] hover:border-[#E0A94A] font-medium cursor-pointer"
                     >
                       Dịch
                     </button>
                     <button
                       type="button"
                       onClick={() => onOpenSocialFor(s.id)}
-                      className="py-1.5 px-2 rounded bg-[#8E1B22]/10 text-[#F2BE5C] hover:bg-[#8E1B22] hover:text-white font-semibold transition cursor-pointer"
+                      className="min-h-[44px] sm:min-h-[36px] py-1.5 px-2.5 rounded bg-[#8E1B22]/10 text-[#F2BE5C] hover:bg-[#8E1B22] hover:text-white font-semibold transition cursor-pointer"
                       title="Tạo bài đăng MXH 3 ngôn ngữ"
                     >
                       <Share2 className="w-3.5 h-3.5" />
@@ -259,7 +259,7 @@ export function HomeView({
           <section className="space-y-3">
             <div className="section-heading-crimson pb-2 flex items-center justify-between gap-2">
               <h2 className="text-sm sm:text-base font-extrabold uppercase tracking-wide">
-                Phạm Vi Kho Tạng Mở Nhóm A ({CBETA_TOTAL_CANONS} Tạng · {CBETA_TOTAL_WORKS.toLocaleString("vi-VN")} bộ · CC BY-NC-SA 4.0)
+                Phạm Vi Kho Tạng Mở Nhóm A (22 Tạng · 4.806 bộ · CC BY-NC-SA 4.0)
               </h2>
               <a href="/dai-tang" className="text-xs font-bold text-[#F2BE5C] hover:underline shrink-0">
                 Mở toàn bộ →
@@ -276,7 +276,7 @@ export function HomeView({
                     <span>{c.code}</span>
                     <span className="text-[#CFB48E] font-normal">{c.works}</span>
                   </div>
-                  <div className="truncate font-semibold text-[#F3E6CC] mt-0.5">{c.name}</div>
+                  <div className="font-semibold text-[#F3E6CC] mt-0.5 leading-snug break-words">{c.name}</div>
                 </a>
               ))}
             </div>
@@ -299,7 +299,7 @@ export function HomeView({
                       <span>{c.code}</span>
                       <span className="text-[#CFB48E] font-normal">{c.works}</span>
                     </div>
-                    <div className="truncate font-semibold text-[#F3E6CC] mt-0.5">{c.name}</div>
+                    <div className="font-semibold text-[#F3E6CC] mt-0.5 leading-snug break-words">{c.name}</div>
                   </a>
                 ))}
               </div>

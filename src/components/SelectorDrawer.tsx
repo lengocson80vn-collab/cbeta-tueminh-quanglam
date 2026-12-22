@@ -103,13 +103,27 @@ export function SelectorDrawer({
     });
   }, [muc, sutras, volFrom, volTo, catQuery]);
 
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const modes: { id: SelectorMode; label: string }[] = [
     { id: "category", label: "1. Theo Bộ loại (22)" },
-    { id: "canon", label: "2. Theo Tạng / Tập (22)" },
+    { id: "canon", label: "2. Theo Tạng / Tập (26)" },
     { id: "catalog", label: "3. Kinh mục & Khoảng số" },
-    { id: "goto", label: "4. Goto (3 kiểu · Dán mã)" },
+    { id: "goto", label: "4. Goto (Dán mã)" },
     { id: "author", label: "5. Tác / Dịch giả (A–Z)" },
     { id: "dynasty", label: "6. Triều đại & Niên đại" },
   ];
@@ -122,7 +136,7 @@ export function SelectorDrawer({
             key={s.id}
             className="p-2.5 rounded-lg border border-[#5F3D23] bg-[#2A170D] flex justify-between items-center gap-2"
           >
-            <div>
+            <div className="min-w-0">
               <span className="font-mono font-bold text-[#F2BE5C]">{s.id}</span>{" "}
               <strong className="text-[#F3E6CC]">{s.titleVn}</strong>{" "}
               <span className="han-text text-[#CFB48E]">{s.titleHan}</span>
@@ -133,7 +147,7 @@ export function SelectorDrawer({
                 onSelectSutra(s.id);
                 onClose();
               }}
-              className="px-3 py-1 rounded bg-[#8E1B22] hover:bg-[#70141A] text-white font-semibold cursor-pointer shrink-0"
+              className="px-3 min-h-[44px] sm:min-h-[34px] rounded bg-[#8E1B22] hover:bg-[#70141A] text-white font-semibold cursor-pointer shrink-0"
             >
               Mở đọc
             </button>
@@ -172,14 +186,14 @@ export function SelectorDrawer({
                     onSelectSutra(m.id);
                     onClose();
                   }}
-                  className="px-3 py-1 rounded bg-[#8E1B22] hover:bg-[#70141A] text-white font-semibold cursor-pointer shrink-0"
+                  className="px-3 min-h-[44px] sm:min-h-[34px] rounded bg-[#8E1B22] hover:bg-[#70141A] text-white font-semibold cursor-pointer shrink-0"
                 >
                   Đọc đối chiếu
                 </button>
               ) : (
                 <a
                   href={`/dai-tang/${m.id}?quyen=${m.juans[0] || 1}`}
-                  className="px-3 py-1 rounded bg-[#4A1A0C] border border-[#E0A94A]/50 hover:bg-[#8E1B22] text-[#FFE7A8] font-semibold shrink-0"
+                  className="px-3 min-h-[44px] sm:min-h-[34px] inline-flex items-center rounded bg-[#4A1A0C] border border-[#E0A94A]/50 hover:bg-[#8E1B22] text-[#FFE7A8] font-semibold shrink-0"
                 >
                   Mở kinh Hán
                 </a>
@@ -190,14 +204,14 @@ export function SelectorDrawer({
         {items.length > 120 && (
           <a
             href={fullHref || "/dai-tang"}
-            className="block text-center py-2 rounded border border-[#E0A94A]/50 bg-[#432817] text-[#FFE7A8] font-bold"
+            className="flex items-center justify-center min-h-[44px] rounded border border-[#E0A94A]/50 bg-[#432817] text-[#FFE7A8] font-bold"
           >
-            Xem toàn bộ {items.length} bộ tại Kho Đại Tạng →
+            Xem toàn bộ {items.length.toLocaleString("vi-VN")} bộ tại Kho Đại Tạng →
           </a>
         )}
       </div>
     ) : loadingMuc ? (
-      <div className="p-4 text-[#CFB48E]">Đang tải thư mục 4.806 bộ kinh CBETA...</div>
+      <div className="p-4 text-[#CFB48E]">Đang tải thư mục 4.921 bộ kinh CBETA...</div>
     ) : (
       <div className="p-4 text-[#CFB48E]">Chưa có bộ kinh nào trong mục này.</div>
     );
@@ -236,24 +250,33 @@ export function SelectorDrawer({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/55 flex">
-      <div className="w-full max-w-4xl bg-white h-full shadow-2xl flex flex-col border-r-2 border-[#E0A94A]">
-        <div className="px-4 py-3 buddhist-banner-bg text-white flex justify-between items-center border-b-2 border-[#E0A94A]">
-          <div>
-            <h2 className="text-sm font-bold text-[#FFE7A8]">Ngăn kéo Chọn Kinh — 6 Chế độ Chuẩn CBETA (26 Tạng · 4.921 bộ)</h2>
-            <p className="text-[11px] text-white/85">22 Tạng mở Nhóm A (đọc trực tiếp) + 4 Tạng Nhóm B (mục lục &amp; đọc trên CBETA Online)</p>
+    <div
+      className="fixed inset-0 z-50 bg-black/55 flex overflow-hidden"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Chọn kinh theo 6 cách chuẩn CBETA"
+    >
+      <div
+        className="w-full max-w-4xl bg-white h-full shadow-2xl flex flex-col border-r-2 border-[#E0A94A] overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="px-3.5 sm:px-4 py-3 buddhist-banner-bg text-white flex justify-between items-start sm:items-center gap-3 border-b-2 border-[#E0A94A] shrink-0">
+          <div className="min-w-0">
+            <h2 className="text-sm font-bold text-[#FFE7A8] leading-snug">Chọn kinh theo 6 cách chuẩn CBETA (26 Tạng · 4.921 bộ)</h2>
+            <p className="text-[11px] text-white/85 mt-0.5">Nhóm A: 22 Tạng (4.806 bộ) · Nhóm B: 4 Tạng (115 bộ)</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="px-2.5 py-1 rounded bg-[#8E1B22] hover:bg-[#70141A] text-white text-xs font-semibold flex items-center gap-1 cursor-pointer"
+            className="px-3 min-h-[44px] min-w-[44px] rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer shrink-0"
           >
-            <X className="w-3.5 h-3.5" /> Đóng
+            <X className="w-4 h-4" /> Đóng
           </button>
         </div>
 
-        <div className="flex-1 flex flex-col sm:flex-row min-h-0">
-          <div className="sm:w-56 shrink-0 bg-[#2A170D] border-b sm:border-b-0 sm:border-r border-[#5F3D23] p-2 flex sm:flex-col gap-1 overflow-x-auto whitespace-nowrap text-xs">
+        <div className="flex-1 overflow-y-auto sm:overflow-hidden sm:flex sm:flex-row min-h-0">
+          <div className="sm:w-56 shrink-0 bg-[#2A170D] border-b sm:border-b-0 sm:border-r border-[#5F3D23] p-2 grid grid-cols-2 sm:flex sm:flex-col gap-1.5 text-xs">
             {modes.map((m) => (
               <button
                 key={m.id}
@@ -264,7 +287,7 @@ export function SelectorDrawer({
                   setSelectedCanon(null);
                   setSelectedDynasty(null);
                 }}
-                className={`text-left px-3 py-2 rounded-lg font-semibold transition cursor-pointer ${
+                className={`text-left px-2.5 py-2 min-h-[44px] rounded-lg font-semibold transition cursor-pointer leading-snug ${
                   mode === m.id ? "bg-[#8E1B22] text-white shadow-sm" : "text-[#F3E6CC] hover:bg-[#432817]"
                 }`}
               >
@@ -273,7 +296,7 @@ export function SelectorDrawer({
             ))}
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 text-xs space-y-3 min-w-0">
+          <div className="sm:flex-1 sm:overflow-y-auto p-3.5 sm:p-4 text-xs space-y-3 min-w-0">
             {mode === "category" &&
               (!selectedCat ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

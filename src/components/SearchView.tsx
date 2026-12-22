@@ -192,6 +192,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
 
   const [similarData, setSimilarData] = useState<CbetaSearchResponse | null>(null);
   const [similarLoading, setSimilarLoading] = useState(false);
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
   useEffect(() => {
     if (initialQuery) setQuery(initialQuery);
@@ -812,13 +813,13 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Nhập Tiếng Việt, Tiếng Trung (Phồn/Giản), Pāli, Phạn (IAST hoặc Devanāgarī) hoặc English..."
-              className="flex-1 px-3 py-2 rounded-lg border border-[#5F3D23] text-sm"
+              placeholder="Nhập từ khóa Việt, Hán, Pāli, Phạn, Anh..."
+              className="flex-1 min-w-0 px-3 min-h-[44px] rounded-lg border border-[#5F3D23] text-sm"
             />
             <button
               type="button"
               onClick={() => setCbetaPage(1)}
-              className="px-5 py-2 rounded-lg bg-[#8E1B22] text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-4 sm:px-5 min-h-[44px] rounded-lg bg-[#8E1B22] text-white font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
             >
               <Search className="w-4 h-4" /> Tìm kiếm
             </button>
@@ -1018,15 +1019,56 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
         )}
       </div>
 
-      {/* Result Tabs + Facets Sidebar */}
+      {/* Result Tabs + Facets Sidebar (D4: Kết quả lên trước trên điện thoại, Bộ lọc nằm trong nút Lọc dạng ngăn kéo) */}
+      <div className="lg:hidden flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => setMobileFilterOpen(true)}
+          className="inline-flex items-center gap-2 px-4 min-h-[44px] rounded-lg bg-[#8E1B22] text-white font-bold text-xs cursor-pointer shadow-xs"
+        >
+          <Filter className="w-4 h-4" />
+          <span>Lọc &amp; Thống kê{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}</span>
+        </button>
+        {activeFilterCount > 0 && (
+          <button
+            type="button"
+            onClick={clearAllCbetaFilters}
+            className="px-3 min-h-[44px] rounded-lg border border-[#5F3D23] bg-white text-[#8E1B22] font-bold text-xs cursor-pointer"
+          >
+            Xóa lọc
+          </button>
+        )}
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <aside className="lg:col-span-3 rounded-xl bg-white border border-[#5F3D23] p-3.5 space-y-3 h-fit">
+        <aside
+          className={`${
+            mobileFilterOpen
+              ? "fixed inset-0 z-50 bg-black/55 flex lg:static lg:bg-transparent lg:block"
+              : "hidden lg:block"
+          } lg:col-span-3`}
+          onClick={() => setMobileFilterOpen(false)}
+        >
+          <div
+            className="w-full max-w-sm lg:max-w-none h-full lg:h-fit overflow-y-auto lg:overflow-visible rounded-none lg:rounded-xl bg-white border-r lg:border border-[#5F3D23] p-4 lg:p-3.5 space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="lg:hidden flex items-center justify-between pb-2 border-b border-[#5F3D23]">
+              <strong className="text-sm text-[#8E1B22]">Bộ lọc &amp; Thống kê</strong>
+              <button
+                type="button"
+                onClick={() => setMobileFilterOpen(false)}
+                className="px-3 min-h-[44px] min-w-[44px] rounded-lg bg-[#8E1B22] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <X className="w-4 h-4" /> Đóng
+              </button>
+            </div>
           {isCbetaTab && cbetaData?.facets ? (
             <>
               <div className="flex justify-between items-center pb-1.5 border-b border-[#5F3D23]">
-                <strong className="text-[#F2BE5C] uppercase">Thống kê Facet CBETA</strong>
+                <strong className="text-[#F2BE5C] uppercase">Thống kê CBETA</strong>
                 {activeFilterCount > 0 && (
-                  <button type="button" onClick={clearAllCbetaFilters} className="text-[#F0A94B] font-semibold cursor-pointer">
+                  <button type="button" onClick={clearAllCbetaFilters} className="text-[#F0A94B] font-semibold cursor-pointer min-h-[36px]">
                     Xóa lọc
                   </button>
                 )}
@@ -1087,7 +1129,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                     onClick={() =>
                       setOpenFacetGroup((prev) => ({ ...prev, [group.key]: !prev[group.key] }))
                     }
-                    className="w-full flex justify-between items-center font-bold text-[#F2BE5C] py-1 cursor-pointer"
+                    className="w-full flex justify-between items-center font-bold text-[#F2BE5C] min-h-[40px] py-1 cursor-pointer"
                   >
                     <span>
                       {group.label}
@@ -1100,13 +1142,13 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                     <span>{openFacetGroup[group.key] ? "▾" : "▸"}</span>
                   </button>
                   {openFacetGroup[group.key] && (
-                    <div className="space-y-1 max-h-44 overflow-y-auto pr-1 mt-1">
+                    <div className="space-y-1 lg:max-h-44 lg:overflow-y-auto pr-1 mt-1">
                       {group.items.map((item) => {
                         const checked = draftFacets[group.key].includes(item.val);
                         return (
                           <label
                             key={item.val}
-                            className="flex items-center justify-between gap-1.5 px-1.5 py-0.5 rounded hover:bg-[#432817] cursor-pointer"
+                            className="flex items-center justify-between gap-1.5 px-1.5 py-1 rounded hover:bg-[#432817] cursor-pointer"
                           >
                             <span className="flex items-center gap-1.5 truncate">
                               <input
@@ -1132,15 +1174,18 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                 <div className="sticky bottom-0 pt-2 bg-white flex gap-2">
                   <button
                     type="button"
-                    onClick={applyFacetFilters}
-                    className="flex-1 py-1.5 rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold cursor-pointer"
+                    onClick={() => {
+                      applyFacetFilters();
+                      setMobileFilterOpen(false);
+                    }}
+                    className="flex-1 min-h-[44px] py-1.5 rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold cursor-pointer"
                   >
                     Áp dụng lọc
                   </button>
                   <button
                     type="button"
                     onClick={() => setDraftFacets(appliedFacets)}
-                    className="px-2.5 py-1.5 rounded-lg border border-[#5F3D23] text-[#CFB48E] cursor-pointer"
+                    className="px-3 min-h-[44px] py-1.5 rounded-lg border border-[#5F3D23] text-[#CFB48E] cursor-pointer"
                   >
                     Hủy
                   </button>
@@ -1162,8 +1207,11 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                   <button
                     key={cat}
                     type="button"
-                    onClick={() => setCatFacet((prev) => (prev === cat ? null : cat))}
-                    className={`w-full px-2.5 py-1.5 rounded flex justify-between cursor-pointer ${
+                    onClick={() => {
+                      setCatFacet((prev) => (prev === cat ? null : cat));
+                      setMobileFilterOpen(false);
+                    }}
+                    className={`w-full px-2.5 min-h-[44px] sm:min-h-[34px] rounded flex justify-between items-center cursor-pointer ${
                       catFacet === cat ? "bg-[#8E1B22] text-white font-bold" : "hover:bg-[#432817]"
                     }`}
                   >
@@ -1173,14 +1221,15 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                 ))
               ) : (
                 <p className="text-[#CFB48E] text-[11px]">
-                  Chuyển sang tab <strong>Toàn tạng CBETA</strong> để lọc thống kê Facet theo 26 Tạng, 23 Bộ loại, Tác giả và Triều đại.
+                  Chuyển sang tab <strong>Toàn tạng CBETA</strong> để lọc thống kê theo 26 Tạng, 23 Bộ loại, Tác giả và Triều đại.
                 </p>
               )}
             </>
           )}
+          </div>
         </aside>
 
-        <div className="lg:col-span-9 space-y-3">
+        <div className="lg:col-span-9 space-y-3 min-w-0">
           <div className="flex flex-wrap gap-1.5 bg-white p-1.5 rounded-xl border border-[#5F3D23]">
             {(
               [
@@ -1199,7 +1248,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                 key={t}
                 type="button"
                 onClick={() => setResTab(t)}
-                className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer ${
+                className={`px-3 min-h-[44px] sm:min-h-[36px] rounded-lg font-bold cursor-pointer ${
                   resTab === t ? "bg-[#8E1B22] text-white" : "text-[#CFB48E] hover:bg-[#2A170D]"
                 }`}
               >

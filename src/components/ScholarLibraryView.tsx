@@ -226,11 +226,11 @@ export function ScholarLibraryView({
           </h1>
         </div>
 
-        <div className="inline-flex rounded-lg border border-[#5F3D23] bg-[#2A170D] p-1 overflow-x-auto max-w-full">
+        <div className="grid grid-cols-1 sm:inline-flex gap-1.5 w-full sm:w-auto rounded-lg border border-[#5F3D23] bg-[#2A170D] p-1">
           <button
             type="button"
             onClick={() => setTab("finder")}
-            className={`px-3 py-1.5 rounded-md font-bold cursor-pointer whitespace-nowrap ${
+            className={`px-3 min-h-[44px] sm:min-h-[38px] rounded-md font-bold cursor-pointer text-left sm:text-center leading-snug ${
               tab === "finder" ? "bg-[#8E1B22] text-white" : "text-[#CFB48E]"
             }`}
           >
@@ -242,7 +242,7 @@ export function ScholarLibraryView({
               setTab("library");
               setActiveBookId(null);
             }}
-            className={`px-3 py-1.5 rounded-md font-bold cursor-pointer whitespace-nowrap ${
+            className={`px-3 min-h-[44px] sm:min-h-[38px] rounded-md font-bold cursor-pointer text-left sm:text-center leading-snug ${
               tab === "library" ? "bg-[#8E1B22] text-white" : "text-[#CFB48E]"
             }`}
           >
@@ -252,7 +252,7 @@ export function ScholarLibraryView({
           <button
             type="button"
             onClick={() => setTab("addbook")}
-            className={`px-3 py-1.5 rounded-md font-bold cursor-pointer whitespace-nowrap ${
+            className={`px-3 min-h-[44px] sm:min-h-[38px] rounded-md font-bold cursor-pointer text-left sm:text-center leading-snug ${
               tab === "addbook" ? "bg-[#8E1B22] text-white" : "text-[#CFB48E]"
             }`}
           >
@@ -265,21 +265,21 @@ export function ScholarLibraryView({
       {/* TAB 1: PASSAGE VERIFIER (LIÊN HỢP: TUỆ MINH + CBETA 26 TẠNG + SUTTACENTRAL PĀLI) */}
       {tab === "finder" && (
         <div className="space-y-4">
-          <div className="rounded-xl bg-white border border-[#5F3D23] p-5 space-y-3 shadow-xs">
-            <div className="flex flex-wrap justify-between items-center gap-2">
+          <div className="rounded-xl bg-white border border-[#5F3D23] p-4 sm:p-5 space-y-3 shadow-xs">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
               <strong className="text-sm text-[#F2BE5C]">
-                Dán một đoạn kinh hoặc câu trích dẫn bất kỳ (Hán · Việt · Hán–Việt · Pāli · Anh):
+                Dán một đoạn kinh hoặc câu trích dẫn (Hán, Việt, Pāli, Anh):
               </strong>
               <select
                 value={pfScope}
                 onChange={(e) => setPfScope(e.target.value as typeof pfScope)}
-                className="px-2.5 py-1.5 rounded border border-[#5F3D23] bg-[#2A170D]"
+                className="w-full sm:w-auto max-w-full min-h-[44px] sm:min-h-[38px] px-2.5 py-1.5 rounded border border-[#5F3D23] bg-[#2A170D] text-xs"
               >
-                <option value="all">Quét Tất cả (Tuệ Minh + Toàn tạng CBETA + Pāli SuttaCentral + Sách)</option>
-                <option value="canon">Chỉ Đại Tạng Kinh (CBETA 26 Tạng + Pāli Nikāya + Tuệ Minh)</option>
-                <option value="cbeta">Chỉ Đại Tạng Kinh CBETA (Hán tạng · 4.921 bộ)</option>
-                <option value="pali">Chỉ Kinh tạng Pāli–Nikāya (SuttaCentral · Việt/Pāli/Anh)</option>
-                <option value="books">Chỉ Thư viện Sách Phật học Tuệ Minh</option>
+                <option value="all">Quét tất cả (CBETA + Pāli + Sách)</option>
+                <option value="canon">Chỉ Đại Tạng Kinh (CBETA + Pāli)</option>
+                <option value="cbeta">Chỉ CBETA (26 Tạng · 4.921 bộ)</option>
+                <option value="pali">Chỉ Kinh Pāli Nikāya (SuttaCentral)</option>
+                <option value="books">Chỉ Kệ sách Tuệ Minh</option>
               </select>
             </div>
 
@@ -287,8 +287,8 @@ export function ScholarLibraryView({
               rows={3}
               value={pfQuery}
               onChange={(e) => setPfQuery(e.target.value)}
-              placeholder="Ví dụ: 諸佛世尊唯以一大事因緣故出現於世 / Này các Tỳ-kheo, Ta sẽ thuyết pháp ví dụ chiếc bè / Sabbe saṅkhārā aniccā ti / không trụ vào bất cứ đâu mà sanh tâm ấy..."
-              className="w-full p-3 rounded-lg border border-[#5F3D23] bg-[#2A170D] sutra-serif text-sm focus:outline-none focus:ring-2 focus:ring-[#8E1B22]"
+              placeholder="Dán câu kinh (Hán, Việt, Pāli hoặc Anh)..."
+              className="w-full p-3 rounded-lg border border-[#5F3D23] bg-[#2A170D] sutra-serif text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#8E1B22]"
             />
 
             <div className="flex flex-wrap justify-between items-center gap-2">
@@ -516,33 +516,33 @@ export function ScholarLibraryView({
         <div className="space-y-4">
           {/* Thanh chuyển đổi giữa Thư viện Mở Quốc tế và Kệ sách nội bộ Tuệ Minh */}
           {!activeBook && (
-            <div className="rounded-xl bg-white border border-[#5F3D23] p-2.5 flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex rounded-lg border border-[#5F3D23] bg-[#2A170D] p-1">
+            <div className="rounded-xl bg-white border border-[#5F3D23] p-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div className="grid grid-cols-1 sm:inline-flex gap-1 w-full sm:w-auto rounded-lg border border-[#5F3D23] bg-[#2A170D] p-1">
                 <button
                   type="button"
                   onClick={() => setLibMode("open")}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-bold cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3 min-h-[44px] sm:min-h-[36px] rounded-md font-bold cursor-pointer text-left leading-snug ${
                     libMode === "open" ? "bg-[#8E1B22] text-white" : "text-[#CFB48E]"
                   }`}
                 >
-                  <Globe className="w-3.5 h-3.5" />
-                  Thư viện Mở Quốc tế (Archive · Wikisource · Open Library)
+                  <Globe className="w-3.5 h-3.5 shrink-0" />
+                  <span>Thư viện Mở Quốc tế (Archive · Wikisource)</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setLibMode("local")}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-bold cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3 min-h-[44px] sm:min-h-[36px] rounded-md font-bold cursor-pointer text-left leading-snug ${
                     libMode === "local" ? "bg-[#8E1B22] text-white" : "text-[#CFB48E]"
                   }`}
                 >
-                  <Library className="w-3.5 h-3.5" />
-                  Kệ sách Tuệ Minh ({db.books.length})
+                  <Library className="w-3.5 h-3.5 shrink-0" />
+                  <span>Kệ sách Tuệ Minh ({db.books.length})</span>
                 </button>
               </div>
-              <span className="text-[11px] text-[#CFB48E] px-2">
+              <span className="text-[11px] text-[#CFB48E] px-1">
                 {libMode === "open"
-                  ? "Đọc trực tiếp hàng ngàn ấn phẩm Phật học Public Domain & tra cứu thư mục ISBN"
-                  : "Ấn phẩm biên soạn, đối chiếu song ngữ và sách nói 5 ngôn ngữ của Trung tâm Tuệ Minh"}
+                  ? "Đọc trực tiếp ấn phẩm Phật học quốc tế và tra cứu thư mục ISBN"
+                  : "Ấn phẩm biên soạn, đối chiếu song ngữ và sách nói 5 ngôn ngữ"}
               </span>
             </div>
           )}
@@ -551,17 +551,17 @@ export function ScholarLibraryView({
             <OpenLibraryPanel onListenBook={onListenBook} showToast={showToast} />
           ) : !activeBook ? (
           <div className="space-y-4">
-            <div className="rounded-xl bg-white border border-[#5F3D23] p-4 flex flex-wrap gap-2">
+            <div className="rounded-xl bg-white border border-[#5F3D23] p-3.5 sm:p-4 flex flex-col sm:flex-row flex-wrap gap-2">
               <input
                 value={libSearch}
                 onChange={(e) => setLibSearch(e.target.value)}
-                placeholder="Tìm theo tên sách, tác giả, NXB, ISBN hoặc nội dung trang sách..."
-                className="flex-1 min-w-[220px] px-3 py-2 rounded-lg border border-[#5F3D23] bg-[#2A170D]"
+                placeholder="Tìm tên sách, tác giả, ISBN..."
+                className="flex-1 min-w-0 px-3 min-h-[44px] rounded-lg border border-[#5F3D23] bg-[#2A170D] text-sm sm:text-xs"
               />
               <select
                 value={libTopic}
                 onChange={(e) => setLibTopic(e.target.value)}
-                className="px-3 py-2 rounded-lg border border-[#5F3D23] bg-[#2A170D]"
+                className="w-full sm:w-auto max-w-full px-3 min-h-[44px] rounded-lg border border-[#5F3D23] bg-[#2A170D]"
               >
                 <option value="all">Tất cả Chủ đề</option>
                 <option value="Nghiên cứu Kinh điển">Nghiên cứu Kinh điển</option>

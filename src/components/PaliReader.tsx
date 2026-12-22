@@ -144,6 +144,7 @@ export function PaliReader({
   const [audioLang, setAudioLang] = useState<"en" | "pali">("en");
   const [audioRate, setAudioRate] = useState(0.95);
   const [speakingIdx, setSpeakingIdx] = useState<number | null>(null);
+  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const stopRef = useRef(false);
 
   const stopReading = () => {
@@ -360,13 +361,13 @@ export function PaliReader({
         : "reader-surface-cream";
 
   return (
-    <div className="space-y-3">
-      {/* Thông tin kinh */}
-      <div className="p-3.5 rounded-xl border border-[#5F3D23] bg-[#2A170D] space-y-1">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
+    <div className="space-y-2.5 sm:space-y-3">
+      {/* Thông tin kinh (gọn trên điện thoại để thấy ngay dòng kinh đầu tiên) */}
+      <div className="p-2.5 sm:p-3.5 rounded-xl border border-[#5F3D23] bg-[#2A170D] space-y-1">
+        <div className="flex flex-wrap items-baseline justify-between gap-1.5">
           <div>
             <span className="font-mono font-bold text-[#F2BE5C] text-sm">{acronym || uid.toUpperCase()}</span>{" "}
-            <strong className="text-base text-[#FFE7A8]">{translatedTitle || originalTitle}</strong>
+            <strong className="text-sm sm:text-base text-[#FFE7A8]">{translatedTitle || originalTitle}</strong>
             {originalTitle && translatedTitle && originalTitle !== translatedTitle && (
               <span className="text-[#CFB48E]"> · {originalTitle}</span>
             )}
@@ -375,15 +376,39 @@ export function PaliReader({
             {author ? `Dịch giả: ${author} · ` : ""}Pāli gốc: Mahāsaṅgīti (CC0)
           </span>
         </div>
-        {blurb && <p className="text-[#CFB48E] text-xs italic">{blurb}</p>}
+        {blurb && <p className={`text-[#CFB48E] text-xs italic ${mobileToolsOpen ? "block" : "hidden lg:block"}`}>{blurb}</p>}
       </div>
 
+      {/* Thanh rút gọn cho điện thoại (D3) */}
+      <div className="lg:hidden flex items-center gap-1.5 no-print">
+        <button
+          type="button"
+          onClick={() => setMobileToolsOpen((v) => !v)}
+          className={`flex-1 px-3 min-h-[44px] rounded-lg border font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer text-xs ${
+            mobileToolsOpen ? "bg-[#8E1B22] border-[#8E1B22] text-white" : "bg-[#2A170D] border-[#5F3D23] text-[#F2BE5C]"
+          }`}
+        >
+          <span>{mobileToolsOpen ? "Thu gọn cài đặt đọc" : "Cài đặt, Ngôn ngữ & Nghe đọc"}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setPanelOpen((o) => !o)}
+          className={`px-3 min-h-[44px] rounded-lg border font-bold inline-flex items-center gap-1 cursor-pointer text-xs ${
+            panelOpen ? "bg-[#8E1B22] border-[#8E1B22] text-white" : "bg-[#2A170D] border-[#5F3D23] text-[#F2BE5C]"
+          }`}
+        >
+          {panelOpen ? <PanelRightClose className="w-4 h-4" /> : <PanelRightOpen className="w-4 h-4" />}
+          <span>Tham khảo</span>
+        </button>
+      </div>
+
+      <div className={`${mobileToolsOpen ? "space-y-2.5" : "hidden lg:block lg:space-y-3"} no-print`}>
       {/* Thanh công cụ chế độ đọc + Tìm trong bài kinh + Đối chiếu + Mở từ điển */}
       <div className="p-3 rounded-xl border border-[#5F3D23] bg-[#2A170D] flex flex-wrap items-center gap-2">
         <div className="flex flex-wrap gap-1">
           {(
             [
-              ["bilingual", "Song ngữ Pāli – Anh"],
+              ["bilingual", "Song ngữ Pāli và Anh"],
               ["pali", "Chỉ Pāli gốc"],
               ["en", "Chỉ tiếng Anh"],
             ] as [typeof viewMode, string][]
@@ -392,7 +417,7 @@ export function PaliReader({
               key={m}
               type="button"
               onClick={() => setViewMode(m)}
-              className={`px-2.5 py-1.5 rounded-lg font-bold cursor-pointer ${
+              className={`px-3 min-h-[44px] sm:min-h-[36px] rounded-lg font-bold cursor-pointer ${
                 viewMode === m ? "bg-[#8E1B22] text-white" : "bg-[#1F120A] border border-[#5F3D23] text-[#F3E6CC]"
               }`}
             >
@@ -402,13 +427,13 @@ export function PaliReader({
         </div>
 
         {(viewMode === "bilingual" || viewMode === "pali") && (
-          <label className="flex items-center gap-1 text-[#F2BE5C] font-semibold cursor-pointer px-1">
+          <label className="flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] text-[#F2BE5C] font-semibold cursor-pointer px-1">
             <input type="checkbox" checked={showDeva} onChange={(e) => setShowDeva(e.target.checked)} className="accent-[#8E1B22]" />
             <span>Kèm Devanāgarī</span>
           </label>
         )}
 
-        <div className="relative flex-1 min-w-44">
+        <div className="relative flex-1 min-w-0 sm:min-w-44">
           <Search className="w-3.5 h-3.5 text-[#CFB48E] absolute left-2.5 top-1/2 -translate-y-1/2" />
           <input
             value={searchInput}
@@ -416,8 +441,8 @@ export function PaliReader({
               setSearchInput(e.target.value);
               setActiveMatchIdx(0);
             }}
-            placeholder="Tìm trong bài kinh này (Pāli hoặc English)..."
-            className="w-full pl-8 pr-7 py-1.5 rounded-lg border border-[#5F3D23] bg-[#1F120A] text-[#F3E6CC]"
+            placeholder="Tìm trong bài kinh..."
+            className="w-full pl-8 pr-7 min-h-[44px] sm:min-h-[36px] rounded-lg border border-[#5F3D23] bg-[#1F120A] text-[#F3E6CC] text-sm sm:text-xs"
           />
           {searchInput && (
             <button
@@ -455,19 +480,19 @@ export function PaliReader({
               setPanelOpen(true);
               setPanelTab("parallels");
             }}
-            className="px-2.5 py-1.5 rounded-lg border border-[#8E5B2D] bg-[#432817] hover:bg-[#8E1B22] text-[#F2BE5C] font-bold inline-flex items-center gap-1 cursor-pointer"
-            title="Xem danh sách kinh tương đương Hán – Pāli"
+            className="px-3 min-h-[44px] sm:min-h-[36px] rounded-lg border border-[#8E5B2D] bg-[#432817] hover:bg-[#8E1B22] text-[#F2BE5C] font-bold inline-flex items-center gap-1 cursor-pointer"
+            title="Xem danh sách kinh tương đương Hán và Pāli"
           >
             <ArrowLeftRight className="w-3.5 h-3.5" />
-            <span>Đối chiếu Hán–Pāli ({parallels.length})</span>
+            <span>Đối chiếu Hán và Pāli ({parallels.length})</span>
           </button>
         )}
 
         <button
           type="button"
           onClick={() => setPanelOpen((o) => !o)}
-          className={`px-3 py-1.5 rounded-lg border font-bold inline-flex items-center gap-1 cursor-pointer ${
-            panelOpen ? "bg-[#432817] border-[#F5C663] text-[#FFE7A8]" : "bg-[#1F120A] border-[#5F3D23] text-[#F2BE5C]"
+          className={`px-3 min-h-[44px] sm:min-h-[36px] rounded-lg border font-bold inline-flex items-center gap-1 cursor-pointer ${
+            panelOpen ? "bg-[#8E1B22] border-[#8E1B22] text-white" : "bg-[#1F120A] border-[#5F3D23] text-[#F2BE5C]"
           }`}
         >
           {panelOpen ? <PanelRightClose className="w-3.5 h-3.5" /> : <PanelRightOpen className="w-3.5 h-3.5" />}
@@ -487,7 +512,7 @@ export function PaliReader({
             <button
               type="button"
               onClick={startReading}
-              className="px-3 py-1.5 rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
+              className="px-3 min-h-[44px] rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
             >
               <Volume2 className="w-3.5 h-3.5" /> Nghe đọc kinh
             </button>
@@ -495,7 +520,7 @@ export function PaliReader({
             <button
               type="button"
               onClick={stopReading}
-              className="px-3 py-1.5 rounded-lg bg-[#8E1B22] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
+              className="px-3 min-h-[44px] rounded-lg bg-[#8E1B22] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
             >
               <Square className="w-3 h-3" /> Dừng ({speakingIdx + 1}/{segments.length})
             </button>
@@ -503,7 +528,7 @@ export function PaliReader({
           <select
             value={audioLang}
             onChange={(e) => setAudioLang(e.target.value as "en" | "pali")}
-            className="px-2 py-1.5 rounded border border-[#5F3D23] text-[11px]"
+            className="px-2 min-h-[44px] rounded border border-[#5F3D23] text-xs"
             aria-label="Giọng đọc"
           >
             <option value="en">Tiếng Anh (English)</option>
@@ -512,7 +537,7 @@ export function PaliReader({
           <select
             value={audioRate}
             onChange={(e) => setAudioRate(Number(e.target.value))}
-            className="px-2 py-1.5 rounded border border-[#5F3D23] text-[11px] font-mono"
+            className="px-2 min-h-[44px] rounded border border-[#5F3D23] text-xs font-mono"
             aria-label="Tốc độ đọc"
           >
             <option value={0.8}>0.8x</option>
@@ -524,10 +549,11 @@ export function PaliReader({
         <button
           type="button"
           onClick={() => window.print()}
-          className="px-3 py-1.5 rounded-lg bg-[#1F120A] hover:bg-[#432817] border border-[#5F3D23] text-[#F2BE5C] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+          className="px-3 min-h-[44px] rounded-lg bg-[#1F120A] hover:bg-[#432817] border border-[#5F3D23] text-[#F2BE5C] font-bold inline-flex items-center gap-1.5 cursor-pointer"
         >
           <Printer className="w-3.5 h-3.5" /> In / Lưu PDF
         </button>
+      </div>
       </div>
 
       {/* Thanh nổi Chép kèm trích dẫn khi bôi đen */}
