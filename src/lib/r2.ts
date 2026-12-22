@@ -14,6 +14,9 @@ const envKeys = (idName: string, secretName: string): Keys | null => {
   return id && secret ? { id, secret } : null;
 };
 
+/** Khoá đọc R2 (chỉ đọc). */
+export const r2ReadKeys = () => envKeys("R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY");
+
 /** Khoá ghi (quyền Object Read & Write); chưa đặt thì dữ liệu quản trị chỉ lưu tạm. */
 export const r2WriteKeys = () => envKeys("R2_WRITE_ACCESS_KEY_ID", "R2_WRITE_SECRET_ACCESS_KEY");
 

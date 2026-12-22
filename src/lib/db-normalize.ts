@@ -55,7 +55,7 @@ export function normalizeDatabase(db: TueMinhDatabase): TueMinhDatabase {
     }
   }
 
-  // A1: T0251 kiểm đối nguyên bản CBETA (không đụng phần Việt dịch Tâm Kinh chờ Thầy quyết)
+  // A1, C3 & M2: T0251 kiểm đối nguyên bản CBETA (không đụng phần Việt dịch Tâm Kinh chờ Thầy quyết)
   if (db.sutras?.T0251) {
     const t251 = db.sutras.T0251;
     t251.baseEdition = "CBETA 2026.R3, T08, no. 251, p. 848c03–848c23";
@@ -67,6 +67,17 @@ export function normalizeDatabase(db: TueMinhDatabase): TueMinhDatabase {
       } else if (p.id === "p-251-2") {
         p.anchor = "0848c06";
         p.han = "觀自在菩薩行深般若波羅蜜多時，照見五蘊皆空，度一切苦厄。";
+      } else if (p.id === "p-251-3" || p.id === "p-251-4" || p.anchor === "0848c15") {
+        p.anchor = "0848c13";
+        p.han = "無苦、集、滅、道；無智，亦無得。…心無罣礙，…究竟涅槃。";
+        delete p.gaijiDemo;
+        if (Array.isArray(p.collations)) {
+          p.collations = p.collations.map((c) =>
+            c.target === "[网*圭]"
+              ? { ...c, target: "罣", detail: "Chữ hiếm Gaiji: 罣 (CBETA chuẩn hóa)." }
+              : c
+          );
+        }
       }
     }
   }
@@ -94,7 +105,25 @@ export function normalizeDatabase(db: TueMinhDatabase): TueMinhDatabase {
   }
 
   // A1, C9 & Chính tả sách (BK-001, BK-002, BK-004, BK-005)
+  const cleanUiDashes = (s?: string) =>
+    s
+      ? s
+          .replace(/Đối chiếu Pāli\s*[–—]\s*Hán/g, "Đối chiếu Pāli và Hán")
+          .replace(/Pāli\s*[–—]\s*Hán/g, "Pāli và Hán")
+          .replace(/Hán\s*[–—]\s*Pāli\s*[–—]\s*Phạn/g, "Hán, Pāli, Phạn")
+          .replace(/Phạn\s*[–—]\s*Hán\s*[–—]\s*Việt/g, "Phạn, Hán, Việt")
+          .replace(/Việt\s*[–—]\s*Hán/g, "Việt và Hán")
+          .replace(/Giới\s*[–—]\s*Định\s*[–—]\s*Tuệ/g, "Giới, Định, Tuệ")
+          .replace(/Thân\s*[–—]\s*Thọ\s*[–—]\s*Tâm\s*[–—]\s*Pháp/g, "Thân, Thọ, Tâm, Pháp")
+          .replace(/Tín\s*[–—]\s*Nguyện\s*[–—]\s*Hạnh/g, "Tín, Nguyện, Hạnh")
+          .replace(/Nam truyền\s*[–—]\s*Bắc truyền/g, "Nam truyền và Bắc truyền")
+      : s;
+
   for (const bk of db.books || []) {
+    if (bk.topic) bk.topic = cleanUiDashes(bk.topic) || bk.topic;
+    if (bk.language) bk.language = cleanUiDashes(bk.language) || bk.language;
+    if (bk.translator) bk.translator = cleanUiDashes(bk.translator) || bk.translator;
+    if (bk.edition) bk.edition = cleanUiDashes(bk.edition) || bk.edition;
     if (bk.id === "BK-002") {
       for (const pg of bk.pages || []) {
         if (pg.page === 29) {
@@ -146,6 +175,9 @@ export function normalizeDatabase(db: TueMinhDatabase): TueMinhDatabase {
   for (const d of db.dictionary || []) {
     if (d.etymology && d.etymology.includes("Biên soạn bởi Thích Quảng Lâm — đồng bộ trực tiếp vào Trình đọc & Đại Từ Điển.")) {
       d.etymology = "Biên soạn: Thích Quảng Lâm.";
+    }
+    if (d.etymology) {
+      d.etymology = cleanUiDashes(d.etymology) || d.etymology;
     }
     if (d.vn) {
       if (d.vn.includes("đoạn trừ vô minh và phiền não — khác với tri thức phân biệt thế gian")) {

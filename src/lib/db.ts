@@ -237,15 +237,14 @@ export function createSeedDatabase(): TueMinhDatabase {
           {
             id: "p-251-4",
             type: "prose",
-            anchor: "0848c15",
+            anchor: "0848c13",
             pali: "Cattāri ariyasaccāni: dukkhaṃ, samudayo, nirodho, maggo. Nibbānaṃ paramaṃ sukhaṃ.",
             sanskrit: "Na duḥkhasamudayanirodhamārgāḥ, na jñānaṃ na prāptir nāprāptiḥ. Cittāvaraṇa-nāstitvād niṣṭha-nirvāṇa-prāptaḥ.",
-            han: "無苦、集、滅、道；無智亦無得。心無[网*圭]礙，究竟涅槃。",
-            gaijiDemo: "[网*圭]",
+            han: "無苦、集、滅、道；無智，亦無得。…心無罣礙，…究竟涅槃。",
             hv: "Vô khổ, tập, diệt, đạo (Tứ Thánh đế); vô trí diệc vô đắc. Tâm vô quái ngại, cứu cánh Niết-bàn.",
             en: "There is no suffering, no origin, no cessation, and no path; no wisdom and also no attainment. With no hindrance in the mind, one reaches ultimate Nirvana.",
             collations: [
-              { marker: "[A1]", revised: true, target: "[网*圭]", detail: "Chữ hiếm Gaiji [网*圭] = 罣 (CBETA Supplement)." },
+              { marker: "[A1]", revised: true, target: "罣", detail: "Chữ hiếm Gaiji: 罣 (CBETA chuẩn hóa)." },
             ],
           },
         ],
