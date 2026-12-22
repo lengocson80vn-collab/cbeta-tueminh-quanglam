@@ -5,6 +5,8 @@ export interface PassageVerificationResult {
   sourceType: "canon" | "book" | "cbeta-online" | "suttacentral";
   sourceBadge?: string;
   score: number;
+  /** A14: "term" khi khớp nhờ dịch từ khóa sang chữ Hán / ngữ khác (hiện "Khớp theo thuật ngữ", không hiện %). */
+  matchMode?: "exact" | "term";
   title: string;
   subtitle: string;
   location: string;

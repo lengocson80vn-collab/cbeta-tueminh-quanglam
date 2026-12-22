@@ -1,4 +1,6 @@
 import { CATALOG_MAP } from "@/lib/cbeta-server";
+import { replaceCbetaIds } from "@/lib/cbeta-gaiji";
+import { formatCategoryLabel, formatDynastyEra, formatDynastyLabel } from "@/lib/cbeta-labels";
 import { hasCjk, simpToTrad } from "@/lib/indic";
 import { resolveMultilingualQuery } from "@/lib/multilingual-search";
 import { scorePassageMatch, verifyPassageInDb, type PassageVerificationResult } from "@/lib/search";
@@ -163,14 +165,18 @@ async function fetchJsonSafe<T>(url: string, headers: Record<string, string>, ti
   }
 }
 
-async function queryCbetaOnline(cjkQuery: string): Promise<PassageVerificationResult[]> {
+async function queryCbetaOnline(
+  cjkQuery: string,
+  isTermMapped = false,
+  originalQuery = ""
+): Promise<PassageVerificationResult[]> {
   const cjkClean = cleanCjkOnly(cjkQuery);
   if (cjkClean.length < 2) return [];
 
   const headers = cbetaHeaders();
   const requests: Promise<{ kind: "similar" | "all"; data: { results?: CbetaHit[] } | null }>[] = [];
 
-  if (cjkClean.length > 8) {
+  if (cjkClean.length > 8 && !isTermMapped) {
     const simParams = new URLSearchParams({ q: cjkClean.slice(0, 80), rows: "8", start: "0" });
     requests.push(
       fetchJsonSafe<{ results?: CbetaHit[] }>(`${CBETA_API}/similar?${simParams}`, headers, 10000).then((data) => ({
@@ -209,22 +215,29 @@ async function queryCbetaOnline(cjkQuery: string): Promise<PassageVerificationRe
       seen.add(dedupeKey);
 
       const cat = CATALOG_MAP.get(r.work);
-      const titleHan = r.title || cat?.han || r.work;
+      const titleHan = replaceCbetaIds(r.title || cat?.han || r.work);
       const titleVn = cat?.vn ? `${r.work} · ${cat.vn}` : `${r.work} · ${titleHan}`;
       const { vol, num } = parseVolAndNum(r.work, r.linehead);
       const pageHuman = formatLbHuman(lb);
       const author = cleanAuthorName(r.byline || r.creators_with_id || cat?.tacGia || "") || "Chư Tổ / Dịch giả Đại Tạng Kinh";
       const dynasty = (r.time_dynasty || r.dynasty || "").trim();
-      // A14: Không lấy năm sinh–năm mất của tác giả làm năm xuất bản; chỉ ghi triều đại nếu có
-      const yearStr = dynasty ? `Đời ${dynasty}` : "Đại Tạng Kinh CBETA";
-      const category = r.category || cat?.bo || "Đại Tạng Kinh CBETA";
+      // A14 & C4: Không lấy năm sinh–năm mất của tác giả; ghi Đời Đường (唐), không ghi Đời 唐
+      const yearStr = formatDynastyEra(dynasty);
+      const dynastyLabel = dynasty ? formatDynastyLabel(dynasty) : "";
+      const category = r.category ? formatCategoryLabel(r.category) : cat?.bo || "Đại Tạng Kinh CBETA";
 
       const rawSnippet = r.highlight || firstKwic?.kwic || r.content || titleHan;
-      const snippet = stripHtmlTags(rawSnippet);
+      const snippet = replaceCbetaIds(stripHtmlTags(rawSnippet));
 
-      // A14: Chấm điểm theo đúng số chữ khớp thật (không cộng sàn giả 76/82/98)
-      const score = scorePassageMatch(cjkClean, snippet);
-      if (score < 25) continue;
+      // A14: Độ khớp phải tính theo đúng độ dài câu dán vào.
+      // Nếu khớp nhờ dịch từ khóa sang chữ Hán (VD: câu Pāli dài -> chỉ khớp 2 chữ 無常),
+      // ghi "Khớp theo thuật ngữ" (matchMode: "term"), KHÔNG ghi 100%, và xếp sau khớp trực tiếp.
+      const rawScore = scorePassageMatch(cjkClean, snippet);
+      if (rawScore < 25) continue;
+      const origLen = Math.max(originalQuery.trim().length, cjkClean.length);
+      const score = isTermMapped
+        ? Math.min(55, Math.max(25, Math.round((cjkClean.length / Math.max(origLen, 6)) * 100)))
+        : rawScore;
 
       const qParam = encodeURIComponent(exactTerm.slice(0, 30));
       const href = `/dai-tang/${encodeURIComponent(r.work)}?quyen=${juan}&q=${qParam}${lb ? `#${lb}` : ""}`;
@@ -236,19 +249,24 @@ async function queryCbetaOnline(cjkQuery: string): Promise<PassageVerificationRe
         sourceType: "cbeta-online",
         sourceBadge: "Đại Tạng Kinh CBETA (26 Tạng)",
         score,
+        matchMode: isTermMapped ? "term" : "exact",
         title: titleVn,
         subtitle: `${titleHan} · Quyển ${juan} · ${category}`,
         location: `${vol}, số ${num} · Quyển ${juan} · ${pageHuman}${lb ? ` [${lb}]` : ""}`,
-        author: dynasty && !author.includes(dynasty) ? `${author} (${dynasty})` : author,
+        author: dynastyLabel && !author.includes(dynasty) ? `${author} (${dynastyLabel})` : author,
         publisher: "CBETA Online / Trung tâm Biên phiên dịch Phật giáo Tuệ Minh",
         year: yearStr,
         isbn: `CBETA-${r.work}-j${juan}${lbShort ? `-p.${lbShort}` : ""}`,
-        matchedField: item.kind === "similar" ? "CBETA Tìm câu tương đồng (Hán)" : "CBETA Toàn tạng (Hán)",
+        matchedField: isTermMapped
+          ? `Khớp theo thuật ngữ (${cjkClean})`
+          : item.kind === "similar"
+            ? "CBETA Tìm câu tương đồng (Hán)"
+            : "CBETA Toàn tạng (Hán)",
         snippet,
         sutraId: r.work,
         href,
         isExternal: false,
-        isPrimarySource: true,
+        isPrimarySource: !isTermMapped,
         cites: {
           cbeta: `《${titleHan}》${cat?.vn ? ` (${cat.vn})` : ""} Quyển ${juan} (CBETA, ${vol}, no. ${num}${lbCite}).`,
           apa: `${author}. (${yearStr}). ${cat?.vn || titleHan} (${titleHan}), Quyển ${juan}, ${vol}, số ${num}${lbShort ? `, tr. ${lbShort}` : ""}. Đại Tạng Kinh CBETA.`,
@@ -293,8 +311,8 @@ async function extractBilaraMatchedPassage(
 
   for (let i = 0; i < bilara.keys_order.length; i++) {
     const k = bilara.keys_order[i];
-    const rTxt = (root[k] || "").trim();
-    const tTxt = (trans[k] || "").trim();
+    const rTxt = stripHtmlTags(root[k] || "");
+    const tTxt = stripHtmlTags(trans[k] || "");
     const combined = `${rTxt} ${tTxt}`.trim();
     if (!combined) continue;
 
@@ -304,7 +322,7 @@ async function extractBilaraMatchedPassage(
     for (let j = i; j < Math.min(bilara.keys_order.length, i + 4); j++) {
       const kj = bilara.keys_order[j];
       if (kj.split(":")[0] !== prefix) break;
-      const line = (root[kj] || trans[kj] || "").trim();
+      const line = stripHtmlTags(root[kj] || trans[kj] || "");
       if (line) sameVerseLines.push(line);
     }
     const verseText = sameVerseLines.join(" ");
@@ -561,11 +579,13 @@ export async function verifyPassageFederated(
   const resolved = resolveMultilingualQuery(query, db.dictionary);
 
   let cbetaQueryUsed = "";
+  let cbetaIsTermMapped = false;
   if (wantCbeta) {
     if (hasCjk(query)) {
       cbetaQueryUsed = cleanCjkOnly(query);
     } else if (resolved.cjkQuery) {
       cbetaQueryUsed = cleanCjkOnly(resolved.cjkQuery);
+      cbetaIsTermMapped = true;
     }
   }
 
@@ -573,13 +593,16 @@ export async function verifyPassageFederated(
   const shouldCallSc = wantPali && (hasLatin || scope === "pali");
 
   const [cbetaMatches, scRes] = await Promise.all([
-    cbetaQueryUsed.length >= 2 ? queryCbetaOnline(cbetaQueryUsed) : Promise.resolve([]),
+    cbetaQueryUsed.length >= 2 ? queryCbetaOnline(cbetaQueryUsed, cbetaIsTermMapped, query) : Promise.resolve([]),
     shouldCallSc
       ? querySuttaCentral(query, { pali: resolved.equivalents.pali, en: resolved.equivalents.en })
       : Promise.resolve({ results: [], langs: [] }),
   ]);
 
   const combined = [...scRes.results, ...cbetaMatches, ...localMatches].sort((a, b) => {
+    const aTerm = a.matchMode === "term" ? 1 : 0;
+    const bTerm = b.matchMode === "term" ? 1 : 0;
+    if (aTerm !== bTerm) return aTerm - bTerm;
     if (b.score !== a.score) return b.score - a.score;
     // Khi cùng điểm (VD 100%), ưu tiên nguồn gốc nguyên bản (như Dhp 277 Pāli gốc) lên trên trích dẫn tham khảo phụ
     const pa = a.isPrimarySource ? 1 : 0;
