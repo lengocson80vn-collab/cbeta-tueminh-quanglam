@@ -6,6 +6,7 @@ import { hasCjk, simpToTrad, stripDiacritics } from "@/lib/indic";
 import { resolveMultilingualQuery } from "@/lib/multilingual-search";
 import { recordRecentRead } from "@/lib/reader-prefs";
 import { formatDynastyLabel } from "@/lib/cbeta-labels";
+import { tx, useUiLang } from "@/lib/ui-i18n";
 import type { MemberAccount, ReadMode, SutraWork, TueMinhDatabase } from "@/types/tueminh";
 
 interface ReaderViewProps {
@@ -37,6 +38,7 @@ export function ReaderView({
   onOpenAuth,
   showToast,
 }: ReaderViewProps) {
+  const [uiLang] = useUiLang();
   const sutra = db.sutras[sutraId] || Object.values(db.sutras)[0];
   const [simpleMode, setSimpleMode] = useState(false);
   const [readMode, setReadMode] = useState<ReadMode>("trilingual");
@@ -220,7 +222,7 @@ export function ReaderView({
 
   const exportTxt = () => {
     const content = sutra.paragraphs
-      .map((p) => `[${p.anchor}]\nPāli: ${p.pali || ""}\nHán: ${p.han}\nHán–Việt: ${p.hv}\nViệt: ${activeTr?.paragraphs[p.id]?.text || ""}\n`)
+      .map((p) => `[${p.anchor}]\nPāli: ${p.pali || ""}\nHán: ${p.han.replace(/\[网\*圭\]/g, "罣")}\nHán Việt: ${p.hv}\nViệt: ${activeTr?.paragraphs[p.id]?.text || ""}\n`)
       .join("\n");
     const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -229,7 +231,7 @@ export function ReaderView({
     a.download = `${sutra.id}_TueMinh.txt`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast(`Đã tải xuống ${sutra.id}_TueMinh.txt`);
+    showToast(tx(uiLang, `Đã tải xuống ${sutra.id}_TueMinh.txt`, `Downloaded ${sutra.id}_TueMinh.txt`, `已下載 ${sutra.id}_TueMinh.txt`));
   };
 
   const qn = stripDiacritics(inSutraFilter.trim());
@@ -259,8 +261,8 @@ export function ReaderView({
               }
             }}
             className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded border border-[#5F3D23] bg-[#2A170D] hover:border-[#E0A94A] cursor-pointer shrink-0"
-            title="Ẩn/hiện Mục lục"
-            aria-label="Mở Mục lục"
+            title={tx(uiLang, "Ẩn/hiện Mục lục", "Toggle Contents", "顯示或隱藏目次")}
+            aria-label={tx(uiLang, "Mở Mục lục", "Open Contents", "開啟目次")}
           >
             <PanelLeft className="w-4 h-4 text-[#F2BE5C]" />
           </button>
@@ -274,8 +276,8 @@ export function ReaderView({
               </h1>
             </div>
             <div className="text-xs text-[#CFB48E] leading-snug break-words mt-0.5">
-              {sutra.titleHan}
-              {sutra.paliParallel ? ` · ${sutra.paliParallel}` : ""} · {sutra.translator}
+              <span className="han-text">{sutra.titleHan}</span>
+              {sutra.paliParallel ? <span className="pali-text"> · {sutra.paliParallel}</span> : ""} · {sutra.translator}
             </div>
           </div>
         </div>
@@ -290,7 +292,11 @@ export function ReaderView({
             }`}
           >
             <Settings2 className="w-4 h-4" />
-            <span>{mobileToolsOpen ? "Thu gọn cài đặt" : "Cài đặt, Chế độ đọc & Nghe"}</span>
+            <span>
+              {mobileToolsOpen
+                ? tx(uiLang, "Thu gọn cài đặt", "Hide settings", "收合設定")
+                : tx(uiLang, "Cài đặt, Chế độ đọc & Nghe", "Settings, Mode & Audio", "設定、閱讀模式與朗讀")}
+            </span>
           </button>
           <button
             type="button"
@@ -300,7 +306,7 @@ export function ReaderView({
             }`}
           >
             <PanelRight className="w-4 h-4" />
-            <span>Tra cứu</span>
+            <span>{tx(uiLang, "Tra cứu", "Reference", "參考")}</span>
           </button>
         </div>
 
@@ -313,7 +319,7 @@ export function ReaderView({
                 simpleMode ? "bg-[#8E1B22] text-white" : "text-[#CFB48E]"
               }`}
             >
-              Đọc đơn giản
+              {tx(uiLang, "Đọc đơn giản", "Simple", "簡潔閱讀")}
             </button>
             <button
               type="button"
@@ -322,18 +328,18 @@ export function ReaderView({
                 !simpleMode ? "bg-[#8E1B22] text-white" : "text-[#CFB48E]"
               }`}
             >
-              Học thuật
+              {tx(uiLang, "Học thuật", "Scholarly", "學術模式")}
             </button>
           </div>
 
           <div className="flex flex-wrap rounded-lg border border-[#5F3D23] bg-[#2A170D] p-0.5 gap-0.5 max-w-full">
             {(
               [
-                ["vn", "Chỉ Việt"],
-                ["parallel", "Hán và Việt"],
-                ["trilingual", "Pāli, Hán, Việt"],
-                ["interlinear", "Xen kẽ Hán, Âm, Việt"],
-                ["han", "Hán & Phiên âm"],
+                ["vn", tx(uiLang, "Chỉ Việt", "Vietnamese", "僅越譯")],
+                ["parallel", tx(uiLang, "Hán và Việt", "Chinese & Vi", "漢越對照")],
+                ["trilingual", tx(uiLang, "Pāli, Hán, Việt", "Pāli, Zh, Vi", "巴、漢、越")],
+                ["interlinear", tx(uiLang, "Xen kẽ Hán, Âm, Việt", "Interlinear", "逐行對讀")],
+                ["han", tx(uiLang, "Hán & Phiên âm", "Chinese & Reading", "漢文與讀音")],
               ] as [ReadMode, string][]
             ).map(([m, label]) => (
               <button
@@ -362,7 +368,7 @@ export function ReaderView({
                 </option>
               ))
             ) : (
-              <option value="">Chưa có bản Việt dịch</option>
+              <option value="">{tx(uiLang, "Chưa có bản Việt dịch", "No Vietnamese translation yet", "尚無越文譯本")}</option>
             )}
           </select>
         </div>
@@ -376,19 +382,21 @@ export function ReaderView({
             onClick={() => setShowSettings((v) => !v)}
             className="inline-flex items-center gap-1 px-3 min-h-[44px] lg:min-h-[34px] rounded border border-[#5F3D23] bg-white hover:border-[#E0A94A] font-medium cursor-pointer"
           >
-            <Settings2 className="w-3.5 h-3.5 text-[#F2BE5C]" /> Hiển thị
+            <Settings2 className="w-3.5 h-3.5 text-[#F2BE5C]" /> {tx(uiLang, "Hiển thị", "Display", "顯示設定")}
           </button>
 
           {showSettings && (
             <div className="absolute left-0 top-12 lg:top-10 z-40 w-72 max-w-[90vw] rounded-xl bg-white border border-[#5F3D23] shadow-xl p-3.5 space-y-2">
-              <div className="font-bold text-[#F2BE5C] pb-1 border-b border-[#5F3D23]">Cài đặt hiển thị CBETA</div>
+              <div className="font-bold text-[#F2BE5C] pb-1 border-b border-[#5F3D23]">
+                {tx(uiLang, "Cài đặt hiển thị CBETA", "CBETA Display Settings", "CBETA 顯示設定")}
+              </div>
               {(
                 [
-                  ["lineAnchors", "Mã dòng gốc [0748c20]"],
-                  ["collation", "Hiệu khám / Khảo dị"],
-                  ["punctuation", "Dấu câu Hán văn"],
-                  ["gatha2Col", "Kệ tụng xếp 2 cột"],
-                  ["vnNotes", "Chú thích Việt ①"],
+                  ["lineAnchors", tx(uiLang, "Mã dòng gốc [0748c20]", "Line anchors [0748c20]", "原始行號 [0748c20]")],
+                  ["collation", tx(uiLang, "Hiệu khám / Khảo dị", "Critical apparatus", "校勘註記")],
+                  ["punctuation", tx(uiLang, "Dấu câu Hán văn", "Chinese punctuation", "漢文標點")],
+                  ["gatha2Col", tx(uiLang, "Kệ tụng xếp 2 cột", "Two-column verses", "偈頌雙欄排列")],
+                  ["vnNotes", tx(uiLang, "Chú thích Việt ①", "Translator notes ①", "譯註 ①")],
                 ] as [keyof typeof opts, string][]
               ).map(([k, label]) => (
                 <label key={k} className="flex justify-between items-center min-h-[36px] cursor-pointer">
@@ -402,7 +410,7 @@ export function ReaderView({
                 </label>
               ))}
               <div className="flex justify-between items-center pt-1 border-t border-[#5F3D23]">
-                <span>Cỡ chữ ({fontSize}px)</span>
+                <span>{tx(uiLang, "Cỡ chữ", "Font size", "字體大小")} ({fontSize}px)</span>
                 <div className="flex gap-1.5">
                   <button type="button" onClick={() => setFontSize((f) => Math.max(16, f - 1))} className="min-h-[44px] min-w-[44px] rounded border cursor-pointer font-bold">A-</button>
                   <button type="button" onClick={() => setFontSize((f) => Math.min(24, f + 1))} className="min-h-[44px] min-w-[44px] rounded border cursor-pointer font-bold">A+</button>
@@ -418,7 +426,7 @@ export function ReaderView({
               eyeCare ? "bg-[#8E1B22] border-[#8E1B22] text-white" : "bg-white border-[#5F3D23] text-[#23150B]"
             }`}
           >
-            <Eye className="w-3.5 h-3.5" /> Giấy cổ
+            <Eye className="w-3.5 h-3.5" /> {tx(uiLang, "Giấy cổ", "Parchment", "古紙模式")}
           </button>
 
           {!simpleMode && (
@@ -428,14 +436,14 @@ export function ReaderView({
                 onClick={exportTxt}
                 className="inline-flex items-center gap-1 px-3 min-h-[44px] lg:min-h-[34px] rounded border border-[#5F3D23] bg-white hover:border-[#E0A94A] cursor-pointer"
               >
-                <Download className="w-3.5 h-3.5" /> Xuất file
+                <Download className="w-3.5 h-3.5" /> {tx(uiLang, "Xuất file", "Export", "匯出檔案")}
               </button>
               <button
                 type="button"
                 onClick={() => copyCite()}
                 className="inline-flex items-center gap-1 px-3 min-h-[44px] lg:min-h-[34px] rounded border border-[#5F3D23] bg-white hover:border-[#E0A94A] cursor-pointer"
               >
-                <Quote className="w-3.5 h-3.5" /> Trích dẫn CBETA
+                <Quote className="w-3.5 h-3.5" /> {tx(uiLang, "Trích dẫn CBETA", "CBETA Citation", "CBETA 引用")}
               </button>
             </>
           )}
@@ -445,7 +453,7 @@ export function ReaderView({
             onClick={() => onListenSutra(sutra)}
             className="inline-flex items-center gap-1 px-3 min-h-[44px] lg:min-h-[34px] rounded bg-[#8E1B22] hover:bg-[#70141A] text-white font-semibold cursor-pointer"
           >
-            <Headphones className="w-3.5 h-3.5" /> Nghe kinh (5 ngữ)
+            <Headphones className="w-3.5 h-3.5" /> {tx(uiLang, "Nghe kinh (5 ngữ)", "Listen (5 lang)", "五語朗讀")}
           </button>
 
           {!simpleMode && adminArea && (
@@ -463,7 +471,7 @@ export function ReaderView({
           <input
             value={inSutraFilter}
             onChange={(e) => setInSutraFilter(e.target.value)}
-            placeholder="Lọc chữ trong kinh..."
+            placeholder={tx(uiLang, "Lọc chữ trong kinh...", "Filter in sutra...", "篩選本經文字...")}
             className="flex-1 sm:w-44 min-h-[44px] lg:min-h-[34px] px-2.5 rounded border border-[#5F3D23] bg-white"
           />
           <button
@@ -477,7 +485,7 @@ export function ReaderView({
             }}
             className="inline-flex items-center gap-1 px-3 min-h-[44px] lg:min-h-[34px] rounded border border-[#5F3D23] bg-white hover:border-[#E0A94A] font-medium cursor-pointer shrink-0"
           >
-            <PanelRight className="w-3.5 h-3.5 text-[#F2BE5C]" /> Tra cứu &amp; N-gram
+            <PanelRight className="w-3.5 h-3.5 text-[#F2BE5C]" /> {tx(uiLang, "Tra cứu & N-gram", "Reference & N-gram", "參考與詞頻")}
           </button>
         </div>
       </div>
@@ -499,13 +507,13 @@ export function ReaderView({
               onClick={(e) => e.stopPropagation()}
             >
               <div className="lg:hidden flex items-center justify-between px-3 py-2 border-b border-[#5F3D23] bg-white">
-                <strong className="text-sm text-[#8E1B22]">Mục lục kinh</strong>
+                <strong className="text-sm text-[#8E1B22]">{tx(uiLang, "Mục lục kinh", "Contents", "經典目次")}</strong>
                 <button
                   type="button"
                   onClick={() => setMobileTocOpen(false)}
                   className="px-3 min-h-[44px] min-w-[44px] rounded bg-[#8E1B22] text-white font-bold cursor-pointer"
                 >
-                  Đóng
+                  {tx(uiLang, "Đóng", "Close", "關閉")}
                 </button>
               </div>
               <div className="flex border-b border-[#5F3D23] font-bold">
@@ -516,7 +524,7 @@ export function ReaderView({
                     tocTab === "index" ? "border-[#E0A94A] text-[#F2BE5C]" : "border-transparent text-[#CFB48E]"
                   }`}
                 >
-                  Mục lục
+                  {tx(uiLang, "Mục lục", "Contents", "目次")}
                 </button>
                 <button
                   type="button"
@@ -525,7 +533,7 @@ export function ReaderView({
                     tocTab === "juan" ? "border-[#E0A94A] text-[#F2BE5C]" : "border-transparent text-[#CFB48E]"
                   }`}
                 >
-                  Quyển ({sutra.juans})
+                  {tx(uiLang, "Quyển", "Fascicles", "卷數")} ({sutra.juans})
                 </button>
               </div>
               <div className="flex-1 overflow-y-auto p-3 space-y-1">
@@ -559,11 +567,36 @@ export function ReaderView({
         {/* Center Reading Canvas */}
         <div className={`flex-1 overflow-y-auto p-4 sm:p-5 min-w-0 ${eyeCare ? "eye-care-surface" : "bg-[#2A170D]"}`}>
           <div className="max-w-5xl mx-auto space-y-4">
+            {/* M6: Báo rõ khi lọc chữ trong kinh không có kết quả */}
+            {inSutraFilter.trim() && visibleParas.length === 0 && (
+              <div
+                role="status"
+                className="rounded-xl border border-[#D4B47C] bg-[#FFF8EB] p-4 text-sm font-semibold text-[#7A3E00] flex flex-wrap items-center justify-between gap-2"
+              >
+                <span>
+                  {tx(
+                    uiLang,
+                    `Không tìm thấy đoạn kinh nào khớp với “${inSutraFilter.trim()}”.`,
+                    `No scripture passages match “${inSutraFilter.trim()}”.`,
+                    `本經中查無符合「${inSutraFilter.trim()}」的段落。`
+                  )}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setInSutraFilter("")}
+                  className="px-3 min-h-[36px] rounded-lg bg-[#8E1B22] text-white text-xs font-bold cursor-pointer"
+                >
+                  {tx(uiLang, "Xóa lọc", "Clear filter", "清除篩選")}
+                </button>
+              </div>
+            )}
+
             {visibleParas.map((p) => {
               const vnObj = activeTr?.paragraphs[p.id];
               const isBm = Boolean(user) && db.bookmarks.some((b) => b.sutraId === sutra.id && b.paraId === p.id);
               const isSelected = selectedPara?.id === p.id;
-              const cleanHan = opts.punctuation ? p.han : p.han.replace(/[，。、；：！？「」『』]/g, "");
+              const normalizedHan = p.han.replace(/\[网\*圭\]/g, "罣");
+              const cleanHan = opts.punctuation ? normalizedHan : normalizedHan.replace(/[，。、；：！？「」『』]/g, "");
 
               const hanBlock = (
                 <div className="han-text leading-relaxed break-words" style={{ fontSize }}>
@@ -574,34 +607,14 @@ export function ReaderView({
                       ))}
                     </div>
                   ) : (
-                    <span>
-                      {p.gaijiDemo && cleanHan.includes(p.gaijiDemo) ? (
-                        <>
-                          {cleanHan.split(p.gaijiDemo)[0]}
-                          <span
-                            className="gaiji-chip"
-                            onClick={() =>
-                              setPopupInfo({
-                                title: `Chữ hiếm Gaiji: ${p.gaijiDemo}`,
-                                body: `Công thức tổ chữ IDS ${p.gaijiDemo} tương đương chữ 罣 (CBETA Supplement).`,
-                              })
-                            }
-                          >
-                            {p.gaijiDemo}
-                          </span>
-                          {cleanHan.split(p.gaijiDemo)[1]}
-                        </>
-                      ) : (
-                        cleanHan
-                      )}
-                    </span>
+                    <span>{cleanHan}</span>
                   )}
                   {opts.collation &&
                     p.collations.map((c, idx) => (
                       <button
                         key={idx}
                         type="button"
-                        onClick={() => setPopupInfo({ title: `Hiệu khám ${c.marker}`, body: `${c.target}: ${c.detail}` })}
+                        onClick={() => setPopupInfo({ title: `${tx(uiLang, "Hiệu khám", "Apparatus", "校勘")} ${c.marker}`, body: `${c.target}: ${c.detail}` })}
                         className="collation-btn"
                       >
                         {c.marker}
@@ -612,14 +625,16 @@ export function ReaderView({
 
               const hvBlock = (
                 <div className="sutra-serif italic text-[#CFB48E] break-words" style={{ fontSize: Math.max(13, fontSize - 2) }}>
-                  <strong>Hán Việt:</strong> {p.hv}
+                  <strong>{tx(uiLang, "Hán Việt:", "Sino-Vietnamese:", "漢越音：")}</strong> {p.hv}
                 </div>
               );
 
               const paliBlock = (
                 <div className="pali-text leading-relaxed break-words" style={{ fontSize: Math.max(13, fontSize - 1) }}>
-                  <div className="text-[11px] font-bold text-[#F2BE5C] uppercase mb-0.5">Pāli / Phạn</div>
-                  <div>{p.pali || p.sanskrit || "—"}</div>
+                  <div className="text-[11px] font-bold text-[#F2BE5C] uppercase mb-0.5">
+                    {tx(uiLang, "Pāli / Phạn", "Pāli / Sanskrit", "巴利 / 梵文")}
+                  </div>
+                  <div className="pali-text">{p.pali || p.sanskrit || "—"}</div>
                 </div>
               );
 
@@ -629,7 +644,7 @@ export function ReaderView({
                   {opts.vnNotes && vnObj.note && (
                     <button
                       type="button"
-                      onClick={() => setPopupInfo({ title: "Chú thích Dịch giả", body: vnObj.note || "" })}
+                      onClick={() => setPopupInfo({ title: tx(uiLang, "Chú thích Dịch giả", "Translator's Note", "譯者註解"), body: vnObj.note || "" })}
                       className="ml-1 text-xs font-bold text-[#F2BE5C] hover:underline cursor-pointer"
                     >
                       ①
@@ -638,9 +653,10 @@ export function ReaderView({
                 </div>
               ) : (
                 <div className="text-xs italic text-[#CFB48E]">
-                  [Chưa có Việt dịch{adminArea && (
+                  [{tx(uiLang, "Chưa có Việt dịch", "No Vietnamese translation yet", "尚無越文翻譯")}
+                  {adminArea && (
                     <>
-                      {" — "}
+                      {" · "}
                       <button type="button" onClick={() => onOpenStudio(sutra.id)} className="text-[#F2BE5C] font-semibold underline cursor-pointer">
                         Mở Studio / Nạp file Word (.docx)
                       </button>
@@ -672,7 +688,8 @@ export function ReaderView({
                           isBm ? "bg-[#FFE7A8]/50 border-[#D97706] text-[#8E1B22] font-bold" : "border-[#5F3D23] text-[#CFB48E]"
                         }`}
                       >
-                        <Bookmark className="w-3.5 h-3.5" /> {isBm ? "Đã lưu" : "Lưu"}
+                        <Bookmark className="w-3.5 h-3.5" />{" "}
+                        {isBm ? tx(uiLang, "Đã lưu", "Saved", "已收藏") : tx(uiLang, "Lưu", "Save", "收藏")}
                       </button>
                       {!simpleMode && (
                         <>
@@ -681,14 +698,14 @@ export function ReaderView({
                             onClick={() => copyCite(p.anchor)}
                             className="inline-flex items-center justify-center px-3 min-h-[44px] min-w-[44px] rounded-lg border border-[#5F3D23] text-[#CFB48E] hover:border-[#E0A94A] cursor-pointer"
                           >
-                            Trích dẫn
+                            {tx(uiLang, "Trích dẫn", "Cite", "引用")}
                           </button>
                           <button
                             type="button"
                             onClick={() => setReportAnchor(p.anchor)}
                             className="inline-flex items-center justify-center gap-1 px-3 min-h-[44px] min-w-[44px] rounded-lg border border-[#5F3D23] text-[#F2BE5C] hover:bg-[#8E1B22] hover:text-white cursor-pointer"
                           >
-                            <AlertCircle className="w-3.5 h-3.5" /> Báo lỗi
+                            <AlertCircle className="w-3.5 h-3.5" /> {tx(uiLang, "Báo lỗi", "Report", "回報勘誤")}
                           </button>
                         </>
                       )}
@@ -719,11 +736,15 @@ export function ReaderView({
                     <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
                       <div className="min-w-0 xl:pr-3 xl:border-r border-[#5F3D23]">{paliBlock}</div>
                       <div className="min-w-0 xl:pr-3 xl:border-r border-[#5F3D23]">
-                        <div className="text-[11px] font-bold text-[#F2BE5C] uppercase mb-0.5">Hán văn</div>
+                        <div className="text-[11px] font-bold text-[#F2BE5C] uppercase mb-0.5">
+                          {tx(uiLang, "Hán văn", "Chinese", "漢文")}
+                        </div>
                         {hanBlock}
                       </div>
                       <div className="min-w-0">
-                        <div className="text-[11px] font-bold text-[#F2BE5C] uppercase mb-0.5">Việt dịch</div>
+                        <div className="text-[11px] font-bold text-[#F2BE5C] uppercase mb-0.5">
+                          {tx(uiLang, "Việt dịch", "Vietnamese", "越文譯本")}
+                        </div>
                         {vnBlock}
                       </div>
                     </div>
@@ -734,9 +755,10 @@ export function ReaderView({
 
             <div className="pt-3 border-t border-[#5F3D23] text-xs text-[#CFB48E] flex flex-wrap justify-between gap-2">
               <span>
-                Nguồn Hán văn: <strong>CBETA 2026.R3</strong> ({sutra.baseEdition}). Giấy phép CC BY-NC-SA 4.0 (Phi lợi nhuận).
+                {tx(uiLang, "Nguồn Hán văn:", "Chinese text source:", "漢文底本：")} <strong>CBETA 2026.R3</strong> ({sutra.baseEdition}).{" "}
+                {tx(uiLang, "Giấy phép CC BY-NC-SA 4.0 (Phi lợi nhuận).", "License CC BY-NC-SA 4.0 (Non-profit).", "授權 CC BY-NC-SA 4.0（非營利）。")}
               </span>
-              <span>{activeTr ? activeTr.label : "Nền Hán + Phiên âm"}</span>
+              <span>{activeTr ? activeTr.label : tx(uiLang, "Nền Hán + Phiên âm", "Chinese + Reading", "漢文與讀音")}</span>
             </div>
           </div>
         </div>
@@ -757,19 +779,21 @@ export function ReaderView({
             >
               <div className="p-3 border-b border-[#5F3D23] space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="font-extrabold text-[#F2BE5C] uppercase">Tra cứu Tham khảo</div>
+                  <div className="font-extrabold text-[#F2BE5C] uppercase">
+                    {tx(uiLang, "Tra cứu Tham khảo", "Reference Panel", "參考檢索")}
+                  </div>
                   <button
                     type="button"
                     onClick={() => setMobileRefOpen(false)}
                     className="xl:hidden px-3 min-h-[44px] min-w-[44px] rounded bg-[#8E1B22] text-white font-bold cursor-pointer"
                   >
-                    Đóng
+                    {tx(uiLang, "Đóng", "Close", "關閉")}
                   </button>
                 </div>
                 <input
                   value={refQuery}
                   onChange={(e) => setRefQuery(e.target.value)}
-                  placeholder="Tra Pāli, Phạn, Hán, Việt..."
+                  placeholder={tx(uiLang, "Tra Pāli, Phạn, Hán, Việt...", "Lookup Pāli, Skt, Zh, Vi...", "查詢巴利、梵、漢、越...")}
                   className="w-full px-2.5 min-h-[44px] xl:min-h-[34px] rounded border border-[#5F3D23] bg-[#2A170D]"
                 />
               </div>
@@ -777,10 +801,10 @@ export function ReaderView({
               <div className="flex border-b border-[#5F3D23] bg-[#2A170D] overflow-x-auto whitespace-nowrap">
                 {(
                   [
-                    ["dict", "Từ điển"],
-                    ["compare", "So sánh"],
+                    ["dict", tx(uiLang, "Từ điển", "Dictionary", "辭典")],
+                    ["compare", tx(uiLang, "So sánh", "Compare", "對照")],
                     ["ngram", "N-gram"],
-                    ["member", "Dấu trang"],
+                    ["member", tx(uiLang, "Dấu trang", "Bookmarks", "書籤")],
                   ] as [typeof refTab, string][]
                 ).map(([tab, label]) => (
                   <button
@@ -800,7 +824,9 @@ export function ReaderView({
                 {refTab === "dict" && (
                   <>
                     <div className="flex justify-between items-center">
-                      <span className="text-[#CFB48E]">Khớp {dictHits.length} mục từ</span>
+                      <span className="text-[#CFB48E]">
+                        {tx(uiLang, `Khớp ${dictHits.length} mục từ`, `${dictHits.length} entries matched`, `符合 ${dictHits.length} 筆詞條`)}
+                      </span>
                       <button
                         type="button"
                         onClick={() => {
@@ -809,7 +835,7 @@ export function ReaderView({
                         }}
                         className="text-[#F2BE5C] font-bold hover:underline cursor-pointer min-h-[36px]"
                       >
-                        Mở Đại Từ Điển ▸
+                        {tx(uiLang, "Mở Đại Từ Điển ▸", "Open Dictionary ▸", "開啟大辭典 ▸")}
                       </button>
                     </div>
                     {dictHits.slice(0, 6).map((d) => (
@@ -819,10 +845,10 @@ export function ReaderView({
                           <span className="han-text">{d.han}</span>
                         </div>
                         {((d.pali && d.pali !== "—") || (d.sanskrit && d.sanskrit !== "—")) && (
-                          <div className="text-[#CFB48E]">
+                          <div className="pali-text text-[#CFB48E]">
                             {d.pali && d.pali !== "—" ? <><strong>Pāli:</strong> {d.pali}</> : null}
                             {d.pali && d.pali !== "—" && d.sanskrit && d.sanskrit !== "—" ? " · " : null}
-                            {d.sanskrit && d.sanskrit !== "—" ? <><strong>Phạn:</strong> {d.sanskrit}</> : null}
+                            {d.sanskrit && d.sanskrit !== "—" ? <><strong>{tx(uiLang, "Phạn", "Sanskrit", "梵文")}:</strong> {d.sanskrit}</> : null}
                           </div>
                         )}
                         {d.en && d.en !== "—" && <div className="italic text-[#CFB48E]">EN: {d.en}</div>}
@@ -835,26 +861,27 @@ export function ReaderView({
                 {refTab === "ngram" && (
                   <div className="space-y-2.5">
                     <div className="font-bold text-[#F2BE5C]">
-                      Tần suất theo Triều đại trong toàn tạng CBETA: “{refQuery || "Bát-nhã"}”
+                      {tx(uiLang, "Tần suất theo Triều đại trong toàn tạng CBETA:", "CBETA Dynasty Frequency:", "CBETA 全藏朝代詞頻：")} “{refQuery || "Bát-nhã"}”
                       {ngramState.term && ngramState.term !== refQuery.trim() && (
                         <span className="han-text"> ({ngramState.term})</span>
                       )}
                     </div>
                     {ngramState.loading ? (
-                      <div className="text-[#CFB48E]">Đang tải số liệu thật từ CBETA...</div>
+                      <div className="text-[#CFB48E]">{tx(uiLang, "Đang tải số liệu thật từ CBETA...", "Loading live CBETA stats...", "正在載入 CBETA 統計資料...")}</div>
                     ) : ngramState.error ? (
                       <div className="text-[#991B1B]">{ngramState.error}</div>
                     ) : ngramState.dynasties.length > 0 ? (
                       <>
                         <div className="text-[11px] text-[#CFB48E]">
-                          Tổng cộng: <strong>{ngramState.totalHits.toLocaleString("vi-VN")}</strong> lượt xuất hiện
+                          {tx(uiLang, "Tổng cộng:", "Total:", "合計：")} <strong>{ngramState.totalHits.toLocaleString("vi-VN")}</strong>{" "}
+                          {tx(uiLang, "lượt xuất hiện", "occurrences", "筆出現")}
                         </div>
                         {(() => {
                           const maxHits = Math.max(...ngramState.dynasties.map((d) => d.hits), 1);
                           return ngramState.dynasties.slice(0, 10).map((item) => (
                             <div key={item.name} className="space-y-1">
                               <div className="flex justify-between gap-2">
-                                <span className="truncate">{item.name === "unknown" ? "Chưa rõ" : item.name}</span>
+                                <span className="truncate">{item.name === "unknown" ? tx(uiLang, "Chưa rõ", "Unknown", "未詳") : item.name}</span>
                                 <span className="font-mono font-bold text-[#F2BE5C] shrink-0">
                                   {item.hits.toLocaleString("vi-VN")}
                                 </span>
@@ -871,7 +898,12 @@ export function ReaderView({
                       </>
                     ) : (
                       <div className="p-2.5 rounded-lg bg-[#2A170D] border border-[#5F3D23] text-[#CFB48E]">
-                        Không có dữ liệu thống kê trong CBETA cho từ khóa “{refQuery || ""}”.
+                        {tx(
+                          uiLang,
+                          `Không có dữ liệu thống kê trong CBETA cho từ khóa “${refQuery || ""}”.`,
+                          `No CBETA frequency data for “${refQuery || ""}”.`,
+                          `CBETA 查無「${refQuery || ""}」之統計資料。`
+                        )}
                       </div>
                     )}
                   </div>
@@ -894,22 +926,22 @@ export function ReaderView({
                       </button>
                     ))
                   ) : (
-                    <div className="text-[#CFB48E]">Chưa có dấu trang nào.</div>
+                    <div className="text-[#CFB48E]">{tx(uiLang, "Chưa có dấu trang nào.", "No bookmarks yet.", "尚無書籤。")}</div>
                   ))}
 
                 {refTab === "compare" && (
                   <div className="space-y-2">
                     <div className="text-[11px] font-semibold text-[#F2BE5C]">
-                      Đoạn đang chọn: [{selectedPara?.anchor || "—"}]
+                      {tx(uiLang, "Đoạn đang chọn:", "Selected passage:", "目前選取段落：")} [{selectedPara?.anchor || "—"}]
                     </div>
-                    <div className="p-2.5 rounded-lg bg-[#2A170D] border border-[#5F3D23]">
-                      <strong className="text-[#F2BE5C]">Pāli:</strong> {selectedPara?.pali || "Chưa có dữ liệu"}
+                    <div className="p-2.5 rounded-lg bg-[#2A170D] border border-[#5F3D23] pali-text">
+                      <strong className="text-[#F2BE5C]">Pāli:</strong> {selectedPara?.pali || tx(uiLang, "Chưa có dữ liệu", "No data", "尚無資料")}
                     </div>
-                    <div className="p-2.5 rounded-lg bg-[#2A170D] border border-[#5F3D23]">
-                      <strong className="text-[#F2BE5C]">Phạn:</strong> {selectedPara?.sanskrit || "Chưa có dữ liệu"}
+                    <div className="p-2.5 rounded-lg bg-[#2A170D] border border-[#5F3D23] pali-text">
+                      <strong className="text-[#F2BE5C]">{tx(uiLang, "Phạn:", "Sanskrit:", "梵文：")}</strong> {selectedPara?.sanskrit || tx(uiLang, "Chưa có dữ liệu", "No data", "尚無資料")}
                     </div>
                     <div className="p-2.5 rounded-lg bg-[#2A170D] border border-[#5F3D23] han-text">
-                      <strong>Hán:</strong> {selectedPara?.han}
+                      <strong>{tx(uiLang, "Hán:", "Chinese:", "漢文：")}</strong> {selectedPara?.han.replace(/\[网\*圭\]/g, "罣")}
                     </div>
                   </div>
                 )}
@@ -937,7 +969,7 @@ export function ReaderView({
         <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" onClick={() => setReportAnchor(null)}>
           <div className="max-w-md w-full rounded-xl bg-white border border-[#5F3D23] shadow-2xl overflow-hidden text-xs" onClick={(e) => e.stopPropagation()}>
             <div className="px-4 py-2.5 bg-[#8E1B22] text-white font-bold flex justify-between">
-              <span>Báo lỗi hiệu đính tại dòng [{reportAnchor}]</span>
+              <span>{tx(uiLang, `Báo lỗi hiệu đính tại dòng [${reportAnchor}]`, `Report erratum at line [${reportAnchor}]`, `回報行號 [${reportAnchor}] 勘誤`)}</span>
               <button type="button" onClick={() => setReportAnchor(null)} className="cursor-pointer">×</button>
             </div>
             <form onSubmit={submitErrorReport} className="p-4 space-y-3">
@@ -946,11 +978,11 @@ export function ReaderView({
                 required
                 value={reportDesc}
                 onChange={(e) => setReportDesc(e.target.value)}
-                placeholder="Mô tả lỗi chính tả, khảo dị hoặc đề xuất hiệu đính..."
+                placeholder={tx(uiLang, "Mô tả lỗi chính tả, khảo dị hoặc đề xuất hiệu đính...", "Describe typo, variant reading, or suggested correction...", "請說明錯別字、異文或校訂建議...")}
                 className="w-full p-2.5 rounded-lg border border-[#5F3D23]"
               />
-              <button type="submit" className="w-full py-2 rounded-lg bg-[#8E1B22] text-white font-bold cursor-pointer">
-                Gửi vào hàng đợi duyệt của Admin
+              <button type="submit" className="w-full min-h-[44px] py-2 rounded-lg bg-[#8E1B22] text-white font-bold cursor-pointer">
+                {tx(uiLang, "Gửi vào hàng đợi duyệt của Admin", "Submit to editorial queue", "送出至管理員審核佇列")}
               </button>
             </form>
           </div>

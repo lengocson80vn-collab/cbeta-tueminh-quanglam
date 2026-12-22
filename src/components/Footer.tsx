@@ -39,7 +39,8 @@ export function Footer({ uiLang = "vi" }: { uiLang?: UILang }) {
               {t.org_top}
             </div>
             <div className="text-[#FFE7A8]/95">
-              Bản quyền Web: <strong className="text-white">Thích Quảng Lâm</strong> · Email:{" "}
+              {uiLang === "en" ? "Website copyright: " : uiLang === "zh" ? "網站版權：" : "Bản quyền Web: "}
+              <strong className="text-white">Thích Quảng Lâm</strong> · Email:{" "}
               <a href="mailto:thichquanglam@gmail.com" className="font-bold text-[#F5C663] hover:underline">
                 thichquanglam@gmail.com
               </a>
@@ -53,7 +54,13 @@ export function Footer({ uiLang = "vi" }: { uiLang?: UILang }) {
             {licenseLine}
           </div>
           <div className="text-[#FFE7A8]/80">
-            © 2026 Bản quyền Web: <strong>Thích Quảng Lâm</strong> (thichquanglam@gmail.com). Không quảng cáo thương mại.
+            {uiLang === "en" ? (
+              <>© 2026 Website copyright: <strong>Thích Quảng Lâm</strong> (thichquanglam@gmail.com). Non-commercial, ad-free.</>
+            ) : uiLang === "zh" ? (
+              <>© 2026 網站版權：<strong>Thích Quảng Lâm</strong>（thichquanglam@gmail.com）。無商業廣告。</>
+            ) : (
+              <>© 2026 Bản quyền Web: <strong>Thích Quảng Lâm</strong> (thichquanglam@gmail.com). Không quảng cáo thương mại.</>
+            )}
           </div>
         </div>
       </div>

@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { BarChart3, ChevronDown, ChevronUp } from "lucide-react";
-import { formatDynastyLabel, formatCreatorLabel } from "@/lib/cbeta-labels";
+import { formatCanonLabel, formatDynastyLabel, formatCreatorLabel } from "@/lib/cbeta-labels";
+import { tx, useUiLang } from "@/lib/ui-i18n";
 
 export interface TermStatsFacets {
   canon?: { canon: string; canon_name: string; docs: number; hits: number }[];
@@ -20,9 +21,19 @@ type Dimension = "dynasty" | "canon" | "creator";
 type Metric = "hits" | "docs";
 
 export function TermStatsChart({ term, facets, onSelectFilter }: TermStatsChartProps) {
+  const [uiLang] = useUiLang();
   const [dimension, setDimension] = useState<Dimension>("dynasty");
   const [metric, setMetric] = useState<Metric>("hits");
-  const [collapsed, setCollapsed] = useState(false);
+  // D4: Ở khổ dưới 768px, thu gọn sẵn biểu đồ thống kê để kết quả đầu tiên hiện sớm (trong ~900px)
+  const [collapsed, setCollapsed] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth < 768 : true
+  );
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.innerWidth >= 768) {
+      setCollapsed(false);
+    }
+  }, []);
 
   const rows = useMemo(() => {
     if (dimension === "dynasty") {
@@ -36,7 +47,7 @@ export function TermStatsChart({ term, facets, onSelectFilter }: TermStatsChartP
     if (dimension === "canon") {
       return (facets.canon || []).map((c) => ({
         key: c.canon,
-        label: `${c.canon} · ${c.canon_name}`,
+        label: formatCanonLabel(c.canon, c.canon_name),
         hits: c.hits,
         docs: c.docs,
       }));
@@ -63,9 +74,9 @@ export function TermStatsChart({ term, facets, onSelectFilter }: TermStatsChartP
   const sumVal = Math.max(1, sorted.reduce((acc, r) => acc + (metric === "hits" ? r.hits : r.docs), 0));
 
   const tabs: { id: Dimension; label: string; count: number }[] = [
-    { id: "dynasty", label: "Theo Triều đại (朝代)", count: facets.dynasty?.length || 0 },
-    { id: "canon", label: "Theo Tạng kinh (藏別)", count: facets.canon?.length || 0 },
-    { id: "creator", label: "Theo Dịch giả (譯者)", count: facets.creator?.length || 0 },
+    { id: "dynasty", label: tx(uiLang, "Theo Triều đại (朝代)", "By Dynasty", "按朝代"), count: facets.dynasty?.length || 0 },
+    { id: "canon", label: tx(uiLang, "Theo Tạng kinh (藏別)", "By Canon", "按藏別"), count: facets.canon?.length || 0 },
+    { id: "creator", label: tx(uiLang, "Theo Dịch giả (譯者)", "By Translator", "按作譯者"), count: facets.creator?.length || 0 },
   ];
 
   return (
@@ -74,16 +85,16 @@ export function TermStatsChart({ term, facets, onSelectFilter }: TermStatsChartP
         <div className="flex items-center gap-1.5 font-bold text-[#F2BE5C]">
           <BarChart3 className="w-4 h-4" />
           <span>
-            Biểu đồ Thống kê lịch sử tư tưởng (詞彙統計):{" "}
+            {tx(uiLang, "Biểu đồ Thống kê lịch sử tư tưởng (詞彙統計):", "Historical Frequency Chart:", "詞彙歷史分佈統計：")}{" "}
             <strong className="han-text text-[#FFE7A8]">“{term}”</strong>
           </span>
         </div>
         <button
           type="button"
           onClick={() => setCollapsed((c) => !c)}
-          className="px-2 py-0.5 rounded border border-[#5F3D23] bg-[#1F120A] text-[#CFB48E] hover:text-[#F2BE5C] inline-flex items-center gap-1 cursor-pointer"
+          className="px-3 min-h-[44px] sm:min-h-[32px] rounded border border-[#5F3D23] bg-[#1F120A] text-[#CFB48E] hover:text-[#F2BE5C] inline-flex items-center gap-1 cursor-pointer"
         >
-          <span>{collapsed ? "Mở biểu đồ" : "Thu gọn"}</span>
+          <span>{collapsed ? tx(uiLang, "Mở biểu đồ", "Show chart", "展開圖表") : tx(uiLang, "Thu gọn", "Collapse", "收合")}</span>
           {collapsed ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
         </button>
       </div>
@@ -97,7 +108,7 @@ export function TermStatsChart({ term, facets, onSelectFilter }: TermStatsChartP
                   key={t.id}
                   type="button"
                   onClick={() => setDimension(t.id)}
-                  className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer ${
+                  className={`px-3 min-h-[44px] sm:min-h-[32px] rounded-lg font-bold cursor-pointer ${
                     dimension === t.id
                       ? "bg-[#8E1B22] text-white"
                       : "bg-[#1F120A] border border-[#5F3D23] text-[#CFB48E] hover:border-[#8E5B2D]"
@@ -112,20 +123,20 @@ export function TermStatsChart({ term, facets, onSelectFilter }: TermStatsChartP
               <button
                 type="button"
                 onClick={() => setMetric("hits")}
-                className={`px-2.5 py-1 font-semibold cursor-pointer ${
+                className={`px-3 min-h-[44px] sm:min-h-[32px] font-semibold cursor-pointer ${
                   metric === "hits" ? "bg-[#432817] text-[#F2BE5C]" : "text-[#CFB48E]"
                 }`}
               >
-                Số lần xuất hiện
+                {tx(uiLang, "Số lần xuất hiện", "Occurrences", "出現次數")}
               </button>
               <button
                 type="button"
                 onClick={() => setMetric("docs")}
-                className={`px-2.5 py-1 font-semibold cursor-pointer ${
+                className={`px-3 min-h-[44px] sm:min-h-[32px] font-semibold cursor-pointer ${
                   metric === "docs" ? "bg-[#432817] text-[#F2BE5C]" : "text-[#CFB48E]"
                 }`}
               >
-                Số quyển kinh
+                {tx(uiLang, "Số quyển kinh", "Fascicles", "經典卷數")}
               </button>
             </div>
           </div>

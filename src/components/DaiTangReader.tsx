@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { hasCjk, iastToDevanagari, normalizeSearchText, simpToTrad, tradToSimp } from "@/lib/indic";
 import { resolveMultilingualQuery } from "@/lib/multilingual-search";
+import { tx, useUiLang } from "@/lib/ui-i18n";
 import {
   addOrUpdateBookmark,
   DEFAULT_READER_PREFS,
@@ -132,6 +133,7 @@ export function DaiTangReader({
   initialQuery = "",
   dictionary,
 }: DaiTangReaderProps) {
+  const [uiLang] = useUiLang();
   const [searchInput, setSearchInput] = useState(initialQuery);
   const [activeMatchIdx, setActiveMatchIdx] = useState(0);
   const [panelOpen, setPanelOpen] = useState(Boolean(initialQuery));
@@ -201,7 +203,7 @@ export function DaiTangReader({
     saveReaderPrefs(next);
   };
 
-  // B12: Khi bật Giản thể, đổi trọn cả tiêu đề kinh ở đầu trang và tác giả chữ Hán
+  // B12: Khi bật Giản thể, đổi trọn cả tiêu đề kinh ở đầu trang, tác giả chữ Hán và tiêu đề thẻ trình duyệt
   useEffect(() => {
     if (typeof document === "undefined") return;
     document.querySelectorAll<HTMLElement>("[data-han-trad]").forEach((el) => {
@@ -209,10 +211,18 @@ export function DaiTangReader({
       el.textContent = prefs.hanScript === "simp" ? tradToSimp(trad) : trad;
     });
     const headerTitle = document.querySelector<HTMLElement>("header strong");
-    if (headerTitle && !kinh.vn && kinh.han) {
-      headerTitle.textContent = prefs.hanScript === "simp" ? tradToSimp(kinh.han) : kinh.han;
+    if (headerTitle && kinh.han) {
+      if (!kinh.vn) {
+        headerTitle.textContent = prefs.hanScript === "simp" ? tradToSimp(kinh.han) : kinh.han;
+      } else if (hasCjk(headerTitle.textContent || "")) {
+        const orig = headerTitle.getAttribute("data-orig-title") || headerTitle.textContent || "";
+        if (!headerTitle.getAttribute("data-orig-title")) headerTitle.setAttribute("data-orig-title", orig);
+        headerTitle.textContent = prefs.hanScript === "simp" ? tradToSimp(orig) : orig;
+      }
     }
-  }, [prefs.hanScript, kinh.han, kinh.vn]);
+    const baseTitle = `${kinh.vn || (prefs.hanScript === "simp" ? tradToSimp(kinh.han) : kinh.han)} (${kinh.id}) · Tuệ Minh`;
+    document.title = prefs.hanScript === "simp" ? tradToSimp(baseTitle) : baseTitle;
+  }, [prefs.hanScript, kinh.han, kinh.vn, kinh.id]);
 
   // Tải Mục lục Phẩm / Chương (目次) từ /api/cbeta-toc
   useEffect(() => {
@@ -573,7 +583,7 @@ export function DaiTangReader({
             }`}
           >
             <ListTree className="w-4 h-4" />
-            <span>Mục lục</span>
+            <span>{tx(uiLang, "Mục lục", "Contents", "目次")}</span>
           </button>
         )}
         <button
@@ -584,7 +594,11 @@ export function DaiTangReader({
           }`}
         >
           <Languages className="w-4 h-4" />
-          <span>{mobileToolsOpen ? "Thu gọn công cụ" : "Cài đặt, Âm Hán Việt & Nghe"}</span>
+          <span>
+            {mobileToolsOpen
+              ? tx(uiLang, "Thu gọn công cụ", "Hide tools", "收合工具")
+              : tx(uiLang, "Cài đặt, Âm Hán Việt & Nghe", "Settings, Reading & Audio", "設定、讀音與朗讀")}
+          </span>
         </button>
         <button
           type="button"
@@ -594,7 +608,7 @@ export function DaiTangReader({
           }`}
         >
           {panelOpen ? <PanelRightClose className="w-4 h-4" /> : <PanelRightOpen className="w-4 h-4" />}
-          <span>Tham khảo</span>
+          <span>{tx(uiLang, "Tham khảo", "Reference", "參考")}</span>
         </button>
       </div>
 
@@ -610,10 +624,10 @@ export function DaiTangReader({
               ? "bg-[#8E1B22] border-[#8E1B22] text-white"
               : "bg-[#1F120A] border-[#5F3D23] text-[#F2BE5C] hover:border-[#8E5B2D]"
           }`}
-          title="Bật / tắt Mục lục Phẩm & Chương bên trái"
+          title={tx(uiLang, "Bật / tắt Mục lục Phẩm & Chương bên trái", "Toggle Contents sidebar", "顯示或隱藏左側目次")}
         >
           <ListTree className="w-3.5 h-3.5" />
-          <span>{tocLoading ? "Mục lục (...)" : `Mục lục (${toc.length})`}</span>
+          <span>{tocLoading ? `${tx(uiLang, "Mục lục", "Contents", "目次")} (...)` : `${tx(uiLang, "Mục lục", "Contents", "目次")} (${toc.length})`}</span>
         </button>
         )}
         <form
@@ -630,7 +644,7 @@ export function DaiTangReader({
                 setSearchInput(e.target.value);
                 setActiveMatchIdx(0);
               }}
-              placeholder="Tìm trong kinh này..."
+              placeholder={tx(uiLang, "Tìm trong kinh này...", "Find in this sutra...", "於本經搜尋...")}
               className="w-full px-3 min-h-[44px] sm:min-h-[36px] rounded-lg border border-[#5F3D23] bg-[#1F120A] text-[#F3E6CC] text-sm sm:text-xs"
             />
             {searchInput && (
@@ -641,7 +655,7 @@ export function DaiTangReader({
                   setWholeSutraHits([]);
                 }}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-[#CFB48E] hover:text-white cursor-pointer"
-                aria-label="Xóa từ tìm kiếm"
+                aria-label={tx(uiLang, "Xóa từ tìm kiếm", "Clear search", "清除搜尋")}
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -651,14 +665,17 @@ export function DaiTangReader({
             type="submit"
             className="px-3 min-h-[44px] sm:min-h-[36px] rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
           >
-            <Search className="w-3.5 h-3.5" /> Tìm trong kinh (本經)
+            <Search className="w-3.5 h-3.5" /> {tx(uiLang, "Tìm trong kinh (本經)", "Find in sutra", "本經檢索")}
           </button>
         </form>
 
         {effectiveHighlight && (
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#432817] border border-[#8E5B2D] text-[#FFE7A8]">
             <span className="font-mono text-[11px]">
-              Q.{quyen}: {inJuanMatches.length ? `${activeMatchIdx + 1}/${inJuanMatches.length}` : "0 khớp"}
+              {tx(uiLang, `Q.${quyen}:`, `Vol.${quyen}:`, `卷${quyen}：`)}{" "}
+              {inJuanMatches.length
+                ? `${activeMatchIdx + 1}/${inJuanMatches.length}`
+                : tx(uiLang, "0 khớp", "0 matches", "0 筆符合")}
             </span>
             {inJuanMatches.length > 0 && (
               <>
@@ -666,7 +683,7 @@ export function DaiTangReader({
                   type="button"
                   onClick={() => jumpToMatch(activeMatchIdx - 1)}
                   className="p-0.5 rounded hover:bg-[#8E1B22] cursor-pointer"
-                  title="Vị trí trước"
+                  title={tx(uiLang, "Vị trí trước", "Previous match", "上一筆")}
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
@@ -674,7 +691,7 @@ export function DaiTangReader({
                   type="button"
                   onClick={() => jumpToMatch(activeMatchIdx + 1)}
                   className="p-0.5 rounded hover:bg-[#8E1B22] cursor-pointer"
-                  title="Vị trí sau"
+                  title={tx(uiLang, "Vị trí sau", "Next match", "下一筆")}
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -695,10 +712,10 @@ export function DaiTangReader({
                 ? "bg-[#8E1B22] border-[#8E1B22] text-white"
                 : "border-[#8E5B2D] bg-[#432817] hover:bg-[#8E1B22] hover:text-white text-[#8E1B22]"
             }`}
-            title="Xem danh sách kinh tương đương Bắc ↔ Nam truyền"
+            title={tx(uiLang, "Xem danh sách kinh tương đương Bắc ↔ Nam truyền", "View parallel sutras", "查看南北傳對照經典")}
           >
             <ArrowLeftRight className="w-3.5 h-3.5" />
-            <span>Đối chiếu ({parallels.length})</span>
+            <span>{tx(uiLang, "Đối chiếu", "Parallels", "對照")} ({parallels.length})</span>
           </button>
         )}
 
@@ -712,9 +729,24 @@ export function DaiTangReader({
           }`}
         >
           {panelOpen ? <PanelRightClose className="w-3.5 h-3.5" /> : <PanelRightOpen className="w-3.5 h-3.5" />}
-          <span>Tham khảo &amp; Ghi chú</span>
+          <span>{tx(uiLang, "Tham khảo & Ghi chú", "Reference & Notes", "參考與筆記")}</span>
         </button>
       </div>
+
+      {/* M6: Thông báo rõ ràng khi lọc/tìm trong quyển này không có kết quả */}
+      {searchInput.trim() && inJuanMatches.length === 0 && (
+        <div
+          role="status"
+          className="px-3 py-2 rounded-lg border border-[#D4B47C] bg-[#FFF8EB] text-[#7A3E00] text-xs font-semibold no-print"
+        >
+          {tx(
+            uiLang,
+            `Không tìm thấy “${searchInput.trim()}” trong quyển ${quyen} này.`,
+            `No matches found for “${searchInput.trim()}” in fascicle ${quyen}.`,
+            `本卷（第 ${quyen} 卷）中查無「${searchInput.trim()}」。`
+          )}
+        </div>
+      )}
 
       {/* Thanh Tùy biến đọc kinh (閱讀設定) */}
       <div className="no-print">
@@ -735,7 +767,13 @@ export function DaiTangReader({
             }`}
           >
             <Languages className="w-3.5 h-3.5" />
-            <span>{hvLoading ? "Đang phiên âm Hán Việt..." : showHv ? "Ẩn âm Hán Việt" : "Hiện âm Hán Việt"}</span>
+            <span>
+              {hvLoading
+                ? tx(uiLang, "Đang phiên âm Hán Việt...", "Loading Sino-Vietnamese...", "正在轉換漢越音...")
+                : showHv
+                  ? tx(uiLang, "Ẩn âm Hán Việt", "Hide Sino-Vietnamese", "隱藏漢越音")
+                  : tx(uiLang, "Hiện âm Hán Việt", "Show Sino-Vietnamese", "顯示漢越音")}
+            </span>
           </button>
 
           <div className="flex flex-wrap items-center gap-1.5 px-2 py-1 rounded-lg bg-[#1F120A] border border-[#5F3D23]">
@@ -745,7 +783,7 @@ export function DaiTangReader({
                 onClick={startReading}
                 className="px-3 min-h-[44px] sm:min-h-[34px] rounded bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
               >
-                <Volume2 className="w-3.5 h-3.5" /> Nghe đọc kinh
+                <Volume2 className="w-3.5 h-3.5" /> {tx(uiLang, "Nghe đọc kinh", "Listen", "朗讀經典")}
               </button>
             ) : (
               <button
@@ -753,23 +791,23 @@ export function DaiTangReader({
                 onClick={stopReading}
                 className="px-3 min-h-[44px] sm:min-h-[34px] rounded bg-[#8E1B22] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
               >
-                <Square className="w-3 h-3" /> Dừng ({speakingIdx + 1}/{doan.length})
+                <Square className="w-3 h-3" /> {tx(uiLang, "Dừng", "Stop", "停止")} ({speakingIdx + 1}/{doan.length})
               </button>
             )}
             <select
               value={audioLang}
               onChange={(e) => setAudioLang(e.target.value as "hv" | "zh")}
               className="px-2 min-h-[44px] sm:min-h-[34px] rounded border border-[#5F3D23] text-xs"
-              aria-label="Giọng đọc"
+              aria-label={tx(uiLang, "Giọng đọc", "Voice", "朗讀語音")}
             >
-              <option value="hv">Âm Hán Việt (vi)</option>
-              <option value="zh">Chữ Hán (zh)</option>
+              <option value="hv">{tx(uiLang, "Âm Hán Việt (vi)", "Sino-Vietnamese (vi)", "漢越音 (vi)")}</option>
+              <option value="zh">{tx(uiLang, "Chữ Hán (zh)", "Chinese (zh)", "華語朗讀 (zh)")}</option>
             </select>
             <select
               value={audioRate}
               onChange={(e) => setAudioRate(Number(e.target.value))}
               className="px-2 min-h-[44px] sm:min-h-[34px] rounded border border-[#5F3D23] text-xs font-mono"
-              aria-label="Tốc độ đọc"
+              aria-label={tx(uiLang, "Tốc độ đọc", "Reading speed", "語速")}
             >
               <option value={0.8}>0.8x</option>
               <option value={0.95}>1.0x</option>
@@ -783,12 +821,17 @@ export function DaiTangReader({
           onClick={() => window.print()}
           className="px-3 min-h-[44px] rounded-lg bg-[#1F120A] hover:bg-[#432817] border border-[#5F3D23] text-[#F2BE5C] font-bold inline-flex items-center gap-1.5 cursor-pointer"
         >
-          <Printer className="w-3.5 h-3.5" /> In / Lưu PDF
+          <Printer className="w-3.5 h-3.5" /> {tx(uiLang, "In / Lưu PDF", "Print / Save PDF", "列印 / 儲存 PDF")}
         </button>
       </div>
 
       <p className="text-[11px] text-[#CFB48E] no-print">
-        Mẹo: Bấm <strong>Hiện âm Hán Việt</strong> để đọc phiên âm dưới từng câu; bôi đen đoạn kinh để <strong>Chép kèm trích dẫn chuẩn CBETA</strong>, lưu <strong>Ghi chú</strong> hoặc tra <strong>Đại Từ Điển 5 ngữ</strong>.
+        {tx(
+          uiLang,
+          "Mẹo: Bấm Hiện âm Hán Việt để đọc phiên âm dưới từng câu; bôi đen đoạn kinh để Chép kèm trích dẫn chuẩn CBETA, lưu Ghi chú hoặc tra Đại Từ Điển 5 ngữ.",
+          "Tip: Click Show Sino-Vietnamese for readings beneath each line; highlight any passage to copy with CBETA citation, save notes, or look up terms.",
+          "提示：點選「顯示漢越音」可逐句對照讀音；選取經文即可複製 CBETA 引用、儲存筆記或查詢五語辭典。"
+        )}
       </p>
       </div>
 
@@ -950,8 +993,8 @@ export function DaiTangReader({
                   <input
                     value={dictTerm}
                     onChange={(e) => setDictTerm(e.target.value)}
-                    placeholder="Bôi đen chữ trong kinh hoặc gõ từ cần tra..."
-                    className="flex-1 px-2.5 py-1.5 rounded border border-[#5F3D23] bg-[#1F120A] text-[#F3E6CC]"
+                    placeholder={tx(uiLang, "Bôi đen chữ trong kinh hoặc gõ từ cần tra...", "Highlight scripture text or type a term...", "反白經文或輸入欲查詞彙...")}
+                    className="flex-1 px-2.5 min-h-[44px] sm:min-h-[34px] rounded border border-[#5F3D23] bg-[#1F120A] text-[#F3E6CC]"
                   />
                   {dictTerm && (
                     <button
@@ -960,10 +1003,10 @@ export function DaiTangReader({
                         setSearchInput(dictTerm);
                         searchWholeSutra(dictTerm);
                       }}
-                      className="px-2.5 py-1.5 rounded bg-[#432817] hover:bg-[#8E1B22] text-[#FFE7A8] font-bold cursor-pointer shrink-0"
-                      title="Tìm từ này trong bộ kinh hiện tại"
+                      className="px-2.5 min-h-[44px] sm:min-h-[34px] rounded bg-[#432817] hover:bg-[#8E1B22] text-[#FFE7A8] font-bold cursor-pointer shrink-0"
+                      title={tx(uiLang, "Tìm từ này trong bộ kinh hiện tại", "Search this term in current sutra", "在本經搜尋此詞")}
                     >
-                      Tìm bản kinh
+                      {tx(uiLang, "Tìm bản kinh", "Find in sutra", "本經搜尋")}
                     </button>
                   )}
                 </div>

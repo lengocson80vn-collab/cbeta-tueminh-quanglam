@@ -13,6 +13,7 @@ import { StudioView } from "./StudioView";
 import { AdminView } from "./AdminView";
 import { AuthModal } from "./AuthModal";
 import { AudioPlayerBar, type AudioTrackPayload } from "./AudioPlayerBar";
+import { setStoredUiLang } from "@/lib/ui-i18n";
 import type { LibraryBook, MemberAccount, SutraWork, TueMinhDatabase, UILang } from "@/types/tueminh";
 
 interface TueMinhAppProps {
@@ -57,16 +58,22 @@ export function TueMinhApp({ initialDb, initialUser, adminArea = false, otpEnabl
       const saved = window.localStorage.getItem(UI_LANG_KEY);
       if (saved === "vi" || saved === "zh" || saved === "en") {
         setUiLangState(saved);
+        setStoredUiLang(saved);
       }
     } catch {
       // ignore
     }
-    // B13: Đọc đường dẫn riêng của kinh / trang nếu có trên URL (?view=reader&kinh=T0235)
+    // B13 & D2: Đọc đường dẫn riêng của kinh / trang / ngăn Chọn Kinh nếu có trên URL
     if (!adminArea) {
       const sp = new URLSearchParams(window.location.search);
       const qKinh = sp.get("kinh");
       const qView = sp.get("view") as ActiveView | null;
       const qSearch = sp.get("q");
+      const qOpen = sp.get("open");
+      if (qOpen === "selector") {
+        setSelectorMode("category");
+        setSelectorOpen(true);
+      }
       if (qKinh && initialDb.sutras[qKinh]) {
         setActiveSutraId(qKinh);
         setView("reader");
@@ -80,13 +87,7 @@ export function TueMinhApp({ initialDb, initialUser, adminArea = false, otpEnabl
 
   const setUiLang = useCallback((next: UILang) => {
     setUiLangState(next);
-    if (typeof window !== "undefined") {
-      try {
-        window.localStorage.setItem(UI_LANG_KEY, next);
-      } catch {
-        // ignore
-      }
-    }
+    setStoredUiLang(next);
   }, []);
 
   // B13: Đồng bộ đường dẫn riêng cho từng bộ kinh trong Đọc Kinh

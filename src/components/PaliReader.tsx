@@ -35,6 +35,7 @@ import { ReaderToolbar } from "./ReaderToolbar";
 import { SelectionCiteBar } from "./SelectionCiteBar";
 import { ParallelsPanel } from "./ParallelsPanel";
 import { BookmarksPanel } from "./BookmarksPanel";
+import { tx, useUiLang } from "@/lib/ui-i18n";
 
 export interface PaliSegment {
   id: string;
@@ -134,6 +135,7 @@ export function PaliReader({
   initialQuery = "",
   dictionary,
 }: PaliReaderProps) {
+  const [uiLang] = useUiLang();
   const [viewMode, setViewMode] = useState<"bilingual" | "pali" | "en">("bilingual");
   const [showDeva, setShowDeva] = useState(false);
   const [searchInput, setSearchInput] = useState(initialQuery);
@@ -214,7 +216,7 @@ export function PaliReader({
       kind: "pali",
       id: uid,
       title: `${acronym || uid.toUpperCase()} · ${translatedTitle || originalTitle || uid}`,
-      subtitle: originalTitle || "Kinh Pāli – English",
+      subtitle: originalTitle || "Kinh Pāli và Anh",
       href: `/kinh-pali/${encodeURIComponent(uid)}`,
     });
   }, [uid, acronym, originalTitle, translatedTitle]);
@@ -369,11 +371,12 @@ export function PaliReader({
             <span className="font-mono font-bold text-[#F2BE5C] text-sm">{acronym || uid.toUpperCase()}</span>{" "}
             <strong className="text-sm sm:text-base text-[#FFE7A8]">{translatedTitle || originalTitle}</strong>
             {originalTitle && translatedTitle && originalTitle !== translatedTitle && (
-              <span className="text-[#CFB48E]"> · {originalTitle}</span>
+              <span className="text-[#CFB48E] pali-text"> · {originalTitle}</span>
             )}
           </div>
           <span className="text-[11px] text-[#CFB48E]">
-            {author ? `Dịch giả: ${author} · ` : ""}Pāli gốc: Mahāsaṅgīti (CC0)
+            {author ? `${tx(uiLang, "Dịch giả:", "Translator:", "譯者：")} ${author} · ` : ""}
+            {tx(uiLang, "Pāli gốc: Mahāsaṅgīti (CC0)", "Root Pāli: Mahāsaṅgīti (CC0)", "巴利原典：Mahāsaṅgīti (CC0)")}
           </span>
         </div>
         {blurb && <p className={`text-[#CFB48E] text-xs italic ${mobileToolsOpen ? "block" : "hidden lg:block"}`}>{blurb}</p>}
@@ -388,7 +391,11 @@ export function PaliReader({
             mobileToolsOpen ? "bg-[#8E1B22] border-[#8E1B22] text-white" : "bg-[#2A170D] border-[#5F3D23] text-[#F2BE5C]"
           }`}
         >
-          <span>{mobileToolsOpen ? "Thu gọn cài đặt đọc" : "Cài đặt, Ngôn ngữ & Nghe đọc"}</span>
+          <span>
+            {mobileToolsOpen
+              ? tx(uiLang, "Thu gọn cài đặt đọc", "Hide reading settings", "收合閱讀設定")
+              : tx(uiLang, "Cài đặt, Ngôn ngữ & Nghe đọc", "Settings, Language & Audio", "閱讀設定、語言與朗讀")}
+          </span>
         </button>
         <button
           type="button"
@@ -398,7 +405,7 @@ export function PaliReader({
           }`}
         >
           {panelOpen ? <PanelRightClose className="w-4 h-4" /> : <PanelRightOpen className="w-4 h-4" />}
-          <span>Tham khảo</span>
+          <span>{tx(uiLang, "Tham khảo", "Reference", "參考")}</span>
         </button>
       </div>
 
@@ -408,9 +415,9 @@ export function PaliReader({
         <div className="flex flex-wrap gap-1">
           {(
             [
-              ["bilingual", "Song ngữ Pāli và Anh"],
-              ["pali", "Chỉ Pāli gốc"],
-              ["en", "Chỉ tiếng Anh"],
+              ["bilingual", tx(uiLang, "Song ngữ Pāli và Anh", "Bilingual Pāli & English", "巴英雙語對照")],
+              ["pali", tx(uiLang, "Chỉ Pāli gốc", "Pāli only", "僅巴利文")],
+              ["en", tx(uiLang, "Chỉ tiếng Anh", "English only", "僅英文")],
             ] as [typeof viewMode, string][]
           ).map(([m, label]) => (
             <button
@@ -429,7 +436,7 @@ export function PaliReader({
         {(viewMode === "bilingual" || viewMode === "pali") && (
           <label className="flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] text-[#F2BE5C] font-semibold cursor-pointer px-1">
             <input type="checkbox" checked={showDeva} onChange={(e) => setShowDeva(e.target.checked)} className="accent-[#8E1B22]" />
-            <span>Kèm Devanāgarī</span>
+            <span>{tx(uiLang, "Kèm Devanāgarī", "Show Devanāgarī", "顯示天城體")}</span>
           </label>
         )}
 
@@ -441,7 +448,7 @@ export function PaliReader({
               setSearchInput(e.target.value);
               setActiveMatchIdx(0);
             }}
-            placeholder="Tìm trong bài kinh..."
+            placeholder={tx(uiLang, "Tìm trong bài kinh...", "Filter in this sutta...", "在本經中篩選...")}
             className="w-full pl-8 pr-7 min-h-[44px] sm:min-h-[36px] rounded-lg border border-[#5F3D23] bg-[#1F120A] text-[#F3E6CC] text-sm sm:text-xs"
           />
           {searchInput && (
@@ -449,6 +456,7 @@ export function PaliReader({
               type="button"
               onClick={() => setSearchInput("")}
               className="absolute right-2 top-1/2 -translate-y-1/2 text-[#CFB48E] hover:text-white cursor-pointer"
+              aria-label={tx(uiLang, "Xóa từ lọc", "Clear filter", "清除篩選")}
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -458,14 +466,16 @@ export function PaliReader({
         {normQuery.length >= 2 && (
           <div className="flex items-center gap-1 px-2 py-1 rounded-lg bg-[#432817] border border-[#8E5B2D] text-[#FFE7A8]">
             <span className="font-mono text-[11px]">
-              {matchCount ? `${activeMatchIdx + 1}/${matchCount}` : "0 khớp"}
+              {matchCount
+                ? `${activeMatchIdx + 1}/${matchCount}`
+                : tx(uiLang, "0 khớp", "0 matches", "0 筆符合")}
             </span>
             {matchCount > 0 && (
               <>
-                <button type="button" onClick={() => jumpToMatch(activeMatchIdx - 1)} className="p-0.5 hover:bg-[#8E1B22] rounded cursor-pointer">
+                <button type="button" onClick={() => jumpToMatch(activeMatchIdx - 1)} className="p-1 hover:bg-[#8E1B22] rounded cursor-pointer">
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
-                <button type="button" onClick={() => jumpToMatch(activeMatchIdx + 1)} className="p-0.5 hover:bg-[#8E1B22] rounded cursor-pointer">
+                <button type="button" onClick={() => jumpToMatch(activeMatchIdx + 1)} className="p-1 hover:bg-[#8E1B22] rounded cursor-pointer">
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </>
@@ -485,10 +495,10 @@ export function PaliReader({
                 ? "bg-[#8E1B22] border-[#8E1B22] text-white"
                 : "border-[#8E5B2D] bg-[#432817] hover:bg-[#8E1B22] hover:text-white text-[#8E1B22]"
             }`}
-            title="Xem danh sách kinh tương đương Hán và Pāli"
+            title={tx(uiLang, "Xem danh sách kinh tương đương Hán và Pāli", "View Pāli and Chinese parallels", "檢視巴利與漢譯對應經典")}
           >
             <ArrowLeftRight className="w-3.5 h-3.5" />
-            <span>Đối chiếu Hán và Pāli ({parallels.length})</span>
+            <span>{tx(uiLang, "Đối chiếu Hán và Pāli", "Pāli & Chinese Parallels", "巴漢對應")} ({parallels.length})</span>
           </button>
         )}
 
@@ -500,13 +510,13 @@ export function PaliReader({
           }`}
         >
           {panelOpen ? <PanelRightClose className="w-3.5 h-3.5" /> : <PanelRightOpen className="w-3.5 h-3.5" />}
-          <span>Tham khảo &amp; Ghi chú</span>
+          <span>{tx(uiLang, "Tham khảo & Ghi chú", "Reference & Notes", "參考與筆記")}</span>
         </button>
       </div>
 
       {/* Thanh Tùy biến đọc kinh (閱讀設定) */}
       <div className="no-print">
-        <ReaderToolbar prefs={prefs} onChange={handlePrefsChange} lineNumberLabel="Mã đoạn" />
+        <ReaderToolbar prefs={prefs} onChange={handlePrefsChange} lineNumberLabel={tx(uiLang, "Mã đoạn", "Segment IDs", "段號")} />
       </div>
 
       {/* Thanh Nghe đọc kinh (Audio) & In / Lưu PDF */}
@@ -518,7 +528,7 @@ export function PaliReader({
               onClick={startReading}
               className="px-3 min-h-[44px] rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
             >
-              <Volume2 className="w-3.5 h-3.5" /> Nghe đọc kinh
+              <Volume2 className="w-3.5 h-3.5" /> {tx(uiLang, "Nghe đọc kinh", "Listen", "朗讀經典")}
             </button>
           ) : (
             <button
@@ -526,23 +536,23 @@ export function PaliReader({
               onClick={stopReading}
               className="px-3 min-h-[44px] rounded-lg bg-[#8E1B22] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
             >
-              <Square className="w-3 h-3" /> Dừng ({speakingIdx + 1}/{segments.length})
+              <Square className="w-3 h-3" /> {tx(uiLang, "Dừng", "Stop", "停止")} ({speakingIdx + 1}/{segments.length})
             </button>
           )}
           <select
             value={audioLang}
             onChange={(e) => setAudioLang(e.target.value as "en" | "pali")}
             className="px-2 min-h-[44px] rounded border border-[#5F3D23] text-xs"
-            aria-label="Giọng đọc"
+            aria-label={tx(uiLang, "Giọng đọc", "Voice", "朗讀語言")}
           >
-            <option value="en">Tiếng Anh (English)</option>
-            <option value="pali">Tiếng Pāli (Devanāgarī)</option>
+            <option value="en">{tx(uiLang, "Tiếng Anh (English)", "English", "英文 (English)")}</option>
+            <option value="pali">{tx(uiLang, "Tiếng Pāli (Devanāgarī)", "Pāli (Devanāgarī)", "巴利文（天城體）")}</option>
           </select>
           <select
             value={audioRate}
             onChange={(e) => setAudioRate(Number(e.target.value))}
             className="px-2 min-h-[44px] rounded border border-[#5F3D23] text-xs font-mono"
-            aria-label="Tốc độ đọc"
+            aria-label={tx(uiLang, "Tốc độ đọc", "Reading speed", "語速")}
           >
             <option value={0.8}>0.8x</option>
             <option value={0.95}>1.0x</option>
@@ -555,7 +565,7 @@ export function PaliReader({
           onClick={() => window.print()}
           className="px-3 min-h-[44px] rounded-lg bg-[#1F120A] hover:bg-[#432817] border border-[#5F3D23] text-[#F2BE5C] font-bold inline-flex items-center gap-1.5 cursor-pointer"
         >
-          <Printer className="w-3.5 h-3.5" /> In / Lưu PDF
+          <Printer className="w-3.5 h-3.5" /> {tx(uiLang, "In / Lưu PDF", "Print / PDF", "列印 / 儲存 PDF")}
         </button>
       </div>
       </div>
@@ -579,8 +589,28 @@ export function PaliReader({
         />
       )}
 
+      {/* M6: Thông báo rõ khi lọc chữ trong kinh không có kết quả */}
+      {normQuery.length >= 2 && matchCount === 0 && (
+        <div
+          role="status"
+          className="p-3 rounded-xl border border-[#8E5B2D] bg-[#FFF8EB] text-[#7D181E] text-xs font-semibold no-print"
+        >
+          {tx(
+            uiLang,
+            `Không tìm thấy đoạn nào khớp với “${searchInput.trim()}” trong bài kinh này.`,
+            `No passages matching “${searchInput.trim()}” were found in this sutta.`,
+            `在本經中找不到符合「${searchInput.trim()}」的段落。`
+          )}
+        </div>
+      )}
+
       <p className="text-[11px] text-[#CFB48E] no-print">
-        Mẹo: Bôi đen bất kỳ đoạn <strong>Pāli</strong> hoặc <strong>English</strong> nào để <strong>Chép kèm trích dẫn chuẩn học thuật</strong>, lưu <strong>Đánh dấu &amp; Ghi chú (⭐)</strong> hoặc tra <strong>Đại Từ Điển 5 ngữ</strong>.
+        {tx(
+          uiLang,
+          "Mẹo: Bôi đen bất kỳ đoạn Pāli hoặc English nào để Chép kèm trích dẫn chuẩn học thuật, lưu Đánh dấu & Ghi chú (⭐) hoặc tra Đại Từ Điển 5 ngữ.",
+          "Tip: Highlight any Pāli or English passage to copy an academic citation, save a bookmark & note (⭐), or look it up in the 5-language dictionary.",
+          "提示：選取任一段巴利文或英文，即可複製學術引用、收藏書籤筆記（⭐）或查詢五語佛學大辭典。"
+        )}
       </p>
 
       {/* Nội dung bài kinh + Khung Từ điển / Đối chiếu Hán-Pāli / Ghi chú bên phải */}
@@ -614,7 +644,7 @@ export function PaliReader({
                   )}
                   <div className={`flex-1 ${viewMode === "bilingual" && !isHeading ? "grid grid-cols-1 md:grid-cols-2 gap-3" : "space-y-1"}`}>
                     {(viewMode === "bilingual" || viewMode === "pali") && seg.pali && (
-                      <div className={isHeading ? "font-bold reader-heading" : "reader-pali pali-text"}>
+                      <div className={isHeading ? "font-bold reader-heading pali-text" : "reader-pali pali-text"}>
                         {highlightNormalized(seg.pali, normQuery.length >= 2 ? normQuery : "", counterRef, activeMatchIdx)}
                         {showDeva && (
                           <div className="text-xs reader-muted mt-1">{iastToDevanagari(seg.pali)}</div>
@@ -641,13 +671,13 @@ export function PaliReader({
                     });
                     setSelectionState({ text: snippet, segNum, citation: cit });
                   }}
-                  className={`absolute right-2 top-2.5 p-1 rounded transition cursor-pointer ${
+                  className={`absolute right-1.5 top-1.5 min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded transition cursor-pointer ${
                     isBookmarked
                       ? "text-[#D97706] opacity-100"
-                      : "opacity-0 group-hover:opacity-70 hover:!opacity-100 text-[#B45309]"
+                      : "opacity-60 group-hover:opacity-100 text-[#B45309]"
                   }`}
-                  title="Chép trích dẫn / Đánh dấu đoạn này"
-                  aria-label="Đánh dấu đoạn kinh"
+                  title={tx(uiLang, "Chép trích dẫn / Đánh dấu đoạn này", "Cite / bookmark this segment", "引用或收藏此段")}
+                  aria-label={tx(uiLang, "Đánh dấu đoạn kinh", "Bookmark segment", "收藏段落")}
                 >
                   <Star className={`w-3.5 h-3.5 ${isBookmarked ? "fill-[#D97706]" : ""}`} />
                 </button>
@@ -662,29 +692,29 @@ export function PaliReader({
               <button
                 type="button"
                 onClick={() => setPanelTab("dict")}
-                className={`py-1.5 px-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1 cursor-pointer ${
+                className={`min-h-[44px] sm:min-h-[34px] px-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1 cursor-pointer ${
                   panelTab === "dict" ? "bg-[#8E1B22] text-white" : "bg-[#1F120A] text-[#CFB48E]"
                 }`}
               >
-                <BookOpen className="w-3.5 h-3.5" /> Từ điển
+                <BookOpen className="w-3.5 h-3.5" /> {tx(uiLang, "Từ điển", "Dict", "辭典")}
               </button>
               <button
                 type="button"
                 onClick={() => setPanelTab("parallels")}
-                className={`py-1.5 px-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1 cursor-pointer ${
+                className={`min-h-[44px] sm:min-h-[34px] px-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1 cursor-pointer ${
                   panelTab === "parallels" ? "bg-[#8E1B22] text-white" : "bg-[#1F120A] text-[#CFB48E]"
                 }`}
               >
-                <ArrowLeftRight className="w-3.5 h-3.5" /> Đối chiếu ({parallels.length})
+                <ArrowLeftRight className="w-3.5 h-3.5" /> {tx(uiLang, "Đối chiếu", "Parallels", "對應")} ({parallels.length})
               </button>
               <button
                 type="button"
                 onClick={() => setPanelTab("bookmarks")}
-                className={`py-1.5 px-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1 cursor-pointer ${
+                className={`min-h-[44px] sm:min-h-[34px] px-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1 cursor-pointer ${
                   panelTab === "bookmarks" ? "bg-[#8E1B22] text-white" : "bg-[#1F120A] text-[#CFB48E]"
                 }`}
               >
-                <Star className="w-3.5 h-3.5" /> Ghi chú ({bookmarks.filter((b) => b.sutraId === uid).length})
+                <Star className="w-3.5 h-3.5" /> {tx(uiLang, "Ghi chú", "Notes", "筆記")} ({bookmarks.filter((b) => b.sutraId === uid).length})
               </button>
             </div>
 
@@ -693,24 +723,26 @@ export function PaliReader({
                 <input
                   value={dictTerm}
                   onChange={(e) => setDictTerm(e.target.value)}
-                  placeholder="Bôi đen từ Pāli / English hoặc gõ từ cần tra..."
-                  className="w-full px-2.5 py-1.5 rounded border border-[#5F3D23] bg-[#1F120A] text-[#F3E6CC]"
+                  placeholder={tx(uiLang, "Bôi đen từ Pāli / English hoặc gõ từ cần tra...", "Highlight or type a Pāli / English term...", "選取或輸入巴利文 / 英文術語...")}
+                  className="w-full px-2.5 min-h-[44px] sm:min-h-[36px] rounded border border-[#5F3D23] bg-[#1F120A] text-[#F3E6CC]"
                 />
 
                 {dictTerm.trim() && (dictResolved.equivalents.han.length > 0 || dictResolved.equivalents.pali.length > 0) && (
                   <div className="p-2 rounded bg-[#432817] border border-[#E0A94A]/30 space-y-0.5 text-[11px]">
-                    <div className="font-bold text-[#F2BE5C]">Đối chiếu 5 ngữ cho “{dictTerm.trim()}”:</div>
+                    <div className="font-bold text-[#F2BE5C]">
+                      {tx(uiLang, `Đối chiếu 5 ngữ cho “${dictTerm.trim()}”:`, `5-language mapping for “${dictTerm.trim()}”:`, `「${dictTerm.trim()}」五語對照：`)}
+                    </div>
                     {dictResolved.equivalents.han.length > 0 && (
-                      <div>Hán: <strong className="han-text text-[#FFE7A8]">{dictResolved.equivalents.han.slice(0, 4).join(" · ")}</strong></div>
+                      <div>{tx(uiLang, "Hán:", "Chinese:", "漢文：")} <strong className="han-text text-[#FFE7A8]">{dictResolved.equivalents.han.slice(0, 4).join(" · ")}</strong></div>
                     )}
                     {dictResolved.equivalents.pali.length > 0 && (
-                      <div>Pāli: <strong className="text-[#FFE7A8]">{dictResolved.equivalents.pali.slice(0, 3).join(" · ")}</strong></div>
+                      <div>Pāli: <strong className="pali-text text-[#FFE7A8]">{dictResolved.equivalents.pali.slice(0, 3).join(" · ")}</strong></div>
                     )}
                     {dictResolved.equivalents.sanskrit.length > 0 && (
-                      <div>Phạn: <strong className="text-[#FFE7A8]">{dictResolved.equivalents.sanskrit.slice(0, 3).join(" · ")}</strong></div>
+                      <div>{tx(uiLang, "Phạn:", "Sanskrit:", "梵文：")} <strong className="pali-text text-[#FFE7A8]">{dictResolved.equivalents.sanskrit.slice(0, 3).join(" · ")}</strong></div>
                     )}
                     {dictResolved.equivalents.en.length > 0 && (
-                      <div>Anh: <strong className="text-[#FFE7A8]">{dictResolved.equivalents.en.slice(0, 3).join(" · ")}</strong></div>
+                      <div>{tx(uiLang, "Anh:", "English:", "英文：")} <strong className="text-[#FFE7A8]">{dictResolved.equivalents.en.slice(0, 3).join(" · ")}</strong></div>
                     )}
                   </div>
                 )}
@@ -724,10 +756,10 @@ export function PaliReader({
                           <span className="han-text font-bold text-sm">{d.han}</span>
                         </div>
                         <div className="flex flex-wrap gap-1 text-[11px]">
-                          {d.pali && <span className="px-1.5 py-0.5 rounded bg-[#2A170D] text-[#FFE7A8]">Pāli: {d.pali}</span>}
+                          {d.pali && <span className="px-1.5 py-0.5 rounded bg-[#2A170D] text-[#FFE7A8]">Pāli: <span className="pali-text">{d.pali}</span></span>}
                           {d.sanskrit && (
                             <span className="px-1.5 py-0.5 rounded bg-[#2A170D] text-[#FFE7A8]">
-                              Phạn: {d.sanskrit} ({iastToDevanagari(d.sanskrit)})
+                              {tx(uiLang, "Phạn:", "Sanskrit:", "梵文：")} <span className="pali-text">{d.sanskrit}</span> ({iastToDevanagari(d.sanskrit)})
                             </span>
                           )}
                           {d.en && <span className="px-1.5 py-0.5 rounded bg-[#432817] text-[#F3E6CC]">{d.en}</span>}
@@ -739,17 +771,32 @@ export function PaliReader({
                 ) : (
                   <p className="text-[#CFB48E]">
                     {dictTerm.trim()
-                      ? `Chưa có mục từ “${dictTerm.trim()}” trong Đại Từ Điển Tuệ Minh.`
-                      : "Bôi đen một từ Pāli hoặc English trong bài kinh rồi bấm “Tra từ điển” để tra cứu đối chiếu 5 ngữ ngay tại đây."}
+                      ? tx(
+                          uiLang,
+                          `Chưa có mục từ “${dictTerm.trim()}” trong Đại Từ Điển Tuệ Minh.`,
+                          `No entry for “${dictTerm.trim()}” in the Tue Minh Dictionary yet.`,
+                          `慧明佛學大辭典尚無「${dictTerm.trim()}」條目。`
+                        )
+                      : tx(
+                          uiLang,
+                          "Bôi đen một từ Pāli hoặc English trong bài kinh rồi bấm “Tra từ điển” để tra cứu đối chiếu 5 ngữ ngay tại đây.",
+                          "Highlight any Pāli or English word in the sutta to look up 5-language equivalents here.",
+                          "選取經文中任一巴利文或英文詞彙，即可在此查詢五語對照釋義。"
+                        )}
                   </p>
                 )}
 
                 {dictResolved.cjkQuery && (
                   <a
                     href={`/tra-cuu-cbeta?q=${encodeURIComponent(dictResolved.cjkQuery)}`}
-                    className="block px-2.5 py-2 rounded bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold text-center"
+                    className="block px-2.5 py-2.5 rounded bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold text-center"
                   >
-                    Đối chiếu “{dictResolved.cjkQuery}” trên Toàn tạng CBETA ▸
+                    {tx(
+                      uiLang,
+                      `Đối chiếu “${dictResolved.cjkQuery}” trên Toàn tạng CBETA ▸`,
+                      `Compare “${dictResolved.cjkQuery}” across CBETA ▸`,
+                      `在 CBETA 全藏對照「${dictResolved.cjkQuery}」▸`
+                    )}
                   </a>
                 )}
               </div>

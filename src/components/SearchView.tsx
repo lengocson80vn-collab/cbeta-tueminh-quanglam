@@ -3,9 +3,10 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Search, Globe, ExternalLink, SlidersHorizontal, Download, Filter, X } from "lucide-react";
 import { ALL_CANONS } from "@/lib/constants";
-import { formatCategoryLabel, formatCreatorLabel, formatDynastyLabel } from "@/lib/cbeta-labels";
+import { formatCanonLabel, formatCategoryLabel, formatCreatorLabel, formatDynastyLabel } from "@/lib/cbeta-labels";
 import { devanagariToIast, hasCjk, iastToDevanagari, normalizeSearchText, simpToTrad } from "@/lib/indic";
 import { resolveMultilingualQuery } from "@/lib/multilingual-search";
+import { tx, useUiLang } from "@/lib/ui-i18n";
 import type { MucKinh } from "@/lib/daitang";
 import type { DictionaryEntry, SutraParagraph, SutraWork, TueMinhDatabase } from "@/types/tueminh";
 import { TermStatsChart } from "./TermStatsChart";
@@ -144,6 +145,7 @@ const QUICK_SAMPLES: { label: string; lang: string; q: string }[] = [
 ];
 
 export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
+  const [uiLang] = useUiLang();
   const [mode, setMode] = useState<"general" | "advanced" | "near">("general");
   const [query, setQuery] = useState(initialQuery || "Tứ Thánh đế");
   const [advRows, setAdvRows] = useState<{ op: string; term: string }[]>([
@@ -185,7 +187,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
 
   // Dữ liệu CBETA: Toàn văn, Hiệu chú, Câu tương đồng
   const [cbetaData, setCbetaData] = useState<CbetaSearchResponse | null>(null);
-  const [cbetaLoading, setCbetaLoading] = useState(false);
+  const [cbetaLoading, setCbetaLoading] = useState(true);
   const [cbetaPage, setCbetaPage] = useState(1);
 
   const [cbetaNotesData, setCbetaNotesData] = useState<CbetaSearchResponse | null>(null);
@@ -196,6 +198,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
   const [similarLoading, setSimilarLoading] = useState(false);
   const [similarPage, setSimilarPage] = useState(1);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const [mobileExtrasOpen, setMobileExtrasOpen] = useState(false);
   const [searchTick, setSearchTick] = useState(0);
 
   useEffect(() => {
@@ -237,7 +240,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
   // Dữ liệu Kinh Pāli & Nikāya (SuttaCentral) chạy song song với CBETA
   const [scLang, setScLang] = useState<"en" | "pli" | "vi">("en");
   const [scData, setScData] = useState<SuttaCentralResponse | null>(null);
-  const [scLoading, setScLoading] = useState(false);
+  const [scLoading, setScLoading] = useState(true);
   const [scPage, setScPage] = useState(1);
 
   const scQuery = useMemo(() => {
@@ -279,9 +282,11 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
       setScLoading(false);
       return;
     }
+    // M4: Báo Đang tìm ngay lập tức và ẩn số cũ trước khi gửi truy vấn
+    setScLoading(true);
+    setScData(null);
     const ctrl = new AbortController();
     const timer = setTimeout(() => {
-      setScLoading(true);
       const sp = new URLSearchParams({
         q: scQuery,
         lang: scLang,
@@ -296,8 +301,10 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
             setScData({ error: "Chưa liên lạc được với SuttaCentral." });
           }
         })
-        .finally(() => setScLoading(false));
-    }, 350);
+        .finally(() => {
+          if (!ctrl.signal.aborted) setScLoading(false);
+        });
+    }, 320);
     return () => {
       clearTimeout(timer);
       ctrl.abort();
@@ -392,7 +399,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
     setCbetaNotesPage(1);
   };
 
-  // Reset trang & tab phụ khi từ khóa chính thay đổi (B15)
+  // Reset trang & tab phụ khi từ khóa chính thay đổi (B15 & M4)
   useEffect(() => {
     setCbetaPage(1);
     setCbetaNotesPage(1);
@@ -408,9 +415,11 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
       setCbetaLoading(false);
       return;
     }
+    // M4: Báo Đang tìm ngay lập tức và ẩn số cũ trước khi fetch xong
+    setCbetaLoading(true);
+    if (cbetaPage === 1) setCbetaData(null);
     const ctrl = new AbortController();
     const timer = setTimeout(() => {
-      setCbetaLoading(true);
       const sp = new URLSearchParams({
         tab: "all",
         kieu: cbetaRequestParams.kieu,
@@ -444,8 +453,10 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
             setCbetaData({ error: "Chưa liên lạc được với máy tìm kiếm CBETA." });
           }
         })
-        .finally(() => setCbetaLoading(false));
-    }, 320);
+        .finally(() => {
+          if (!ctrl.signal.aborted) setCbetaLoading(false);
+        });
+    }, 300);
 
     return () => {
       clearTimeout(timer);
@@ -467,9 +478,10 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
   // 2. Gọi CBETA Hiệu chú & Giáp chú (khi mở tab cbetaNotes)
   useEffect(() => {
     if (resTab !== "cbetaNotes" || !cbetaRequestParams) return;
+    setCbetaNotesLoading(true);
+    setCbetaNotesData(null);
     const ctrl = new AbortController();
     const timer = setTimeout(() => {
-      setCbetaNotesLoading(true);
       const sp = new URLSearchParams({
         tab: "notes",
         kieu: cbetaRequestParams.kieu,
@@ -493,8 +505,10 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
             setCbetaNotesData({ error: "Chưa tải được Hiệu chú & Giáp chú từ CBETA." });
           }
         })
-        .finally(() => setCbetaNotesLoading(false));
-    }, 250);
+        .finally(() => {
+          if (!ctrl.signal.aborted) setCbetaNotesLoading(false);
+        });
+    }, 220);
     return () => {
       clearTimeout(timer);
       ctrl.abort();
@@ -513,9 +527,10 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
   // 3. Gọi CBETA Câu tương đồng (khi mở tab similar)
   useEffect(() => {
     if (resTab !== "similar" || !cbetaRequestParams) return;
+    setSimilarLoading(true);
+    setSimilarData(null);
     const ctrl = new AbortController();
     const timer = setTimeout(() => {
-      setSimilarLoading(true);
       const sp = new URLSearchParams({
         tab: "similar",
         q: cbetaRequestParams.q,
@@ -535,8 +550,10 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
             setSimilarData({ error: "Chưa tải được Câu tương đồng từ CBETA." });
           }
         })
-        .finally(() => setSimilarLoading(false));
-    }, 250);
+        .finally(() => {
+          if (!ctrl.signal.aborted) setSimilarLoading(false);
+        });
+    }, 220);
     return () => {
       clearTimeout(timer);
       ctrl.abort();
@@ -687,22 +704,22 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
   const isCbetaTab = resTab === "cbeta" || resTab === "cbetaNotes" || resTab === "similar";
 
   return (
-    <div className="max-w-[1340px] w-full mx-auto px-4 py-5 space-y-4 text-xs">
-      <div className="rounded-xl bg-white border border-[#5F3D23] p-4 sm:p-5 space-y-3 shadow-xs">
-        <div className="flex flex-wrap justify-between items-center gap-2 pb-2.5 border-b border-[#5F3D23]">
+    <div className="max-w-[1340px] w-full mx-auto px-3 sm:px-4 py-2.5 sm:py-5 space-y-2.5 sm:space-y-4 text-xs">
+      <div className="rounded-xl bg-white border border-[#5F3D23] p-2.5 sm:p-5 space-y-2 sm:space-y-3 shadow-xs">
+        <div className="flex flex-wrap justify-between items-center gap-1.5 sm:gap-2 pb-1.5 sm:pb-2 border-b border-[#5F3D23]">
           <div className="flex flex-wrap gap-1.5">
             {(
               [
-                ["general", "Tìm đa ngữ (5 ngôn ngữ)"],
-                ["advanced", "Nâng cao (AND / OR / NOT)"],
-                ["near", "Tìm gần nhau (NEAR)"],
+                ["general", tx(uiLang, "Tìm đa ngữ (5 ngữ)", "Multilingual (5 lang)", "五語檢索")],
+                ["advanced", tx(uiLang, "Nâng cao (AND/OR/NOT)", "Advanced (AND/OR/NOT)", "進階檢索")],
+                ["near", tx(uiLang, "Tìm gần nhau (NEAR)", "Proximity (NEAR)", "鄰近檢索 (NEAR)")],
               ] as [typeof mode, string][]
             ).map(([m, label]) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => setMode(m)}
-                className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer ${
+                className={`px-3 min-h-[44px] sm:min-h-[34px] rounded-lg font-bold cursor-pointer ${
                   mode === m ? "bg-[#8E1B22] text-white" : "bg-[#2A170D] border border-[#5F3D23] text-[#F3E6CC]"
                 }`}
               >
@@ -711,7 +728,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="hidden md:flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-1.5 font-semibold text-[#F2BE5C] cursor-pointer">
               <input
                 type="checkbox"
@@ -719,133 +736,38 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                 onChange={(e) => setCrossLang(e.target.checked)}
                 className="accent-[#8E1B22]"
               />
-              <span>Mở rộng 5 ngữ</span>
+              <span>{tx(uiLang, "Mở rộng 5 ngữ", "Cross-language", "五語擴展")}</span>
             </label>
             <button
               type="button"
               onClick={() => setShowSettings((s) => !s)}
-              className={`px-2.5 py-1 rounded-lg border font-bold inline-flex items-center gap-1 cursor-pointer ${
+              className={`px-3 min-h-[36px] rounded-lg border font-bold inline-flex items-center gap-1 cursor-pointer ${
                 showSettings ? "bg-[#8E1B22] border-[#F5C663] text-white" : "bg-[#2A170D] border-[#5F3D23] text-[#F2BE5C]"
               }`}
             >
-              <SlidersHorizontal className="w-3.5 h-3.5" /> Cài đặt tìm kiếm
+              <SlidersHorizontal className="w-3.5 h-3.5" /> {tx(uiLang, "Cài đặt tìm kiếm", "Search settings", "檢索設定")}
             </button>
           </div>
         </div>
 
-        {/* Cài đặt tìm kiếm chuẩn CBETA (搜尋設定) */}
-        {showSettings && (
-          <div className="p-3 rounded-lg bg-[#2A170D] border border-[#8E5B2D] flex flex-wrap items-center gap-4 text-[#F3E6CC]">
-            <label className="flex items-center gap-2">
-              <span className="font-bold text-[#F2BE5C]">Ngữ cảnh KWIC:</span>
-              <input
-                type="range"
-                min={10}
-                max={100}
-                step={10}
-                value={around}
-                onChange={(e) => setAround(Number(e.target.value))}
-                className="accent-[#8E1B22]"
-              />
-              <span className="font-mono text-[#FFE7A8] w-14">{around} chữ</span>
-            </label>
-            <label className="flex items-center gap-1.5 cursor-pointer">
-              <input type="checkbox" checked={showVariants} onChange={(e) => setShowVariants(e.target.checked)} className="accent-[#8E1B22]" />
-              <span>Gợi ý Dị thể tự (異體字)</span>
-            </label>
-            <label className="flex items-center gap-1.5 cursor-pointer">
-              <input type="checkbox" checked={showSynonyms} onChange={(e) => setShowSynonyms(e.target.checked)} className="accent-[#8E1B22]" />
-              <span>Gợi ý Từ đồng nghĩa CBETA (近義詞)</span>
-            </label>
-          </div>
-        )}
-
-        {/* Bộ lọc ngôn ngữ + Phạm vi nhanh */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 font-bold text-[#CFB48E] mr-1">
-              <Globe className="w-3.5 h-3.5 text-[#F2BE5C]" /> Ngôn ngữ:
-            </span>
-            {(
-              [
-                ["all", "Tất cả 5 ngữ"],
-                ["vi", "Việt"],
-                ["zh", "Trung (Phồn/Giản)"],
-                ["pali", "Pāli"],
-                ["sanskrit", "Phạn (IAST/Deva)"],
-                ["en", "English"],
-              ] as [LangScope, string][]
-            ).map(([code, label]) => (
-              <button
-                key={code}
-                type="button"
-                onClick={() => setLangScope(code)}
-                className={`px-2.5 py-1 rounded-full border text-[11px] font-bold cursor-pointer ${
-                  langScope === code
-                    ? "bg-[#8E1B22] border-[#F5C663] text-[#FFE7A8]"
-                    : "bg-[#2A170D] border-[#5F3D23] text-[#F3E6CC] hover:border-[#E0A94A]"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 font-bold text-[#CFB48E]">
-              <Filter className="w-3.5 h-3.5 text-[#F2BE5C]" /> Phạm vi:
-            </span>
-            <select
-              value={scopeCanon}
-              onChange={(e) => {
-                setScopeCanon(e.target.value);
-                setCbetaPage(1);
-                setCbetaNotesPage(1);
-              }}
-              className="px-2 py-1 rounded border border-[#5F3D23] bg-[#1F120A] text-[#F3E6CC] text-[11px]"
-            >
-              <option value="">Toàn bộ 26 Tạng CBETA</option>
-              {ALL_CANONS.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.code} · {c.name}
-                </option>
-              ))}
-            </select>
-            <input
-              value={scopeWorksInput}
-              onChange={(e) => {
-                setScopeWorksInput(e.target.value);
-                setCbetaPage(1);
-              }}
-              placeholder="Mã kinh (VD: T0251)"
-              className="w-full sm:w-44 px-2.5 min-h-[40px] sm:min-h-0 py-1 rounded border border-[#5F3D23] bg-[#1F120A] text-[#F3E6CC] text-[11px] font-mono"
-            />
-            {activeFilterCount > 0 && (
-              <button
-                type="button"
-                onClick={clearAllCbetaFilters}
-                className="px-2 py-1 rounded bg-[#4A1C1C] text-[#FFE7A8] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
-              >
-                <X className="w-3 h-3" /> Xóa phạm vi ({activeFilterCount})
-              </button>
-            )}
-          </div>
-        </div>
-
+        {/* Ô nhập tìm kiếm đưa lên ngay đầu để trên điện thoại kết quả hiện trong ~900px (D4) */}
         {mode === "general" && (
           <div className="flex gap-2">
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Nhập từ khóa Việt, Hán, Pāli, Phạn, Anh..."
+              placeholder={tx(uiLang, "Từ khóa Việt, Hán, Pāli, Phạn, Anh...", "Search Vi, Zh, Pāli, Skt, En...", "輸入越、漢、巴利、梵、英關鍵字...")}
               className="flex-1 min-w-0 px-3 min-h-[44px] rounded-lg border border-[#5F3D23] text-sm"
             />
             <button
               type="button"
-              onClick={() => setCbetaPage(1)}
+              onClick={() => {
+                setCbetaPage(1);
+                setSearchTick((t) => t + 1);
+              }}
               className="px-4 sm:px-5 min-h-[44px] rounded-lg bg-[#8E1B22] text-white font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
             >
-              <Search className="w-4 h-4" /> Tìm kiếm
+              <Search className="w-4 h-4" /> {tx(uiLang, "Tìm kiếm", "Search", "搜尋")}
             </button>
           </div>
         )}
@@ -855,14 +777,14 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
             {advRows.map((row, idx) => (
               <div key={idx} className="flex gap-2 items-center">
                 {idx === 0 ? (
-                  <span className="w-24 font-bold text-[#CFB48E]">Điều kiện 1</span>
+                  <span className="w-24 font-bold text-[#CFB48E]">{tx(uiLang, "Điều kiện 1", "Condition 1", "條件 1")}</span>
                 ) : (
                   <select
                     value={row.op}
                     onChange={(e) =>
                       setAdvRows((rows) => rows.map((r, i) => (i === idx ? { ...r, op: e.target.value } : r)))
                     }
-                    className="w-24 px-2 py-1.5 rounded border border-[#5F3D23] font-mono"
+                    className="w-24 px-2 min-h-[44px] sm:min-h-[36px] rounded border border-[#5F3D23] font-mono"
                   >
                     {["AND", "OR", "NOT", "EXCLUDE"].map((o) => (
                       <option key={o}>{o}</option>
@@ -874,14 +796,14 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                   onChange={(e) =>
                     setAdvRows((rows) => rows.map((r, i) => (i === idx ? { ...r, term: e.target.value } : r)))
                   }
-                  placeholder="Việt, Hán (Phồn/Giản), Pāli, Phạn hoặc English..."
-                  className="flex-1 px-3 py-1.5 rounded border border-[#5F3D23]"
+                  placeholder={tx(uiLang, "Việt, Hán, Pāli, Phạn, Anh...", "Vi, Zh, Pāli, Skt, En...", "越、漢、巴利、梵、英...")}
+                  className="flex-1 min-w-0 px-3 min-h-[44px] sm:min-h-[36px] rounded border border-[#5F3D23]"
                 />
                 {advRows.length > 2 && (
                   <button
                     type="button"
                     onClick={() => setAdvRows((rows) => rows.filter((_, i) => i !== idx))}
-                    className="px-2 py-1 rounded border border-[#5F3D23] text-[#CFB48E] hover:text-white cursor-pointer"
+                    className="px-2 min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded border border-[#5F3D23] text-[#CFB48E] hover:text-white cursor-pointer"
                   >
                     ✕
                   </button>
@@ -894,7 +816,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                 onClick={() => setAdvRows((r) => [...r, { op: "EXCLUDE", term: "" }])}
                 className="px-3 min-h-[44px] rounded-lg border border-[#5F3D23] bg-[#2A170D] font-semibold cursor-pointer"
               >
-                + Thêm điều kiện
+                {tx(uiLang, "+ Thêm điều kiện", "+ Add condition", "+ 新增條件")}
               </button>
               <button
                 type="button"
@@ -904,7 +826,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                 }}
                 className="px-5 min-h-[44px] rounded-lg bg-[#8E1B22] text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <Search className="w-4 h-4" /> Tìm kiếm
+                <Search className="w-4 h-4" /> {tx(uiLang, "Tìm kiếm", "Search", "搜尋")}
               </button>
             </div>
           </div>
@@ -916,7 +838,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
               <input
                 value={near1}
                 onChange={(e) => setNear1(e.target.value)}
-                placeholder="Từ 1 (Việt/Hán/Pāli/Phạn/Anh)"
+                placeholder={tx(uiLang, "Từ 1 (Việt/Hán/Pāli...)", "Term 1 (Vi/Zh/Pāli...)", "詞彙 1")}
                 className="flex-1 min-w-[140px] px-3 min-h-[44px] rounded-lg border border-[#5F3D23]"
               />
               <span className="font-mono font-bold text-[#F2BE5C]">NEAR /</span>
@@ -931,7 +853,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
               <input
                 value={near2}
                 onChange={(e) => setNear2(e.target.value)}
-                placeholder="Từ 2 (Việt/Hán/Pāli/Phạn/Anh)"
+                placeholder={tx(uiLang, "Từ 2 (Việt/Hán/Pāli...)", "Term 2 (Vi/Zh/Pāli...)", "詞彙 2")}
                 className="flex-1 min-w-[140px] px-3 min-h-[44px] rounded-lg border border-[#5F3D23]"
               />
               <button
@@ -942,7 +864,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                 }}
                 className="px-5 min-h-[44px] rounded-lg bg-[#8E1B22] text-white font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
               >
-                <Search className="w-4 h-4" /> Tìm kiếm
+                <Search className="w-4 h-4" /> {tx(uiLang, "Tìm kiếm", "Search", "搜尋")}
               </button>
             </div>
             {(near1.trim() || near2.trim()) && (() => {
@@ -952,15 +874,15 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
               const c2 = crossLang ? r2.cjkQuery : hasCjk(near2) ? simpToTrad(near2.trim()) : "";
               return (
                 <div className="p-2 rounded-lg bg-[#FFF8EB] border border-[#DFC9A4] text-[#4A250E] flex flex-wrap gap-x-3 gap-y-1 text-xs">
-                  <span className="font-bold text-[#8E1B22]">Chữ Hán tra CBETA:</span>
+                  <span className="font-bold text-[#8E1B22]">{tx(uiLang, "Chữ Hán tra CBETA:", "CBETA Chinese query:", "CBETA 漢文檢索：")}</span>
                   <span>
-                    Ô 1 “{near1.trim() || "…"}” →{" "}
-                    {c1 ? <strong className="han-text text-[#8E1B22]">{c1}</strong> : <em className="text-[#8A6D53]">chưa có ánh xạ Hán</em>}
+                    {tx(uiLang, "Ô 1", "Term 1", "詞 1")} “{near1.trim() || "…"}” →{" "}
+                    {c1 ? <strong className="han-text text-[#8E1B22]">{c1}</strong> : <em className="text-[#8A6D53]">{tx(uiLang, "chưa có ánh xạ Hán", "no Chinese mapping", "無漢文對應")}</em>}
                   </span>
                   <span>·</span>
                   <span>
-                    Ô 2 “{near2.trim() || "…"}” →{" "}
-                    {c2 ? <strong className="han-text text-[#8E1B22]">{c2}</strong> : <em className="text-[#8A6D53]">chưa có ánh xạ Hán</em>}
+                    {tx(uiLang, "Ô 2", "Term 2", "詞 2")} “{near2.trim() || "…"}” →{" "}
+                    {c2 ? <strong className="han-text text-[#8E1B22]">{c2}</strong> : <em className="text-[#8A6D53]">{tx(uiLang, "chưa có ánh xạ Hán", "no Chinese mapping", "無漢文對應")}</em>}
                   </span>
                 </div>
               );
@@ -968,112 +890,238 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
           </div>
         )}
 
-        {/* Gợi ý tra cứu 5 ngôn ngữ */}
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-          <span className="text-[#CFB48E] font-semibold">Thử nhanh 5 ngữ:</span>
-          {QUICK_SAMPLES.map((s) => (
-            <button
-              key={s.q}
-              type="button"
-              onClick={() => {
-                setMode("general");
-                setQuery(s.q);
-              }}
-              className="px-2 py-0.5 rounded-full bg-[#2A170D] hover:bg-[#8E1B22] text-[#F3E6CC] border border-[#5F3D23] cursor-pointer"
-            >
-              <span className="text-[#F2BE5C]">{s.lang}:</span> {s.label}
-            </button>
-          ))}
+        {/* D4: Nút thu gọn sẵn Gợi ý & Tùy chọn lọc ở khổ dưới 768px để kết quả hiện trong ~900px */}
+        <div className="md:hidden flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setMobileExtrasOpen((v) => !v)}
+            className="flex-1 min-h-[44px] px-3 rounded-lg border border-[#5F3D23] bg-[#2A170D] text-[#F2BE5C] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <SlidersHorizontal className="w-4 h-4" />
+            <span>
+              {mobileExtrasOpen
+                ? tx(uiLang, "Thu gọn gợi ý & phạm vi", "Hide suggestions & scope", "收合建議與範圍")
+                : tx(uiLang, "Gợi ý 5 ngữ, Ngôn ngữ & Phạm vi", "Suggestions, Languages & Scope", "五語建議、語言與範圍")}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileFilterOpen(true)}
+            className="px-4 min-h-[44px] rounded-lg bg-[#8E1B22] text-white font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <Filter className="w-4 h-4" />
+            <span>{tx(uiLang, "Lọc", "Filter", "篩選")}{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}</span>
+          </button>
         </div>
 
-        {/* Thanh ánh xạ 5 ngữ */}
-        {crossLang && hasEquivalents && mode === "general" && (
-          <div className="p-2.5 rounded-lg bg-[#432817] border border-[#E0A94A]/30 text-[#F3E6CC] flex flex-wrap gap-x-4 gap-y-1">
-            <span className="font-bold text-[#F2BE5C]">Ánh xạ 5 ngữ:</span>
-            {resolved.equivalents.han.length > 0 && (
-              <span>
-                Hán: <strong className="han-text text-[#FFE7A8]">{resolved.equivalents.han.slice(0, 4).join(" · ")}</strong>
-              </span>
-            )}
-            {resolved.equivalents.pali.length > 0 && (
-              <span>
-                Pāli: <strong className="text-[#FFE7A8]">{resolved.equivalents.pali.slice(0, 3).join(" · ")}</strong>
-              </span>
-            )}
-            {resolved.equivalents.sanskrit.length > 0 && (
-              <span>
-                Phạn: <strong className="text-[#FFE7A8]">{resolved.equivalents.sanskrit.slice(0, 3).join(" · ")}</strong>{" "}
-                <span className="text-[#CFB48E]">({iastToDevanagari(resolved.equivalents.sanskrit[0])})</span>
-              </span>
-            )}
-            {resolved.equivalents.en.length > 0 && (
-              <span>
-                Anh: <strong className="text-[#FFE7A8]">{resolved.equivalents.en.slice(0, 3).join(" · ")}</strong>
-              </span>
-            )}
-            {resolved.equivalents.vi.length > 0 && (
-              <span>
-                Việt: <strong className="text-[#FFE7A8]">{resolved.equivalents.vi.slice(0, 3).join(" · ")}</strong>
-              </span>
-            )}
-          </div>
-        )}
+        <div className={`${mobileExtrasOpen ? "space-y-2.5" : "hidden md:block md:space-y-3"}`}>
+          {/* Cài đặt tìm kiếm chuẩn CBETA (搜尋設定) */}
+          {showSettings && (
+            <div className="p-3 rounded-lg bg-[#2A170D] border border-[#8E5B2D] flex flex-wrap items-center gap-4 text-[#F3E6CC]">
+              <label className="flex items-center gap-2">
+                <span className="font-bold text-[#F2BE5C]">{tx(uiLang, "Ngữ cảnh KWIC:", "KWIC context:", "前後文長度：")}</span>
+                <input
+                  type="range"
+                  min={10}
+                  max={100}
+                  step={10}
+                  value={around}
+                  onChange={(e) => setAround(Number(e.target.value))}
+                  className="accent-[#8E1B22]"
+                />
+                <span className="font-mono text-[#FFE7A8] w-14">{around} {tx(uiLang, "chữ", "chars", "字")}</span>
+              </label>
+              <label className="flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" checked={showVariants} onChange={(e) => setShowVariants(e.target.checked)} className="accent-[#8E1B22]" />
+                <span>{tx(uiLang, "Gợi ý Dị thể tự (異體字)", "Variant characters", "異體字建議")}</span>
+              </label>
+              <label className="flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" checked={showSynonyms} onChange={(e) => setShowSynonyms(e.target.checked)} className="accent-[#8E1B22]" />
+                <span>{tx(uiLang, "Gợi ý Từ đồng nghĩa CBETA (近義詞)", "CBETA Synonyms", "CBETA 近義詞")}</span>
+              </label>
+            </div>
+          )}
 
-        {/* Banner Gợi ý Dị thể tự (異體字) & Từ đồng nghĩa CBETA (近義詞) */}
-        {((showVariants && (cbetaData?.variants?.length || 0) > 0) ||
-          (showSynonyms && (cbetaData?.synonyms?.length || 0) > 0)) && (
-          <div className="p-2.5 rounded-lg bg-[#2A170D] border border-[#8E5B2D] space-y-1.5">
-            {showVariants && (cbetaData?.variants?.length || 0) > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-bold text-[#F2BE5C]">Dị thể tự CBETA (異體字):</span>
-                {cbetaData!.variants!.map((v) => (
-                  <button
-                    key={v.q}
-                    type="button"
-                    onClick={() => {
-                      setMode("general");
-                      setQuery(v.q);
-                      setResTab("cbeta");
-                    }}
-                    className="px-2 py-0.5 rounded bg-[#432817] hover:bg-[#8E1B22] border border-[#8E5B2D] text-[#FFE7A8] han-text cursor-pointer"
-                  >
-                    {v.q} <span className="font-mono text-[10px] text-[#CFB48E]">({v.hits})</span>
-                  </button>
+          {/* Bộ lọc ngôn ngữ + Phạm vi nhanh */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 font-bold text-[#CFB48E] mr-1">
+                <Globe className="w-3.5 h-3.5 text-[#F2BE5C]" /> {tx(uiLang, "Ngôn ngữ:", "Language:", "語言：")}
+              </span>
+              {(
+                [
+                  ["all", tx(uiLang, "Tất cả 5 ngữ", "All 5 languages", "全部五語")],
+                  ["vi", tx(uiLang, "Việt", "Vietnamese", "越文")],
+                  ["zh", tx(uiLang, "Trung (Phồn/Giản)", "Chinese (Trad/Simp)", "中文（繁/簡）")],
+                  ["pali", "Pāli"],
+                  ["sanskrit", tx(uiLang, "Phạn (IAST/Deva)", "Sanskrit", "梵文")],
+                  ["en", "English"],
+                ] as [LangScope, string][]
+              ).map(([code, label]) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => setLangScope(code)}
+                  className={`px-3 min-h-[44px] sm:min-h-[32px] rounded-full border text-[11px] font-bold cursor-pointer ${
+                    langScope === code
+                      ? "bg-[#8E1B22] border-[#F5C663] text-[#FFE7A8]"
+                      : "bg-[#2A170D] border-[#5F3D23] text-[#F3E6CC] hover:border-[#E0A94A]"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 font-bold text-[#CFB48E]">
+                <Filter className="w-3.5 h-3.5 text-[#F2BE5C]" /> {tx(uiLang, "Phạm vi:", "Scope:", "範圍：")}
+              </span>
+              <select
+                value={scopeCanon}
+                onChange={(e) => {
+                  setScopeCanon(e.target.value);
+                  setCbetaPage(1);
+                  setCbetaNotesPage(1);
+                }}
+                className="px-2 min-h-[44px] sm:min-h-[32px] rounded border border-[#5F3D23] bg-[#1F120A] text-[#F3E6CC] text-[11px]"
+              >
+                <option value="">{tx(uiLang, "Toàn bộ 26 Tạng CBETA", "All 26 CBETA Canons", "全部 26 藏")}</option>
+                {ALL_CANONS.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.code} · {uiLang === "zh" ? c.han : c.name}
+                  </option>
                 ))}
-              </div>
-            )}
-            {showSynonyms && (cbetaData?.synonyms?.length || 0) > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-bold text-[#F2BE5C]">Từ đồng nghĩa CBETA (近義詞):</span>
-                {cbetaData!.synonyms!.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => {
-                      setMode("general");
-                      setQuery(s);
-                      setResTab("cbeta");
-                    }}
-                    className="px-2 py-0.5 rounded bg-[#1F120A] hover:bg-[#8E1B22] border border-[#5F3D23] text-[#F3E6CC] han-text cursor-pointer"
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-            )}
+              </select>
+              <input
+                value={scopeWorksInput}
+                onChange={(e) => {
+                  setScopeWorksInput(e.target.value);
+                  setCbetaPage(1);
+                }}
+                placeholder={tx(uiLang, "Mã kinh (VD: T0251)", "Sutra ID (e.g. T0251)", "經號（例：T0251）")}
+                className="w-full sm:w-44 px-2.5 min-h-[44px] sm:min-h-[32px] py-1 rounded border border-[#5F3D23] bg-[#1F120A] text-[#F3E6CC] text-[11px] font-mono"
+              />
+              {activeFilterCount > 0 && (
+                <button
+                  type="button"
+                  onClick={clearAllCbetaFilters}
+                  className="px-3 min-h-[44px] sm:min-h-[32px] rounded bg-[#4A1C1C] text-[#FFE7A8] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <X className="w-3 h-3" /> {tx(uiLang, "Xóa phạm vi", "Clear scope", "清除範圍")} ({activeFilterCount})
+                </button>
+              )}
+            </div>
           </div>
-        )}
+
+          {/* Gợi ý tra cứu 5 ngôn ngữ */}
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span className="text-[#CFB48E] font-semibold">{tx(uiLang, "Thử nhanh 5 ngữ:", "Quick samples:", "五語範例：")}</span>
+            {QUICK_SAMPLES.map((s) => (
+              <button
+                key={s.q}
+                type="button"
+                onClick={() => {
+                  setMode("general");
+                  setQuery(s.q);
+                }}
+                className="px-2.5 min-h-[44px] sm:min-h-[30px] rounded-full bg-[#2A170D] hover:bg-[#8E1B22] text-[#F3E6CC] border border-[#5F3D23] cursor-pointer pali-text"
+              >
+                <span className="text-[#F2BE5C]">{s.lang}:</span> {s.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Thanh ánh xạ 5 ngữ */}
+          {crossLang && hasEquivalents && mode === "general" && (
+            <div className="p-2.5 rounded-lg bg-[#432817] border border-[#E0A94A]/30 text-[#F3E6CC] flex flex-wrap gap-x-4 gap-y-1">
+              <span className="font-bold text-[#F2BE5C]">{tx(uiLang, "Ánh xạ 5 ngữ:", "5-Language Map:", "五語對應：")}</span>
+              {resolved.equivalents.han.length > 0 && (
+                <span>
+                  {tx(uiLang, "Hán:", "Zh:", "漢：")} <strong className="han-text text-[#FFE7A8]">{resolved.equivalents.han.slice(0, 4).join(" · ")}</strong>
+                </span>
+              )}
+              {resolved.equivalents.pali.length > 0 && (
+                <span>
+                  Pāli: <strong className="pali-text text-[#FFE7A8]">{resolved.equivalents.pali.slice(0, 3).join(" · ")}</strong>
+                </span>
+              )}
+              {resolved.equivalents.sanskrit.length > 0 && (
+                <span>
+                  {tx(uiLang, "Phạn:", "Skt:", "梵：")} <strong className="pali-text text-[#FFE7A8]">{resolved.equivalents.sanskrit.slice(0, 3).join(" · ")}</strong>{" "}
+                  <span className="text-[#CFB48E]">({iastToDevanagari(resolved.equivalents.sanskrit[0])})</span>
+                </span>
+              )}
+              {resolved.equivalents.en.length > 0 && (
+                <span>
+                  {tx(uiLang, "Anh:", "En:", "英：")} <strong className="text-[#FFE7A8]">{resolved.equivalents.en.slice(0, 3).join(" · ")}</strong>
+                </span>
+              )}
+              {resolved.equivalents.vi.length > 0 && (
+                <span>
+                  {tx(uiLang, "Việt:", "Vi:", "越：")} <strong className="text-[#FFE7A8]">{resolved.equivalents.vi.slice(0, 3).join(" · ")}</strong>
+                </span>
+              )}
+            </div>
+          )}
+
+          {/* Banner Gợi ý Dị thể tự (異體字) & Từ đồng nghĩa CBETA (近義詞) */}
+          {!cbetaLoading &&
+            ((showVariants && (cbetaData?.variants?.length || 0) > 0) ||
+              (showSynonyms && (cbetaData?.synonyms?.length || 0) > 0)) && (
+            <div className="p-2.5 rounded-lg bg-[#2A170D] border border-[#8E5B2D] space-y-1.5">
+              {showVariants && (cbetaData?.variants?.length || 0) > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-bold text-[#F2BE5C]">{tx(uiLang, "Dị thể tự CBETA (異體字):", "CBETA Variants:", "異體字建議：")}</span>
+                  {cbetaData!.variants!.map((v) => (
+                    <button
+                      key={v.q}
+                      type="button"
+                      onClick={() => {
+                        setMode("general");
+                        setQuery(v.q);
+                        setResTab("cbeta");
+                      }}
+                      className="px-2.5 min-h-[44px] sm:min-h-[30px] rounded bg-[#432817] hover:bg-[#8E1B22] border border-[#8E5B2D] text-[#FFE7A8] han-text cursor-pointer"
+                    >
+                      {v.q} <span className="font-mono text-[10px] text-[#CFB48E]">({v.hits})</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {showSynonyms && (cbetaData?.synonyms?.length || 0) > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-bold text-[#F2BE5C]">{tx(uiLang, "Từ đồng nghĩa CBETA (近義詞):", "CBETA Synonyms:", "近義詞：")}</span>
+                  {cbetaData!.synonyms!.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => {
+                        setMode("general");
+                        setQuery(s);
+                        setResTab("cbeta");
+                      }}
+                      className="px-2.5 min-h-[44px] sm:min-h-[30px] rounded bg-[#1F120A] hover:bg-[#8E1B22] border border-[#5F3D23] text-[#F3E6CC] han-text cursor-pointer"
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Result Tabs + Facets Sidebar (D4: Kết quả lên trước trên điện thoại, Bộ lọc nằm trong nút Lọc dạng ngăn kéo) */}
-      <div className="lg:hidden flex items-center justify-between gap-2">
+      {/* Result Tabs + Facets Sidebar (D4: Nút Lọc trên tablet 768-1023px) */}
+      <div className="hidden md:flex lg:hidden items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => setMobileFilterOpen(true)}
           className="inline-flex items-center gap-2 px-4 min-h-[44px] rounded-lg bg-[#8E1B22] text-white font-bold text-xs cursor-pointer shadow-xs"
         >
           <Filter className="w-4 h-4" />
-          <span>Lọc &amp; Thống kê{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}</span>
+          <span>{tx(uiLang, "Lọc & Thống kê", "Filter & Stats", "篩選與統計")}{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}</span>
         </button>
         {activeFilterCount > 0 && (
           <button
@@ -1081,7 +1129,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
             onClick={clearAllCbetaFilters}
             className="px-3 min-h-[44px] rounded-lg border border-[#5F3D23] bg-white text-[#8E1B22] font-bold text-xs cursor-pointer"
           >
-            Xóa lọc
+            {tx(uiLang, "Xóa lọc", "Clear filter", "清除篩選")}
           </button>
         )}
       </div>
@@ -1100,22 +1148,22 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="lg:hidden flex items-center justify-between pb-2 border-b border-[#5F3D23]">
-              <strong className="text-sm text-[#8E1B22]">Bộ lọc &amp; Thống kê</strong>
+              <strong className="text-sm text-[#8E1B22]">{tx(uiLang, "Bộ lọc & Thống kê", "Filters & Stats", "篩選與統計")}</strong>
               <button
                 type="button"
                 onClick={() => setMobileFilterOpen(false)}
                 className="px-3 min-h-[44px] min-w-[44px] rounded-lg bg-[#8E1B22] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
               >
-                <X className="w-4 h-4" /> Đóng
+                <X className="w-4 h-4" /> {tx(uiLang, "Đóng", "Close", "關閉")}
               </button>
             </div>
           {isCbetaTab && cbetaData?.facets ? (
             <>
               <div className="flex justify-between items-center pb-1.5 border-b border-[#5F3D23]">
-                <strong className="text-[#F2BE5C] uppercase">Thống kê CBETA</strong>
+                <strong className="text-[#F2BE5C] uppercase">{tx(uiLang, "Thống kê CBETA", "CBETA Facets", "CBETA 分面統計")}</strong>
                 {activeFilterCount > 0 && (
-                  <button type="button" onClick={clearAllCbetaFilters} className="text-[#F0A94B] font-semibold cursor-pointer min-h-[36px]">
-                    Xóa lọc
+                  <button type="button" onClick={clearAllCbetaFilters} className="text-[#F0A94B] font-semibold cursor-pointer min-h-[44px] sm:min-h-[36px]">
+                    {tx(uiLang, "Xóa lọc", "Clear", "清除")}
                   </button>
                 )}
               </div>
@@ -1124,16 +1172,16 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                 [
                   {
                     key: "canon" as const,
-                    label: "Tạng kinh (刊本)",
+                    label: tx(uiLang, "Tạng kinh (刊本)", "Canon (刊本)", "藏別（刊本）"),
                     items: cbetaData.facets.canon.map((x) => ({
                       val: x.canon,
-                      name: `${x.canon} · ${x.canon_name}`,
+                      name: formatCanonLabel(x.canon, x.canon_name),
                       hits: x.hits,
                     })),
                   },
                   {
                     key: "category" as const,
-                    label: "Bộ loại (部類)",
+                    label: tx(uiLang, "Bộ loại (部類)", "Category (部類)", "部類"),
                     items: cbetaData.facets.category.map((x) => ({
                       val: x.category_name,
                       name: formatCategoryLabel(x.category_name),
@@ -1142,7 +1190,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                   },
                   {
                     key: "work" as const,
-                    label: "Bộ kinh (經典)",
+                    label: tx(uiLang, "Bộ kinh (經典)", "Work (經典)", "經典"),
                     items: cbetaData.facets.work.map((x) => ({
                       val: x.work,
                       name: `${x.work} ${x.title}`,
@@ -1151,7 +1199,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                   },
                   {
                     key: "creator" as const,
-                    label: "Tác giả / Dịch giả (作譯者)",
+                    label: tx(uiLang, "Tác giả / Dịch giả (作譯者)", "Author / Translator", "作譯者"),
                     items: cbetaData.facets.creator.map((x) => ({
                       val: x.creator_id,
                       name: formatCreatorLabel(x.creator_name),
@@ -1160,7 +1208,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                   },
                   {
                     key: "dynasty" as const,
-                    label: "Triều đại (年代)",
+                    label: tx(uiLang, "Triều đại (年代)", "Dynasty (年代)", "朝代（年代）"),
                     items: cbetaData.facets.dynasty.map((x) => ({
                       val: x.dynasty,
                       name: formatDynastyLabel(x.dynasty),
@@ -1175,7 +1223,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                     onClick={() =>
                       setOpenFacetGroup((prev) => ({ ...prev, [group.key]: !prev[group.key] }))
                     }
-                    className="w-full flex justify-between items-center font-bold text-[#F2BE5C] min-h-[40px] py-1 cursor-pointer"
+                    className="w-full flex justify-between items-center font-bold text-[#F2BE5C] min-h-[44px] sm:min-h-[36px] py-1 cursor-pointer"
                   >
                     <span>
                       {group.label}
@@ -1226,14 +1274,14 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                     }}
                     className="flex-1 min-h-[44px] py-1.5 rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold cursor-pointer"
                   >
-                    Áp dụng lọc
+                    {tx(uiLang, "Áp dụng lọc", "Apply filters", "套用篩選")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setDraftFacets(appliedFacets)}
                     className="px-3 min-h-[44px] py-1.5 rounded-lg border border-[#5F3D23] text-[#CFB48E] cursor-pointer"
                   >
-                    Hủy
+                    {tx(uiLang, "Hủy", "Cancel", "取消")}
                   </button>
                 </div>
               )}
@@ -1241,10 +1289,10 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
           ) : (
             <>
               <div className="flex justify-between items-center pb-1.5 border-b border-[#5F3D23]">
-                <strong className="text-[#F2BE5C] uppercase">Bộ lọc Bộ loại</strong>
+                <strong className="text-[#F2BE5C] uppercase">{tx(uiLang, "Bộ lọc Bộ loại", "Category Filter", "部類篩選")}</strong>
                 {catFacet && (
                   <button type="button" onClick={() => setCatFacet(null)} className="text-[#F2BE5C] font-semibold cursor-pointer">
-                    Xóa lọc
+                    {tx(uiLang, "Xóa lọc", "Clear", "清除")}
                   </button>
                 )}
               </div>
@@ -1267,7 +1315,12 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                 ))
               ) : (
                 <p className="text-[#CFB48E] text-[11px]">
-                  Chuyển sang tab <strong>Toàn tạng CBETA</strong> để lọc thống kê theo 26 Tạng, 23 Bộ loại, Tác giả và Triều đại.
+                  {tx(
+                    uiLang,
+                    "Chuyển sang tab Toàn tạng CBETA để lọc thống kê theo 26 Tạng, 23 Bộ loại, Tác giả và Triều đại.",
+                    "Switch to Full CBETA tab to filter by 26 canons, categories, authors, and dynasties.",
+                    "切換至「CBETA 全藏」分頁即可依 26 藏、部類、作譯者與朝代篩選。"
+                  )}
                 </p>
               )}
             </>
@@ -1276,25 +1329,53 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
         </aside>
 
         <div className="lg:col-span-9 space-y-3 min-w-0">
-          <div className="flex flex-wrap gap-1.5 bg-white p-1.5 rounded-xl border border-[#5F3D23]">
+          <div className="flex flex-nowrap overflow-x-auto md:flex-wrap gap-1.5 bg-white p-1.5 rounded-xl border border-[#5F3D23]">
             {(
               [
-                ["cbeta", `Toàn tạng CBETA (${cbetaLoading ? "..." : (cbetaData?.num_found ?? 0).toLocaleString("vi-VN")})`],
-                ["suttacentral", `Kinh Pāli · Nikāya (${scLoading ? "..." : (scData?.total ?? 0).toLocaleString("vi-VN")})`],
-                ["text", `Kho Việt (${results.textHits.length})`],
-                ["cbetaNotes", `Hiệu chú CBETA (${cbetaNotesLoading ? "..." : cbetaNotesData?.num_found ?? "▸"})`],
-                ["similar", `Câu tương đồng (${similarLoading ? "..." : similarData?.num_found ?? "▸"})`],
-                ["title", `Tên kinh · 26 Tạng (${results.titleHits.length + results.catalogHits.length})`],
-                ["dict", `Từ điển 5 ngữ (${results.dictHits.length})`],
-                ["books", `Sách (${results.bookHits.length})`],
-                ["notes", `Hiệu chú Việt (${results.noteHits.length})`],
+                [
+                  "cbeta",
+                  `${tx(uiLang, "Toàn tạng CBETA", "CBETA Canon", "CBETA 全藏")} (${
+                    cbetaLoading
+                      ? tx(uiLang, "Đang tìm...", "Searching...", "檢索中...")
+                      : cbetaData
+                        ? (cbetaData.num_found ?? 0).toLocaleString("vi-VN")
+                        : "0"
+                  })`,
+                ],
+                [
+                  "suttacentral",
+                  `${tx(uiLang, "Kinh Pāli · Nikāya", "Pāli Nikāyas", "巴利尼柯耶")} (${
+                    scLoading
+                      ? tx(uiLang, "Đang tìm...", "Searching...", "檢索中...")
+                      : scData
+                        ? (scData.total ?? 0).toLocaleString("vi-VN")
+                        : "0"
+                  })`,
+                ],
+                ["text", `${tx(uiLang, "Kho Việt", "Vietnamese", "越文庫")} (${results.textHits.length})`],
+                [
+                  "cbetaNotes",
+                  `${tx(uiLang, "Hiệu chú CBETA", "CBETA Notes", "CBETA 校勘")} (${
+                    cbetaNotesLoading ? tx(uiLang, "Đang tìm...", "Searching...", "檢索中...") : cbetaNotesData?.num_found ?? "▸"
+                  })`,
+                ],
+                [
+                  "similar",
+                  `${tx(uiLang, "Câu tương đồng", "Similar Passages", "相似句")} (${
+                    similarLoading ? tx(uiLang, "Đang tìm...", "Searching...", "檢索中...") : similarData?.num_found ?? "▸"
+                  })`,
+                ],
+                ["title", `${tx(uiLang, "Tên kinh · 26 Tạng", "Titles · 26 Canons", "經題 · 26 藏")} (${results.titleHits.length + results.catalogHits.length})`],
+                ["dict", `${tx(uiLang, "Từ điển 5 ngữ", "Dictionary", "五語辭典")} (${results.dictHits.length})`],
+                ["books", `${tx(uiLang, "Sách", "Books", "書籍")} (${results.bookHits.length})`],
+                ["notes", `${tx(uiLang, "Hiệu chú Việt", "Vi Notes", "越譯註")} (${results.noteHits.length})`],
               ] as [ResTab, string][]
             ).map(([t, label]) => (
               <button
                 key={t}
                 type="button"
                 onClick={() => setResTab(t)}
-                className={`px-3 min-h-[44px] sm:min-h-[36px] rounded-lg font-bold cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap px-3 min-h-[44px] sm:min-h-[36px] rounded-lg font-bold cursor-pointer ${
                   resTab === t ? "bg-[#8E1B22] text-white" : "text-[#CFB48E] hover:bg-[#2A170D]"
                 }`}
               >
@@ -1308,19 +1389,19 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
             <div className="space-y-3">
               <div className="p-3 rounded-xl bg-[#432817] border border-[#E0A94A]/30 flex flex-wrap justify-between items-center gap-2">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-bold text-[#F2BE5C]">Nguồn SuttaCentral:</span>
+                  <span className="font-bold text-[#F2BE5C]">{tx(uiLang, "Nguồn SuttaCentral:", "SuttaCentral source:", "SuttaCentral 來源：")}</span>
                   {(
                     [
                       ["en", "English (Nikāya)"],
-                      ["pli", "Pāli gốc (Root)"],
-                      ["vi", "Tiếng Việt (Minh Châu)"],
+                      ["pli", tx(uiLang, "Pāli gốc (Root)", "Pāli Root", "巴利原典")],
+                      ["vi", tx(uiLang, "Tiếng Việt (Minh Châu)", "Vietnamese (Minh Châu)", "越文（明珠長老）")],
                     ] as ["en" | "pli" | "vi", string][]
                   ).map(([code, label]) => (
                     <button
                       key={code}
                       type="button"
                       onClick={() => setScLang(code)}
-                      className={`px-2.5 py-1 rounded-full border text-[11px] font-bold cursor-pointer ${
+                      className={`px-3 min-h-[44px] sm:min-h-[32px] rounded-full border text-[11px] font-bold cursor-pointer ${
                         scLang === code
                           ? "bg-[#8E1B22] border-[#F5C663] text-[#FFE7A8]"
                           : "bg-[#2A170D] border-[#5F3D23] text-[#F3E6CC]"
@@ -1330,10 +1411,10 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                     </button>
                   ))}
                 </div>
-                {scData && (scData.total || 0) > 0 && (
+                {!scLoading && scData && (scData.total || 0) > 0 && (
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-[#F2BE5C]">
-                      {(scData.total || 0).toLocaleString("vi-VN")} kết quả cho “{scData.queryUsed || scQuery}”
+                      {(scData.total || 0).toLocaleString("vi-VN")} {tx(uiLang, "kết quả cho", "results for", "筆結果：")} “{scData.queryUsed || scQuery}”
                     </span>
                     <button
                       type="button"
@@ -1351,9 +1432,9 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                         ];
                         downloadCsv(`suttacentral-${scQuery || "ket-qua"}.csv`, rows);
                       }}
-                      className="px-2.5 py-1 rounded bg-[#2A170D] hover:bg-[#8E1B22] border border-[#8E5B2D] text-[#FFE7A8] font-bold inline-flex items-center gap-1 cursor-pointer"
+                      className="px-3 min-h-[44px] sm:min-h-[32px] rounded bg-[#2A170D] hover:bg-[#8E1B22] border border-[#8E5B2D] text-[#FFE7A8] font-bold inline-flex items-center gap-1 cursor-pointer"
                     >
-                      <Download className="w-3.5 h-3.5" /> Xuất CSV
+                      <Download className="w-3.5 h-3.5" /> {tx(uiLang, "Xuất CSV", "Export CSV", "匯出 CSV")}
                     </button>
                   </div>
                 )}
@@ -1361,11 +1442,16 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
 
               {!scQuery ? (
                 <div className="p-6 text-center bg-white rounded-xl border border-[#5F3D23] text-[#CFB48E]">
-                  Nhập từ khóa Tiếng Anh, Pāli, Phạn (IAST/Devanāgarī) hoặc thuật ngữ Hán/Việt để tra cứu song song kinh tạng Nikāya trên SuttaCentral.
+                  {tx(
+                    uiLang,
+                    "Nhập từ khóa Tiếng Anh, Pāli, Phạn (IAST/Devanāgarī) hoặc thuật ngữ Hán/Việt để tra cứu song song kinh tạng Nikāya trên SuttaCentral.",
+                    "Enter English, Pāli, Sanskrit, Chinese, or Vietnamese keywords to search SuttaCentral Nikāyas.",
+                    "輸入英文、巴利、梵文、中文或越文關鍵字以同步檢索 SuttaCentral 尼柯耶。"
+                  )}
                 </div>
-              ) : scLoading ? (
+              ) : scLoading || scData === null ? (
                 <div className="p-6 text-center bg-white rounded-xl border border-[#5F3D23] text-[#F2BE5C] font-semibold">
-                  Đang tra cứu kinh Pāli / Nikāya trên SuttaCentral cho “{scQuery}”...
+                  {tx(uiLang, `Đang tìm kinh Pāli / Nikāya trên SuttaCentral cho “${scQuery}”...`, `Searching SuttaCentral for “${scQuery}”...`, `正在 SuttaCentral 檢索「${scQuery}」...`)}
                 </div>
               ) : scData?.error ? (
                 <div className="p-4 bg-white rounded-xl border border-[#8E1B22] text-[#F0A94B]">{scData.error}</div>
@@ -1412,7 +1498,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                             </span>
                           </div>
                           {r.snippets.map((sn, j) => (
-                            <p key={j} className="p-2 rounded bg-[#2A170D] text-[#F3E6CC] leading-relaxed">
+                            <p key={j} className="p-2 rounded bg-[#2A170D] text-[#F3E6CC] leading-relaxed pali-text">
                               <RenderMarked s={sn} />
                             </p>
                           ))}
@@ -1423,26 +1509,31 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                           <button
                             type="button"
                             onClick={() => setScPage((p) => Math.max(1, p - 1))}
-                            className="px-3 py-1.5 rounded border border-[#5F3D23] bg-[#2A170D] cursor-pointer"
+                            className="px-3 min-h-[44px] sm:min-h-[34px] rounded border border-[#5F3D23] bg-[#2A170D] cursor-pointer"
                           >
-                            ◂ Trang trước
+                            {tx(uiLang, "◂ Trang trước", "◂ Previous", "◂ 上一頁")}
                           </button>
                         )}
-                        <span className="text-[#CFB48E]">Trang {scPage}</span>
+                        <span className="text-[#CFB48E]">{tx(uiLang, "Trang", "Page", "頁")} {scPage}</span>
                         {(scData?.total || 0) > scPage * 10 && (
                           <button
                             type="button"
                             onClick={() => setScPage((p) => p + 1)}
-                            className="px-3 py-1.5 rounded border border-[#5F3D23] bg-[#2A170D] cursor-pointer"
+                            className="px-3 min-h-[44px] sm:min-h-[34px] rounded border border-[#5F3D23] bg-[#2A170D] cursor-pointer"
                           >
-                            Trang sau ▸
+                            {tx(uiLang, "Trang sau ▸", "Next ▸", "下一頁 ▸")}
                           </button>
                         )}
                       </div>
                     </>
                   ) : (
                     <div className="p-6 text-center bg-white rounded-xl border border-[#5F3D23] text-[#CFB48E]">
-                      Không tìm thấy kinh phù hợp trên SuttaCentral ({scLang.toUpperCase()}) cho “{scQuery}”. Thử chuyển sang <strong>English (Nikāya)</strong> hoặc <strong>Pāli gốc</strong> ở thanh trên.
+                      {tx(
+                        uiLang,
+                        `Không tìm thấy kinh phù hợp trên SuttaCentral (${scLang.toUpperCase()}) cho “${scQuery}”. Thử chuyển sang English (Nikāya) hoặc Pāli gốc ở thanh trên.`,
+                        `No matching sutras on SuttaCentral (${scLang.toUpperCase()}) for “${scQuery}”. Try switching to English or Pāli Root above.`,
+                        `SuttaCentral（${scLang.toUpperCase()}）查無「${scQuery}」相關經典，請切換上方語言再試。`
+                      )}
                     </div>
                   )}
                 </>
@@ -1455,11 +1546,16 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
             <div className="space-y-3">
               {!cbetaRequestParams ? (
                 <div className="p-6 text-center bg-white rounded-xl border border-[#5F3D23] text-[#CFB48E]">
-                  Nhập chữ Hán (Phồn thể hoặc Giản thể) hoặc thuật ngữ Phật học bằng Tiếng Việt, Pāli, Phạn, English để tra cứu trực tiếp toàn bộ Đại Tạng CBETA.
+                  {tx(
+                    uiLang,
+                    "Nhập chữ Hán (Phồn thể hoặc Giản thể) hoặc thuật ngữ Phật học bằng Tiếng Việt, Pāli, Phạn, English để tra cứu trực tiếp toàn bộ Đại Tạng CBETA.",
+                    "Enter Chinese (Traditional or Simplified) or Buddhist terms in Vietnamese, Pāli, Sanskrit, or English to search the full CBETA Canon.",
+                    "輸入繁／簡體中文或越、巴利、梵、英文佛學名詞，立即檢索 CBETA 全藏。"
+                  )}
                 </div>
-              ) : cbetaLoading ? (
+              ) : cbetaLoading || cbetaData === null ? (
                 <div className="p-6 text-center bg-white rounded-xl border border-[#5F3D23] text-[#F2BE5C] font-semibold">
-                  Đang tra cứu toàn tạng CBETA cho “{cbetaRequestParams.q}”...
+                  {tx(uiLang, `Đang tìm trong toàn tạng CBETA cho “${cbetaRequestParams.q}”...`, `Searching CBETA Canon for “${cbetaRequestParams.q}”...`, `正在 CBETA 全藏檢索「${cbetaRequestParams.q}」...`)}
                 </div>
               ) : cbetaData?.error ? (
                 <div className="p-4 bg-white rounded-xl border border-[#8E1B22] text-[#F0A94B]">
@@ -1499,9 +1595,9 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                       <button
                         type="button"
                         onClick={exportCbetaCsv}
-                        className="px-2.5 py-1 rounded bg-[#2A170D] hover:bg-[#8E1B22] border border-[#8E5B2D] text-[#FFE7A8] font-bold inline-flex items-center gap-1 cursor-pointer"
+                        className="px-3 min-h-[44px] sm:min-h-[34px] rounded-lg bg-[#2A170D] hover:bg-[#8E1B22] border border-[#8E5B2D] text-[#FFE7A8] font-bold inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <Download className="w-3.5 h-3.5" /> Xuất CSV
+                        <Download className="w-3.5 h-3.5" /> {tx(uiLang, "Xuất CSV", "Export CSV", "匯出 CSV")}
                       </button>
                     </div>
                   </div>
@@ -1529,8 +1625,8 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                           <span className="font-mono text-[#F2BE5C]">{r.work}</span>{" "}
                           <span className="han-text text-[#F3E6CC]">{r.title}</span>
                           <span className="text-[#CFB48E] font-normal">
-                            {" "}· quyển {r.juan}
-                            {r.term_hits ? ` · ${r.term_hits} lần` : ""}
+                            {" "}· {tx(uiLang, "quyển", "fasc.", "卷")} {r.juan}
+                            {r.term_hits ? ` · ${r.term_hits} ${tx(uiLang, "lần", "hits", "次")}` : ""}
                           </span>
                           {r.isExternal && <ExternalLink className="inline w-3 h-3 ml-1 text-[#F2BE5C]" />}
                         </a>
@@ -1561,26 +1657,26 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                       <button
                         type="button"
                         onClick={() => setCbetaPage((p) => Math.max(1, p - 1))}
-                        className="px-3 py-1.5 rounded border border-[#5F3D23] bg-[#2A170D] cursor-pointer"
+                        className="px-3 min-h-[44px] sm:min-h-[34px] rounded-lg border border-[#5F3D23] bg-[#2A170D] cursor-pointer font-semibold"
                       >
-                        ◂ Trang trước
+                        {tx(uiLang, "◂ Trang trước", "◂ Previous", "◂ 上一頁")}
                       </button>
                     )}
-                    <span className="text-[#CFB48E]">Trang {cbetaPage}</span>
+                    <span className="text-[#CFB48E]">{tx(uiLang, "Trang", "Page", "頁")} {cbetaPage}</span>
                     {(cbetaData.num_found || 0) > cbetaPage * 10 && (
                       <button
                         type="button"
                         onClick={() => setCbetaPage((p) => p + 1)}
-                        className="px-3 py-1.5 rounded border border-[#5F3D23] bg-[#2A170D] cursor-pointer"
+                        className="px-3 min-h-[44px] sm:min-h-[34px] rounded-lg border border-[#5F3D23] bg-[#2A170D] cursor-pointer font-semibold"
                       >
-                        Trang sau ▸
+                        {tx(uiLang, "Trang sau ▸", "Next ▸", "下一頁 ▸")}
                       </button>
                     )}
                   </div>
                 </>
               ) : (
                 <div className="p-6 text-center bg-white rounded-xl border border-[#5F3D23] text-[#CFB48E]">
-                  Không tìm thấy kết quả trên toàn tạng CBETA cho “{cbetaRequestParams.q}”.
+                  {tx(uiLang, `Không tìm thấy kết quả trên toàn tạng CBETA cho “${cbetaRequestParams.q}”.`, `No CBETA results found for “${cbetaRequestParams.q}”.`, `CBETA 全藏查無「${cbetaRequestParams.q}」相關結果。`)}
                 </div>
               )}
             </div>
@@ -1591,18 +1687,18 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
             <div className="space-y-3">
               {!cbetaRequestParams ? (
                 <div className="p-6 text-center bg-white rounded-xl border border-[#5F3D23] text-[#CFB48E]">
-                  Nhập từ khóa để tìm trong phần Hiệu chú và Giáp chú của toàn tạng CBETA.
+                  {tx(uiLang, "Nhập từ khóa để tìm trong phần Hiệu chú và Giáp chú của toàn tạng CBETA.", "Enter keywords to search CBETA critical notes and inline annotations.", "輸入關鍵字以檢索 CBETA 校註與夾註。")}
                 </div>
               ) : cbetaNotesLoading ? (
                 <div className="p-6 text-center bg-white rounded-xl border border-[#5F3D23] text-[#F2BE5C] font-semibold">
-                  Đang tìm trong Hiệu chú &amp; Giáp chú CBETA...
+                  {tx(uiLang, "Đang tìm trong Hiệu chú & Giáp chú CBETA...", "Searching CBETA notes...", "正在檢索 CBETA 校註...")}
                 </div>
               ) : cbetaNotesData?.error ? (
                 <div className="p-4 bg-white rounded-xl border border-[#8E1B22] text-[#F0A94B]">{cbetaNotesData.error}</div>
               ) : cbetaNotesData?.results?.length ? (
                 <>
                   <div className="p-2.5 rounded-xl bg-[#432817] border border-[#E0A94A]/30 text-[#F2BE5C] font-bold">
-                    Tìm thấy {(cbetaNotesData.num_found || 0).toLocaleString("vi-VN")} mục hiệu chú / giáp chú CBETA
+                    {tx(uiLang, "Tìm thấy", "Found", "共找到")} {(cbetaNotesData.num_found || 0).toLocaleString("vi-VN")} {tx(uiLang, "mục hiệu chú / giáp chú CBETA", "CBETA notes", "筆 CBETA 校註")}
                   </div>
                   {cbetaNotesData.results.map((r, i) => (
                     <a
@@ -1615,9 +1711,9 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono font-bold text-[#F2BE5C]">{r.work}</span>
                         <span className="han-text font-bold">{r.title}</span>
-                        <span className="text-[#CFB48E]">quyển {r.juan} · dòng {r.lb}</span>
+                        <span className="text-[#CFB48E]">Q.{r.juan} · {r.lb}</span>
                         <span className="px-1.5 py-0.5 rounded bg-[#4A1A0C] text-[#FFE7A8] text-[10px] font-bold">
-                          {r.notePlace === "inline" ? "Giáp chú" : "Cước chú"}
+                          {r.notePlace === "inline" ? tx(uiLang, "Giáp chú", "Inline note", "夾註") : tx(uiLang, "Cước chú", "Footnote", "校註")}
                         </span>
                       </div>
                       <p className="han-text text-sm text-[#F3E6CC] leading-relaxed">{r.content}</p>
@@ -1628,26 +1724,26 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                       <button
                         type="button"
                         onClick={() => setCbetaNotesPage((p) => Math.max(1, p - 1))}
-                        className="px-3 py-1.5 rounded border border-[#5F3D23] bg-[#2A170D] cursor-pointer"
+                        className="px-3 min-h-[44px] sm:min-h-[34px] rounded-lg border border-[#5F3D23] bg-[#2A170D] cursor-pointer font-semibold"
                       >
-                        ◂ Trang trước
+                        {tx(uiLang, "◂ Trang trước", "◂ Previous", "◂ 上一頁")}
                       </button>
                     )}
-                    <span className="text-[#CFB48E]">Trang {cbetaNotesPage}</span>
+                    <span className="text-[#CFB48E]">{tx(uiLang, "Trang", "Page", "頁")} {cbetaNotesPage}</span>
                     {(cbetaNotesData.num_found || 0) > cbetaNotesPage * 15 && (
                       <button
                         type="button"
                         onClick={() => setCbetaNotesPage((p) => p + 1)}
-                        className="px-3 py-1.5 rounded border border-[#5F3D23] bg-[#2A170D] cursor-pointer"
+                        className="px-3 min-h-[44px] sm:min-h-[34px] rounded-lg border border-[#5F3D23] bg-[#2A170D] cursor-pointer font-semibold"
                       >
-                        Trang sau ▸
+                        {tx(uiLang, "Trang sau ▸", "Next ▸", "下一頁 ▸")}
                       </button>
                     )}
                   </div>
                 </>
               ) : (
                 <div className="p-6 text-center bg-white rounded-xl border border-[#5F3D23] text-[#CFB48E]">
-                  Không thấy hiệu chú phù hợp trên CBETA.
+                  {tx(uiLang, "Không thấy hiệu chú phù hợp trên CBETA.", "No matching CBETA notes found.", "CBETA 查無相關校註。")}
                 </div>
               )}
             </div>
@@ -1658,7 +1754,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
             <div className="space-y-3">
               {similarLoading ? (
                 <div className="p-6 text-center bg-white rounded-xl border border-[#5F3D23] text-[#F2BE5C] font-semibold">
-                  Đang tìm các đoạn kinh tương đồng trên toàn tạng CBETA...
+                  {tx(uiLang, "Đang tìm các đoạn kinh tương đồng trên toàn tạng CBETA...", "Searching similar passages across CBETA...", "正在檢索 CBETA 相似經句...")}
                 </div>
               ) : similarData?.hint ? (
                 <div className="p-5 rounded-xl bg-white border border-[#5F3D23] space-y-2 text-[#CFB48E]">
@@ -1669,9 +1765,9 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                       setMode("general");
                       setQuery("觀自在菩薩行深般若波羅蜜多時");
                     }}
-                    className="px-3 py-1.5 rounded bg-[#8E1B22] text-white font-bold cursor-pointer"
+                    className="px-3 min-h-[44px] sm:min-h-[34px] rounded-lg bg-[#8E1B22] text-white font-bold cursor-pointer"
                   >
-                    Thử ngay: 觀自在菩薩行深般若波羅蜜多時
+                    {tx(uiLang, "Thử ngay:", "Try now:", "立即試查：")} 觀自在菩薩行深般若波羅蜜多時
                   </button>
                 </div>
               ) : similarData?.error ? (

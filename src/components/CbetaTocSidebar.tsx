@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { ListTree, ChevronDown, ChevronRight, Search, Loader2, X } from "lucide-react";
 import type { CbetaTocNode } from "@/app/api/cbeta-toc/route";
 import { tradToSimp } from "@/lib/indic";
+import { tx, useUiLang } from "@/lib/ui-i18n";
 import type { HanScript } from "@/lib/reader-prefs";
 
 interface CbetaTocSidebarProps {
@@ -135,6 +136,7 @@ export function CbetaTocSidebar({
   hanScript,
   onClose,
 }: CbetaTocSidebarProps) {
+  const [uiLang] = useUiLang();
   const [filter, setFilter] = useState("");
   const filtered = useMemo(() => filterTree(toc, filter.trim()), [toc, filter]);
 
@@ -143,14 +145,14 @@ export function CbetaTocSidebar({
       <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#5F3D23]">
         <div className="font-bold text-[#F2BE5C] flex items-center gap-1.5">
           <ListTree className="w-4 h-4" />
-          <span>Mục lục Phẩm / Chương (目次)</span>
+          <span>{tx(uiLang, "Mục lục Phẩm / Chương (目次)", "Table of Contents (目次)", "目次（品 / 章）")}</span>
         </div>
         {onClose && (
           <button
             type="button"
             onClick={onClose}
             className="p-1 rounded hover:bg-[#432817] text-[#CFB48E] cursor-pointer"
-            title="Ẩn mục lục"
+            title={tx(uiLang, "Ẩn mục lục", "Hide contents", "隱藏目次")}
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -163,8 +165,8 @@ export function CbetaTocSidebar({
           <input
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            placeholder="Lọc phẩm / chương (VD: 方便, 普門)..."
-            className="w-full pl-7 pr-2 py-1 rounded-lg border border-[#5F3D23] bg-[#1F120A] text-xs han-text"
+            placeholder={tx(uiLang, "Lọc phẩm / chương (VD: 方便, 普門)...", "Filter chapters (e.g. 方便, 普門)...", "篩選品目（如：方便、普門）...")}
+            className="w-full pl-7 pr-2 py-1.5 rounded-lg border border-[#5F3D23] bg-[#1F120A] text-xs han-text"
           />
         </div>
       )}
@@ -173,13 +175,18 @@ export function CbetaTocSidebar({
         {loading ? (
           <div className="py-6 text-center text-[#CFB48E] flex flex-col items-center gap-1.5">
             <Loader2 className="w-4 h-4 animate-spin text-[#8E1B22]" />
-            <span>Đang tải mục lục CBETA...</span>
+            <span>{tx(uiLang, "Đang tải mục lục CBETA...", "Loading CBETA contents...", "正在載入 CBETA 目次...")}</span>
           </div>
         ) : filtered.length === 0 ? (
           <p className="text-[#CFB48E] py-2">
             {toc.length === 0
-              ? "Bộ kinh này không có mục lục phân phẩm riêng (dùng thanh chọn Quyển ở trên)."
-              : "Không tìm thấy phẩm/chương khớp từ lọc."}
+              ? tx(
+                  uiLang,
+                  "Bộ kinh này không có mục lục phân phẩm riêng (dùng thanh chọn Quyển ở trên).",
+                  "This work has no separate chapter tree (use the fascicle selector above).",
+                  "本典無獨立分品目次（請使用上方卷次選單）。"
+                )
+              : tx(uiLang, "Không tìm thấy phẩm/chương khớp từ lọc.", "No matching chapters found.", "找不到符合篩選的品目。")}
           </p>
         ) : (
           <ul className="space-y-0.5">

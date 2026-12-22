@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Search, BookOpen, Library, BookMarked, PenTool, ShieldCheck, Layers, UserCheck, LogIn, Menu, X } from "lucide-react";
 import { I18N } from "@/lib/constants";
+import { tx } from "@/lib/ui-i18n";
 import type { MemberAccount, UILang } from "@/types/tueminh";
 
 export type ActiveView = "home" | "reader" | "search" | "dict" | "scholar" | "studio" | "admin";
@@ -130,11 +131,11 @@ export function HeaderBanner({
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-expanded={mobileMenuOpen}
-              aria-label="Mở danh mục trang"
+              aria-label={tx(uiLang, "Mở danh mục trang", "Open navigation menu", "開啟導覽選單")}
               className="lg:hidden inline-flex items-center justify-center gap-1.5 px-3 min-h-[44px] min-w-[44px] rounded-lg bg-[#8E1B22] hover:bg-[#70141A] border border-[#F5C663]/60 text-[#FFE7A8] text-xs font-bold shrink-0 cursor-pointer"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-              <span>Menu</span>
+              <span>{tx(uiLang, "Menu", "Menu", "選單")}</span>
             </button>
           </div>
 
@@ -148,13 +149,13 @@ export function HeaderBanner({
                 type="text"
                 value={headerQuery}
                 onChange={(e) => setHeaderQuery(e.target.value)}
-                placeholder="Tìm kinh, từ khóa..."
-                aria-label="Tìm kiếm toàn tạng"
+                placeholder={tx(uiLang, "Tìm kinh, từ khóa...", "Search sutras, terms...", "搜尋經典、詞彙...")}
+                aria-label={tx(uiLang, "Tìm kiếm toàn tạng", "Search entire canon", "全藏檢索")}
                 className="flex-1 min-w-0 lg:w-52 px-2.5 min-h-[44px] lg:min-h-[38px] text-sm lg:text-xs bg-white !text-[#23150B] placeholder:text-[#785E45] focus:outline-none"
               />
               <button
                 type="submit"
-                aria-label="Tìm kiếm toàn tạng"
+                aria-label={tx(uiLang, "Tìm kiếm toàn tạng", "Search entire canon", "全藏檢索")}
                 className="px-3 min-h-[44px] lg:min-h-[38px] min-w-[44px] flex items-center justify-center bg-[#8E1B22] hover:bg-[#70141A] text-[#FFE7A8] transition cursor-pointer shrink-0"
               >
                 <Search className="w-4 h-4" />
@@ -164,7 +165,7 @@ export function HeaderBanner({
             <select
               value={uiLang}
               onChange={(e) => setUiLang(e.target.value as UILang)}
-              aria-label="Ngôn ngữ giao diện"
+              aria-label={tx(uiLang, "Ngôn ngữ giao diện", "Interface language", "介面語言")}
               className="px-2 min-h-[44px] lg:min-h-[38px] rounded-lg bg-[#FFF8EB] border border-[#D4B47C] !text-[#23150B] text-xs font-bold cursor-pointer shrink-0"
             >
               <option value="vi">Tiếng Việt</option>
@@ -266,7 +267,7 @@ export function HeaderBanner({
                 key={href}
                 href={href}
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-full flex items-center px-3 min-h-[44px] rounded-lg text-sm font-bold text-[#FFE7A8] hover:bg-[#8E1B22]"
+                className="w-full flex items-center px-3 min-h-[44px] rounded-lg text-sm font-bold text-white hover:bg-[#8E1B22]"
               >
                 {label}
               </a>

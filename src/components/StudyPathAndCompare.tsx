@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { Compass, Scale, BookOpen, Search } from "lucide-react";
 import { iastToDevanagari, normalizeSearchText } from "@/lib/indic";
+import { tx, useUiLang } from "@/lib/ui-i18n";
 
 type Tradition = "all" | "theravada" | "mahayana" | "zen" | "pureland" | "yogacara";
 type Level = 1 | 2 | 3;
@@ -16,6 +17,7 @@ interface ReadingItem {
   why: string;
   href: string;
   langBadge: string;
+  isPali?: boolean;
 }
 
 const READING_PATH: ReadingItem[] = [
@@ -39,6 +41,7 @@ const READING_PATH: ReadingItem[] = [
     why: "Bài pháp đầu tiên của Đức Phật giảng về Trung Đạo, Tứ Thánh Đế và Bát Chánh Đạo.",
     href: "/kinh-pali/sn56.11",
     langBadge: "Pāli và Anh song ngữ",
+    isPali: true,
   },
   {
     id: "t0366",
@@ -88,9 +91,10 @@ const READING_PATH: ReadingItem[] = [
     subtitle: "Mahāsatipaṭṭhāna Sutta",
     tradition: "theravada",
     level: 2,
-    why: "Cẩm nang thực hành thiền Tứ Niệm Xứ (Thân – Thọ – Tâm – Pháp) chi tiết nhất.",
+    why: "Cẩm nang thực hành thiền Tứ Niệm Xứ (Thân, Thọ, Tâm, Pháp) chi tiết nhất.",
     href: "/kinh-pali/dn22",
     langBadge: "Pāli và Anh song ngữ",
+    isPali: true,
   },
   {
     id: "mn118",
@@ -101,6 +105,7 @@ const READING_PATH: ReadingItem[] = [
     why: "16 bước thực hành chánh niệm hơi thở kết nối Tứ Niệm Xứ và Thất Giác Chi.",
     href: "/kinh-pali/mn118",
     langBadge: "Pāli và Anh song ngữ",
+    isPali: true,
   },
   {
     id: "t0235",
@@ -210,7 +215,7 @@ const READING_PATH: ReadingItem[] = [
     subtitle: "觀無量壽佛經疏 · Đại sư Thiện Đạo",
     tradition: "pureland",
     level: 3,
-    why: "Bộ sớ giải chuẩn mực nhất của Tịnh Độ tông về Tín – Nguyện – Hạnh và 16 phép quán.",
+    why: "Bộ sớ giải chuẩn mực nhất của Tịnh Độ tông về Tín, Nguyện, Hạnh và 16 phép quán.",
     href: "/dai-tang/T1753?quyen=1",
     langBadge: "CBETA Hán + Âm Hán Việt",
   },
@@ -265,7 +270,7 @@ const TERM_COMPARISONS: TermComparison[] = [
     pali: "Paññā",
     sanskrit: "Prajñā",
     en: "Wisdom / Transcendental Insight",
-    theravada: "Là đỉnh cao của Tam học (Giới – Định – Tuệ): cái thấy như thật về Vô thường, Khổ, Vô ngã để đoạn tận lậu hoặc và chứng Niết-bàn.",
+    theravada: "Là đỉnh cao của Tam học (Giới, Định, Tuệ): cái thấy như thật về Vô thường, Khổ, Vô ngã để đoạn tận lậu hoặc và chứng Niết-bàn.",
     mahayana: "Tôn xưng là “mẹ của chư Phật” (Bát-nhã Ba-la-mật), là trí tuệ vô phân biệt thấu suốt thực tướng các pháp, dẫn đường cho 5 Ba-la-mật còn lại (Bố thí, Trì giới, Nhẫn nhục, Tinh tấn, Thiền định).",
     refs: [
       { label: "Kinh Kim Cang (T0235)", href: "/dai-tang/T0235?quyen=1&q=%E8%88%AC%E8%8B%A5" },
@@ -280,7 +285,7 @@ const TERM_COMPARISONS: TermComparison[] = [
     pali: "Nibbāna",
     sanskrit: "Nirvāṇa",
     en: "Nirvana / Extinguishing",
-    theravada: "Sự dập tắt hoàn toàn ngọn lửa Tham – Sân – Si; chia thành Hữu dư Niết-bàn (khi A-la-hán còn thân ngũ uẩn) và Vô dư Niết-bàn (khi nhập diệt, chấm dứt luân hồi).",
+    theravada: "Sự dập tắt hoàn toàn ngọn lửa Tham, Sân, Si; chia thành Hữu dư Niết-bàn (khi A-la-hán còn thân ngũ uẩn) và Vô dư Niết-bàn (khi nhập diệt, chấm dứt luân hồi).",
     mahayana: "Đề xuất “Vô trụ xứ Niết-bàn” (không mắc kẹt sinh tử cũng không an trú tịch diệt một mình) và “Phiền não tức Bồ-đề, Sinh tử tức Niết-bàn” do thấu suốt bản tánh thanh tịnh.",
     refs: [
       { label: "Kinh Đại Bát Niết-bàn (T0374)", href: "/dai-tang/T0374?quyen=1&q=%E6%B6%85%E6%A7%83" },
@@ -323,8 +328,8 @@ const TERM_COMPARISONS: TermComparison[] = [
     pali: "Sati",
     sanskrit: "Smṛti",
     en: "Mindfulness",
-    theravada: "Chi phần thứ 7 của Bát Chánh Đạo; là sự tỉnh giác, ghi nhận rõ ràng hiện tại trên 4 lãnh vực Tứ Niệm Xứ (Thân – Thọ – Tâm – Pháp) — con đường độc nhất thanh lọc chúng sinh.",
-    mahayana: "Gắn liền với Chỉ Quán (Śamatha–Vipaśyanā), Thiền quán vô niệm (tâm không dính mắc cảnh trần) và Niệm Phật tam-muội trong Tịnh Độ.",
+    theravada: "Chi phần thứ 7 của Bát Chánh Đạo; là sự tỉnh giác, ghi nhận rõ ràng hiện tại trên 4 lãnh vực Tứ Niệm Xứ (Thân, Thọ, Tâm, Pháp), con đường độc nhất thanh lọc chúng sinh.",
+    mahayana: "Gắn liền với Chỉ Quán (Śamatha, Vipaśyanā), Thiền quán vô niệm (tâm không dính mắc cảnh trần) và Niệm Phật tam-muội trong Tịnh Độ.",
     refs: [
       { label: "Kinh Đại Niệm Xứ (DN 22 · Pāli và Anh)", href: "/kinh-pali/dn22?q=mindfulness" },
       { label: "Trung A-hàm · Niệm Xứ Kinh (T0026)", href: "/dai-tang/T0026?quyen=24&q=%E5%BF%B5%E8%99%95" },
@@ -337,7 +342,7 @@ const TERM_COMPARISONS: TermComparison[] = [
     pali: "Cattāri ariyasaccāni",
     sanskrit: "Catvāri āryasatyāni",
     en: "Four Noble Truths",
-    theravada: "Nền tảng cốt lõi nhất của Phật pháp: Khổ (cần hiểu rõ), Tập (cần đoạn trừ), Diệt (cần chứng ngộ), Đạo (cần tu tập — Bát Chánh Đạo).",
+    theravada: "Nền tảng cốt lõi nhất của Phật pháp: Khổ (cần hiểu rõ), Tập (cần đoạn trừ), Diệt (cần chứng ngộ), Đạo (cần tu tập, tức Bát Chánh Đạo).",
     mahayana: "Kinh Thắng Man và Thiên Thai tông phân tích thêm Tứ Đế thành Hữu tác (Thanh văn) và Vô tác (Bồ-tát), nối kết Diệt Đế với Pháp thân và Như Lai Tạng.",
     refs: [
       { label: "Kinh Chuyển Pháp Luân (SN 56.11 · Pāli và Anh)", href: "/kinh-pali/sn56.11?q=noble+truth" },
@@ -351,8 +356,8 @@ const TERM_COMPARISONS: TermComparison[] = [
     pali: "Pañcakkhandhā",
     sanskrit: "Pañcaskandha",
     en: "Five Aggregates",
-    theravada: "Phân tích toàn bộ thân tâm con người thành 5 nhóm: Sắc (vật chất), Thọ (cảm giác), Tưởng (tri giác), Hành (tâm hành/ý chí), Thức (nhận thức) — tất cả đều vô thường, khổ, vô ngã.",
-    mahayana: "Tâm Kinh dạy “Chiếu kiến ngũ uẩn giai không” — quán chiếu thấy rõ 5 uẩn vốn không tự tánh để vượt qua mọi khổ ách; Duy Thức phân tích sâu hơn về mối liên hệ giữa 5 uẩn và 8 thức.",
+    theravada: "Phân tích toàn bộ thân tâm con người thành 5 nhóm: Sắc (vật chất), Thọ (cảm giác), Tưởng (tri giác), Hành (tâm hành/ý chí), Thức (nhận thức); tất cả đều vô thường, khổ, vô ngã.",
+    mahayana: "Tâm Kinh dạy “Chiếu kiến ngũ uẩn giai không”, quán chiếu thấy rõ 5 uẩn vốn không tự tánh để vượt qua mọi khổ ách; Duy Thức phân tích sâu hơn về mối liên hệ giữa 5 uẩn và 8 thức.",
     refs: [
       { label: "Tâm Kinh (T0251)", href: "/dai-tang/T0251?quyen=1&q=%E4%BA%94%E8%98%8A" },
       { label: "Tương Ưng Uẩn (SN 22.48 · Pāli và Anh)", href: "/kinh-pali/sn22.48?q=aggregates" },
@@ -365,7 +370,7 @@ const TERM_COMPARISONS: TermComparison[] = [
     pali: "Mettā · Karuṇā",
     sanskrit: "Maitrī · Karuṇā",
     en: "Loving-kindness & Compassion",
-    theravada: "Nằm trong Tứ Vô Lượng Tâm (Từ – Bi – Hỷ – Xả): Từ là mong chúng sinh an vui, Bi là mong chúng sinh thoát khổ — thực hành bằng tâm giải thoát rải khắp 10 phương.",
+    theravada: "Nằm trong Tứ Vô Lượng Tâm (Từ, Bi, Hỷ, Xả): Từ là mong chúng sinh an vui, Bi là mong chúng sinh thoát khổ; thực hành bằng tâm giải thoát rải khắp 10 phương.",
     mahayana: "Nâng lên thành “Vô duyên đại từ, đồng thể đại bi”: lấy Đại Bi làm gốc của tâm Bồ-đề, song hành với Trí tuệ Bát-nhã (Bi Trí song vận) như hai cánh chim.",
     refs: [
       { label: "Kinh Từ Bi (Snp 1.8 · Pāli và Anh)", href: "/kinh-pali/snp1.8?q=love" },
@@ -380,7 +385,7 @@ const TERM_COMPARISONS: TermComparison[] = [
     sanskrit: "Tathāgatagarbha",
     en: "Buddha-nature / Womb of Tathāgata",
     theravada: "Không dùng thuật ngữ “Như Lai Tạng”, nhưng Tăng Chi Bộ (AN 1.49) có nhắc đến “Tâm chói sáng” (Pabhassara citta) bị ô nhiễm bởi các phiền não khách trần.",
-    mahayana: "Kinh Niết-bàn, Kinh Như Lai Tạng và Thiền tông khẳng định “Nhất thiết chúng sinh giai hữu Phật tánh” — mọi chúng sinh đều sẵn có tiềm năng giác ngộ thanh tịnh.",
+    mahayana: "Kinh Niết-bàn, Kinh Như Lai Tạng và Thiền tông khẳng định “Nhất thiết chúng sinh giai hữu Phật tánh”, mọi chúng sinh đều sẵn có tiềm năng giác ngộ thanh tịnh.",
     refs: [
       { label: "Kinh Đại Bát Niết-bàn (T0374)", href: "/dai-tang/T0374?quyen=27&q=%E4%BD%9B%E6%80%A7" },
       { label: "Kinh Như Lai Tạng (T0666)", href: "/dai-tang/T0666?quyen=1&q=%E5%A6%82%E4%BE%86%E8%97%8F" },
@@ -395,7 +400,7 @@ const TERM_COMPARISONS: TermComparison[] = [
     sanskrit: "Ālayavijñāna",
     en: "Storehouse Consciousness",
     theravada: "A-tỳ-đạt-ma Nam truyền dùng khái niệm Tâm Hữu phần (Bhavaṅga) để giải thích dòng chảy liên tục của tâm thức giữa các sát-na và giữa hai đời sống.",
-    mahayana: "Duy Thức tông hệ thống hoá thành Thức thứ 8 (A-lại-da thức / Tạng thức) — nơi cất giữ mọi chủng tử nghiệp thiện ác, và khi tu chứng sẽ chuyển thành Đại Viên Cảnh Trí.",
+    mahayana: "Duy Thức tông hệ thống hoá thành Thức thứ 8 (A-lại-da thức / Tạng thức), nơi cất giữ mọi chủng tử nghiệp thiện ác, và khi tu chứng sẽ chuyển thành Đại Viên Cảnh Trí.",
     refs: [
       { label: "Thành Duy Thức Luận (T1585)", href: "/dai-tang/T1585?quyen=2&q=%E9%98%BF%E8%B3%B4%E8%80%B6" },
       { label: "Kinh Giải Thâm Mật (T0676)", href: "/dai-tang/T0676?quyen=1&q=%E9%98%BF%E9%99%80%E9%82%A3" },
@@ -403,19 +408,20 @@ const TERM_COMPARISONS: TermComparison[] = [
   },
 ];
 
-const TRADITIONS: { id: Tradition; label: string }[] = [
-  { id: "all", label: "Tất cả truyền thống" },
-  { id: "theravada", label: "Nguyên thủy (Pāli)" },
-  { id: "mahayana", label: "Đại thừa (Bát-nhã · Pháp Hoa)" },
-  { id: "zen", label: "Thiền tông" },
-  { id: "pureland", label: "Tịnh Độ" },
-  { id: "yogacara", label: "Duy Thức · Hoa Nghiêm" },
-];
-
 export function StudyPathAndCompare() {
+  const [uiLang] = useUiLang();
   const [tradition, setTradition] = useState<Tradition>("all");
   const [termQuery, setTermQuery] = useState("");
   const [activeTermId, setActiveTermId] = useState(TERM_COMPARISONS[0].id);
+
+  const traditions: { id: Tradition; label: string }[] = [
+    { id: "all", label: tx(uiLang, "Tất cả truyền thống", "All Traditions", "所有傳承") },
+    { id: "theravada", label: tx(uiLang, "Nguyên thủy (Pāli)", "Theravāda (Pāli)", "南傳上座部（巴利）") },
+    { id: "mahayana", label: tx(uiLang, "Đại thừa (Bát-nhã · Pháp Hoa)", "Mahāyāna (Prajñā · Lotus)", "大乘（般若・法華）") },
+    { id: "zen", label: tx(uiLang, "Thiền tông", "Zen / Chan", "禪宗") },
+    { id: "pureland", label: tx(uiLang, "Tịnh Độ", "Pure Land", "淨土宗") },
+    { id: "yogacara", label: tx(uiLang, "Duy Thức · Hoa Nghiêm", "Yogācāra · Huayan", "唯識・華嚴") },
+  ];
 
   const filteredReading = useMemo(
     () => READING_PATH.filter((r) => tradition === "all" || r.tradition === tradition),
@@ -435,28 +441,38 @@ export function StudyPathAndCompare() {
   return (
     <div className="space-y-6">
       {/* PHẦN 1: GÓC LỘ TRÌNH ĐỌC KINH CHO NGƯỜI MỚI */}
-      <section id="lo-trinh" className="rounded-xl border border-[#5F3D23] bg-white p-5 space-y-4 shadow-xs">
+      <section id="lo-trinh" className="rounded-xl border border-[#5F3D23] bg-white p-4 sm:p-5 space-y-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#5F3D23]">
           <div className="flex items-center gap-2">
-            <Compass className="w-5 h-5 text-[#F2BE5C]" />
+            <Compass className="w-5 h-5 text-[#F2BE5C] shrink-0" />
             <div>
               <h2 className="text-base sm:text-lg font-extrabold text-[#F2BE5C]">
-                Lộ trình Đọc kinh cho Người mới (3 Bậc · 5 Truyền thống)
+                {tx(
+                  uiLang,
+                  "Lộ trình Đọc kinh cho Người mới (3 Bậc · 5 Truyền thống)",
+                  "Beginner Reading Path (3 Levels · 5 Traditions)",
+                  "初學者讀經路徑（三階 · 五大傳承）"
+                )}
               </h2>
               <p className="text-xs text-[#CFB48E]">
-                Chọn truyền thống bạn quan tâm rồi đọc lần lượt từ Bậc 1 (Nhập môn) → Bậc 2 (Trung cấp) → Bậc 3 (Chuyên sâu).
+                {tx(
+                  uiLang,
+                  "Chọn truyền thống bạn quan tâm rồi đọc lần lượt từ Bậc 1 (Nhập môn) → Bậc 2 (Trung cấp) → Bậc 3 (Chuyên sâu).",
+                  "Choose a tradition and progress from Level 1 (Introductory) → Level 2 (Intermediate) → Level 3 (Advanced).",
+                  "選擇有興趣的傳承，依序從初階（入門）→ 中階 → 進階深入研讀。"
+                )}
               </p>
             </div>
           </div>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
-          {TRADITIONS.map((t) => (
+          {traditions.map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setTradition(t.id)}
-              className={`px-3 py-1.5 rounded-full border text-xs font-bold cursor-pointer ${
+              className={`px-3 min-h-[44px] sm:min-h-[36px] rounded-full border text-xs font-bold cursor-pointer ${
                 tradition === t.id
                   ? "bg-[#8E1B22] border-[#F5C663] text-white"
                   : "bg-[#2A170D] border-[#5F3D23] text-[#F3E6CC] hover:border-[#8E1B22]"
@@ -470,9 +486,21 @@ export function StudyPathAndCompare() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           {(
             [
-              [1, "① Bậc Nhập môn", "Ngắn gọn, dễ hiểu, nắm gốc giáo lý"],
-              [2, "② Bậc Trung cấp", "Thực hành thiền định & hệ thống kinh điển"],
-              [3, "③ Bậc Chuyên sâu", "Triết học, Luận tạng & đối chiếu nguyên bản"],
+              [
+                1,
+                tx(uiLang, "① Bậc Nhập môn", "① Level 1 · Introductory", "① 初階・入門"),
+                tx(uiLang, "Ngắn gọn, dễ hiểu, nắm gốc giáo lý", "Concise, accessible, core teachings", "簡明易讀，掌握根本教理"),
+              ],
+              [
+                2,
+                tx(uiLang, "② Bậc Trung cấp", "② Level 2 · Intermediate", "② 中階・進修"),
+                tx(uiLang, "Thực hành thiền định & hệ thống kinh điển", "Meditation practice & major scriptures", "禪觀實修與重要經典"),
+              ],
+              [
+                3,
+                tx(uiLang, "③ Bậc Chuyên sâu", "③ Level 3 · Advanced", "③ 高階・深入"),
+                tx(uiLang, "Triết học, Luận tạng & đối chiếu nguyên bản", "Philosophy, Treatises & textual comparison", "哲理、論藏與原典對勘"),
+              ],
             ] as [Level, string, string][]
           ).map(([lvl, heading, sub]) => {
             const items = filteredReading.filter((r) => r.level === lvl);
@@ -486,23 +514,25 @@ export function StudyPathAndCompare() {
                   items.map((item) => (
                     <div key={item.id} className="p-3 rounded-lg bg-white border border-[#5F3D23] space-y-1.5">
                       <div className="font-bold text-xs sm:text-sm text-[#F2BE5C]">{item.title}</div>
-                      <div className="text-[11px] text-[#CFB48E] han-text">{item.subtitle}</div>
+                      <div className={`text-[11px] text-[#CFB48E] ${item.isPali ? "pali-text" : "han-text"}`}>{item.subtitle}</div>
                       <p className="text-xs leading-relaxed text-[#F3E6CC]">{item.why}</p>
-                      <div className="flex items-center justify-between pt-1">
-                        <span className="px-2 py-0.5 rounded bg-[#432817] text-[10px] font-semibold text-[#F2BE5C]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <span className="px-2 py-1 rounded bg-[#432817] text-[10px] font-semibold text-[#F2BE5C]">
                           {item.langBadge}
                         </span>
                         <a
                           href={item.href}
-                          className="px-2.5 py-1 rounded bg-[#8E1B22] hover:bg-[#70141A] text-white text-[11px] font-bold"
+                          className="px-3 min-h-[44px] sm:min-h-[34px] inline-flex items-center justify-center rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white text-xs font-bold"
                         >
-                          Đọc ngay ▸
+                          {tx(uiLang, "Đọc ngay ▸", "Read now ▸", "立即閱讀 ▸")}
                         </a>
                       </div>
                     </div>
                   ))
                 ) : (
-                  <p className="text-xs text-[#CFB48E] italic">Chưa có kinh ở bậc này cho bộ lọc hiện tại.</p>
+                  <p className="text-xs text-[#CFB48E] italic">
+                    {tx(uiLang, "Chưa có kinh ở bậc này cho bộ lọc hiện tại.", "No scriptures at this level for the selected tradition.", "此傳承在此階段尚無推薦經典。")}
+                  </p>
                 )}
               </div>
             );
@@ -510,17 +540,27 @@ export function StudyPathAndCompare() {
         </div>
       </section>
 
-      {/* PHẦN 2: HỘP HỎI NHANH THUẬT NGỮ & SO SÁNH HÁN – PĀLI – PHẠN */}
-      <section id="so-sanh" className="rounded-xl border border-[#5F3D23] bg-white p-5 space-y-4 shadow-xs">
+      {/* PHẦN 2: HỘP HỎI NHANH THUẬT NGỮ & SO SÁNH HÁN, PĀLI, PHẠN */}
+      <section id="so-sanh" className="rounded-xl border border-[#5F3D23] bg-white p-4 sm:p-5 space-y-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#5F3D23]">
           <div className="flex items-center gap-2">
-            <Scale className="w-5 h-5 text-[#F2BE5C]" />
+            <Scale className="w-5 h-5 text-[#F2BE5C] shrink-0" />
             <div>
               <h2 className="text-base sm:text-lg font-extrabold text-[#F2BE5C]">
-                Hỏi nhanh Thuật ngữ &amp; So sánh Nam truyền (Pāli) ↔ Bắc truyền (Hán · Phạn)
+                {tx(
+                  uiLang,
+                  "Hỏi nhanh Thuật ngữ & So sánh Nam truyền (Pāli) và Bắc truyền (Hán, Phạn)",
+                  "Quick Concept Comparison: Theravāda (Pāli) & Mahāyāna (Chinese, Sanskrit)",
+                  "核心術語快查與南傳（巴利）及北傳（漢、梵）對照"
+                )}
               </h2>
               <p className="text-xs text-[#CFB48E]">
-                Bấm vào một khái niệm cốt lõi để xem ngay: Nam truyền hiểu thế nào? Bắc truyền phát triển ra sao? Kinh nào nói rõ nhất?
+                {tx(
+                  uiLang,
+                  "Bấm vào một khái niệm cốt lõi để xem ngay: Nam truyền hiểu thế nào? Bắc truyền phát triển ra sao? Kinh nào nói rõ nhất?",
+                  "Click a core concept to compare Theravāda and Mahāyāna perspectives and open key primary scriptures.",
+                  "點擊任一核心佛學概念，立即對照南傳與北傳闡釋並開啟原典。"
+                )}
               </p>
             </div>
           </div>
@@ -530,8 +570,8 @@ export function StudyPathAndCompare() {
             <input
               value={termQuery}
               onChange={(e) => setTermQuery(e.target.value)}
-              placeholder="Lọc thuật ngữ (Việt, Hán, Pāli, Anh)..."
-              className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-[#5F3D23] text-xs"
+              placeholder={tx(uiLang, "Lọc thuật ngữ (Việt, Hán, Pāli, Anh)...", "Filter concept (Vi, Han, Pāli, En)...", "篩選術語（越、漢、巴、英）...")}
+              className="w-full pl-8 pr-3 min-h-[44px] sm:min-h-[36px] rounded-lg border border-[#5F3D23] text-xs"
             />
           </div>
         </div>
@@ -543,7 +583,7 @@ export function StudyPathAndCompare() {
               key={t.id}
               type="button"
               onClick={() => setActiveTermId(t.id)}
-              className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ${
+              className={`px-3 min-h-[44px] sm:min-h-[36px] rounded-lg border text-xs font-bold cursor-pointer ${
                 activeTerm.id === t.id
                   ? "bg-[#8E1B22] border-[#F5C663] text-white"
                   : "bg-[#2A170D] border-[#5F3D23] text-[#F3E6CC] hover:border-[#8E1B22]"
@@ -563,10 +603,11 @@ export function StudyPathAndCompare() {
               </h3>
               <div className="flex flex-wrap gap-2 mt-1.5 text-xs">
                 <span className="px-2 py-0.5 rounded bg-white border border-[#5F3D23]">
-                  <strong>Pāli:</strong> {activeTerm.pali}
+                  <strong>Pāli:</strong> <span className="pali-text">{activeTerm.pali}</span>
                 </span>
                 <span className="px-2 py-0.5 rounded bg-white border border-[#5F3D23]">
-                  <strong>Phạn:</strong> {activeTerm.sanskrit} ({iastToDevanagari(activeTerm.sanskrit.split("·")[0].trim())})
+                  <strong>{tx(uiLang, "Phạn:", "Sanskrit:", "梵文：")}</strong>{" "}
+                  <span className="pali-text">{activeTerm.sanskrit}</span> ({iastToDevanagari(activeTerm.sanskrit.split("·")[0].trim())})
                 </span>
                 <span className="px-2 py-0.5 rounded bg-white border border-[#5F3D23]">
                   <strong>English:</strong> {activeTerm.en}
@@ -578,13 +619,13 @@ export function StudyPathAndCompare() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
             <div className="p-4 rounded-xl bg-white border border-[#5F3D23] space-y-1.5">
               <div className="font-extrabold text-[#F2BE5C] uppercase text-xs tracking-wide">
-                Nam truyền (Pāli · Nikāya) hiểu thế nào?
+                {tx(uiLang, "Nam truyền (Pāli · Nikāya) hiểu thế nào?", "Theravāda (Pāli Nikāya) Perspective", "南傳（巴利尼柯耶）闡釋")}
               </div>
               <p className="leading-relaxed text-[#F3E6CC]">{activeTerm.theravada}</p>
             </div>
             <div className="p-4 rounded-xl bg-white border border-[#5F3D23] space-y-1.5">
               <div className="font-extrabold text-[#F2BE5C] uppercase text-xs tracking-wide">
-                Bắc truyền (Hán · Phạn Đại thừa) phát triển ra sao?
+                {tx(uiLang, "Bắc truyền (Hán, Phạn Đại thừa) phát triển ra sao?", "Mahāyāna (Chinese & Sanskrit) Development", "北傳（漢譯大乘）發展")}
               </div>
               <p className="leading-relaxed text-[#F3E6CC]">{activeTerm.mahayana}</p>
             </div>
@@ -592,14 +633,20 @@ export function StudyPathAndCompare() {
 
           <div className="pt-1 space-y-2">
             <div className="font-bold text-xs text-[#F2BE5C] flex items-center gap-1.5">
-              <BookOpen className="w-3.5 h-3.5" /> Kinh nào nói rõ nhất? (Bấm để đọc trực tiếp trên quanglam.net):
+              <BookOpen className="w-3.5 h-3.5" />{" "}
+              {tx(
+                uiLang,
+                "Kinh nào nói rõ nhất? (Bấm để đọc trực tiếp trên quanglam.net):",
+                "Key Primary Scriptures (click to read directly on quanglam.net):",
+                "主要參考原典（點擊直接閱讀）："
+              )}
             </div>
             <div className="flex flex-wrap gap-2">
               {activeTerm.refs.map((ref) => (
                 <a
                   key={ref.href}
                   href={ref.href}
-                  className="px-3 py-1.5 rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white text-xs font-bold"
+                  className="px-3 min-h-[44px] sm:min-h-[36px] inline-flex items-center rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white text-xs font-bold"
                 >
                   {ref.label} ▸
                 </a>
