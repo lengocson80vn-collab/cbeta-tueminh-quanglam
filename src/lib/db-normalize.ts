@@ -1,4 +1,5 @@
 import type { TueMinhDatabase } from "@/types/tueminh";
+import { tradToSimp } from "@/lib/indic";
 
 /**
  * Chuẩn hóa dữ liệu kinh văn, mã dòng và trích dẫn theo đúng nguyên bản CBETA
@@ -10,7 +11,7 @@ export function normalizeDatabase(db: TueMinhDatabase): TueMinhDatabase {
     const t1 = db.sutras.T0001;
     t1.titleVn = "Kinh Trường A-hàm (Quyển 1, Kinh Đại Bản)";
     t1.titleHan = "佛說長阿含經卷第一";
-    t1.dynasty = "Hậu Tần (Diêu Tần)";
+    t1.dynasty = "Hậu Tần, Diêu Tần";
     t1.baseEdition = "CBETA 2026.R3, T01, no. 1, p. 1b08–1b20";
     for (const p of t1.paragraphs || []) {
       if (p.id === "p-001-1" || p.anchor === "0001a04") {
@@ -37,7 +38,7 @@ export function normalizeDatabase(db: TueMinhDatabase): TueMinhDatabase {
   // A1 & B2: T0235 kiểm đối nguyên bản CBETA (T08n0235: đề kinh 0748c17, dịch giả 0748c19)
   if (db.sutras?.T0235) {
     const t235 = db.sutras.T0235;
-    t235.dynasty = "Hậu Tần (Diêu Tần)";
+    t235.dynasty = "Hậu Tần, Diêu Tần";
     t235.baseEdition = "CBETA 2026.R3, T08, no. 235, p. 748c17–752c18";
     for (const p of t235.paragraphs || []) {
       if (p.id === "p-235-1") {
@@ -85,7 +86,7 @@ export function normalizeDatabase(db: TueMinhDatabase): TueMinhDatabase {
   // A1 & B2: T0366 câu mở đầu là 0346b28 (không phải 0346b10)
   if (db.sutras?.T0366) {
     const t366 = db.sutras.T0366;
-    t366.dynasty = "Hậu Tần (Diêu Tần)";
+    t366.dynasty = "Hậu Tần, Diêu Tần";
     t366.baseEdition = "CBETA 2026.R3, T12, no. 366, p. 346b28";
     for (const p of t366.paragraphs || []) {
       if (p.anchor === "0346b10" || p.id === "p-T0366-1") {
@@ -97,10 +98,15 @@ export function normalizeDatabase(db: TueMinhDatabase): TueMinhDatabase {
     }
   }
 
-  // C7: Đồng nhất tên triều đại Hậu Tần (Diêu Tần) trên mọi bộ kinh
+  // C7 & T3: Đồng nhất tên triều đại Hậu Tần, Diêu Tần trên mọi bộ kinh (không ngoặc lồng ngoặc)
   for (const s of Object.values(db.sutras || {})) {
-    if (s.dynasty === "Hậu Tần" || s.dynasty === "Diêu Tần" || s.dynasty === "Diêu Tần (Hậu Tần)") {
-      s.dynasty = "Hậu Tần (Diêu Tần)";
+    if (
+      s.dynasty === "Hậu Tần" ||
+      s.dynasty === "Diêu Tần" ||
+      s.dynasty === "Diêu Tần (Hậu Tần)" ||
+      s.dynasty === "Hậu Tần (Diêu Tần)"
+    ) {
+      s.dynasty = "Hậu Tần, Diêu Tần";
     }
   }
 
@@ -171,8 +177,11 @@ export function normalizeDatabase(db: TueMinhDatabase): TueMinhDatabase {
     }
   }
 
-  // A1, B2, C9 & Chính tả Đại Từ Điển
+  // A1, B2, C9, T2 & Chính tả Đại Từ Điển
   for (const d of db.dictionary || []) {
+    if (d.han) {
+      d.hanSimp = tradToSimp(d.han);
+    }
     if (d.etymology && d.etymology.includes("Biên soạn bởi Thích Quảng Lâm — đồng bộ trực tiếp vào Trình đọc & Đại Từ Điển.")) {
       d.etymology = "Biên soạn: Thích Quảng Lâm.";
     }

@@ -92,7 +92,7 @@ export function createSeedDatabase(): TueMinhDatabase {
         paliParallel: "Sanskrit Vajracchedikā · MN 22 (Dụ Chiếc Bè)",
         translator: "Cưu-ma-la-thập",
         dynastyId: "hautan",
-        dynasty: "Hậu Tần (Diêu Tần)",
+        dynasty: "Hậu Tần, Diêu Tần",
         year: 402,
         baseEdition: "CBETA 2026.R3, T08, no. 235, p. 748c17–752c18",
         toc: [

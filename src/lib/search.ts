@@ -169,7 +169,7 @@ export function verifyPassageInDb(
             location: `${s.vol}, số ${s.num} · ${pageHuman} [${p.anchor}]`,
             author: `${s.translator} (${s.dynasty})`,
             publisher: "CBETA 2026.R3 / Trung tâm Biên phiên dịch Phật giáo Tuệ Minh",
-            year: `${s.year} CN (Ấn bản số 2026.R3)`,
+            year: `${s.year} CN, Ấn bản số 2026.R3`,
             isbn: `CBETA-${s.id}-p.${lbCite}`,
             matchedField: bestField,
             snippet: bestTxt,
@@ -177,10 +177,10 @@ export function verifyPassageInDb(
             paraId: p.id,
             isPrimarySource: bestPrimary,
             cites: {
-              cbeta: `《${s.titleHan}》(${s.titleVn}) Quyển ${s.currentJuan} (CBETA 2026.R3, ${s.vol}, no. ${s.num}, p. ${lbCite}).`,
-              apa: `${s.translator} (Dịch). (${s.year} CN). ${s.titleVn} (${s.titleHan}), ${s.vol}, số ${s.num}, tr. ${lbCite}. Trung tâm Tuệ Minh.`,
+              cbeta: `《${s.titleHan}》, ${s.titleVn}, Quyển ${s.currentJuan} (CBETA 2026.R3, ${s.vol}, no. ${s.num}, p. ${lbCite}).`,
+              apa: `${s.translator} (Dịch). (${s.year} CN). ${s.titleVn} [${s.titleHan}], ${s.vol}, số ${s.num}, tr. ${lbCite}. Trung tâm Tuệ Minh.`,
               chicago: `${s.translator}, dịch. ${s.titleVn} [${s.titleHan}]. Đại Chính Tân Tu Đại Tạng Kinh, ${s.vol}, số ${s.num}, ${pageHuman}. Phiên bản CBETA 2026.R3.`,
-              bib: `@incollection{cbeta_${s.id.toLowerCase()}_${p.anchor},\n  title={${s.titleVn} (${s.titleHan})},\n  author={${s.translator}},\n  booktitle={Đại Chính Tân Tu Đại Tạng Kinh (CBETA 2026.R3)},\n  volume={${s.vol}},\n  number={${s.num}},\n  pages={${lbCite}},\n  year={${s.year}}\n}`,
+              bib: `@incollection{cbeta_${s.id.toLowerCase()}_${p.anchor},\n  title={${s.titleVn} [${s.titleHan}]},\n  author={${s.translator}},\n  booktitle={Đại Chính Tân Tu Đại Tạng Kinh, CBETA 2026.R3},\n  volume={${s.vol}},\n  number={${s.num}},\n  pages={${lbCite}},\n  year={${s.year}}\n}`,
             },
           });
         }

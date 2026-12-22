@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Search, Globe, ExternalLink, SlidersHorizontal, Download, Filter, X } from "lucide-react";
 import { ALL_CANONS } from "@/lib/constants";
-import { formatCanonLabel, formatCategoryLabel, formatCreatorLabel, formatDynastyLabel } from "@/lib/cbeta-labels";
+import { formatBylineLabel, formatCanonLabel, formatCategoryLabel, formatCreatorLabel, formatDynastyLabel } from "@/lib/cbeta-labels";
 import { devanagariToIast, hasCjk, iastToDevanagari, normalizeSearchText, simpToTrad } from "@/lib/indic";
 import { resolveMultilingualQuery } from "@/lib/multilingual-search";
 import { tx, useUiLang } from "@/lib/ui-i18n";
@@ -1631,9 +1631,9 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                           {r.isExternal && <ExternalLink className="inline w-3 h-3 ml-1 text-[#F2BE5C]" />}
                         </a>
                         <span className="text-[11px] text-[#CFB48E]">
-                          {r.category ? `${r.category} · ` : ""}
-                          {r.byline}
-                          {r.timeFrom ? ` (${r.timeFrom}${r.timeTo && r.timeTo !== r.timeFrom ? `–${r.timeTo}` : ""} CN)` : ""}
+                          {r.category ? `${formatCategoryLabel(r.category)} · ` : ""}
+                          {r.byline ? formatBylineLabel(r.byline) : r.dynasty ? formatDynastyLabel(r.dynasty) : ""}
+                          {r.timeFrom ? ` · ${r.timeFrom}${r.timeTo && r.timeTo !== r.timeFrom ? `–${r.timeTo}` : ""} CN` : ""}
                         </span>
                       </div>
                       {r.kwics.map((k, j) => (
@@ -1922,7 +1922,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                     {m.vn && <strong>{m.vn}</strong>}
                   </div>
                   <span className="text-[#CFB48E]">
-                    {m.tacGia ? `${m.tacGia} · ` : ""}{m.juans.length} quyển
+                    {m.tacGia ? `${formatBylineLabel(m.tacGia)} · ` : ""}{m.juans.length} {tx(uiLang, "quyển", "fasc.", "卷")}
                   </span>
                 </a>
               ))}

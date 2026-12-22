@@ -115,20 +115,16 @@ export function ReaderView({
 
   useEffect(() => {
     if (refTab !== "ngram") return;
-    const raw = refQuery.trim();
-    if (!raw) {
-      setNgramState({ loading: false, term: "", totalHits: 0, dynasties: [] });
-      return;
-    }
+    const raw = refQuery.trim() || "Bát-nhã";
     const resolved = resolveMultilingualQuery(raw, db.dictionary);
     const cjk = resolved.cjkQuery || (hasCjk(raw) ? simpToTrad(raw) : "");
     if (!cjk) {
       setNgramState({ loading: false, term: raw, totalHits: 0, dynasties: [] });
       return;
     }
+    setNgramState({ loading: true, term: cjk, totalHits: 0, dynasties: [], error: undefined });
     const ctrl = new AbortController();
     const timer = setTimeout(() => {
-      setNgramState((prev) => ({ ...prev, loading: true, term: cjk, error: undefined }));
       const sp = new URLSearchParams({ tab: "all", kieu: "thuong", q: cjk, rows: "1", withMeta: "1" });
       fetch(`/api/cbeta-search?${sp.toString()}`, { signal: ctrl.signal })
         .then((r) => r.json())
@@ -152,7 +148,7 @@ export function ReaderView({
             setNgramState({ loading: false, term: cjk, totalHits: 0, dynasties: [], error: "Chưa tải được thống kê CBETA." });
           }
         });
-    }, 300);
+    }, 250);
     return () => {
       clearTimeout(timer);
       ctrl.abort();
@@ -810,7 +806,12 @@ export function ReaderView({
                   <button
                     key={tab}
                     type="button"
-                    onClick={() => setRefTab(tab)}
+                    onClick={() => {
+                      if (tab === "ngram") {
+                        setNgramState((prev) => ({ ...prev, loading: true, error: undefined }));
+                      }
+                      setRefTab(tab);
+                    }}
                     className={`px-3 min-h-[44px] xl:min-h-[36px] font-bold border-b-2 cursor-pointer ${
                       refTab === tab ? "border-[#E0A94A] text-[#F2BE5C]" : "border-transparent text-[#CFB48E]"
                     }`}
@@ -862,12 +863,14 @@ export function ReaderView({
                   <div className="space-y-2.5">
                     <div className="font-bold text-[#F2BE5C]">
                       {tx(uiLang, "Tần suất theo Triều đại trong toàn tạng CBETA:", "CBETA Dynasty Frequency:", "CBETA 全藏朝代詞頻：")} “{refQuery || "Bát-nhã"}”
-                      {ngramState.term && ngramState.term !== refQuery.trim() && (
+                      {ngramState.term && ngramState.term !== (refQuery.trim() || "Bát-nhã") && (
                         <span className="han-text"> ({ngramState.term})</span>
                       )}
                     </div>
                     {ngramState.loading ? (
-                      <div className="text-[#CFB48E]">{tx(uiLang, "Đang tải số liệu thật từ CBETA...", "Loading live CBETA stats...", "正在載入 CBETA 統計資料...")}</div>
+                      <div role="status" className="text-[#CFB48E] font-semibold">
+                        {tx(uiLang, "Đang tìm số liệu từ CBETA...", "Searching CBETA frequency data...", "正在檢索 CBETA 統計資料...")}
+                      </div>
                     ) : ngramState.error ? (
                       <div className="text-[#991B1B]">{ngramState.error}</div>
                     ) : ngramState.dynasties.length > 0 ? (

@@ -129,6 +129,9 @@ export function HuongDanContent() {
           <p className="text-sm leading-relaxed">
             Highlight any Chinese, Pāli, or English phrase while reading to open instant 5-language dictionary lookups, copy formatted academic citations, or save local browser bookmarks and notes.
           </p>
+          <p className="text-xs leading-relaxed text-[#5C4630]">
+            <strong>Sino-Vietnamese reading source:</strong> Extracted from the Unicode Consortium Unihan Database (<code>kVietnamese</code>, based on the Nom Foundation and Thiều Chửu Sino-Vietnamese Dictionary), refined with contextual Buddhist compound readings. Unlisted rare characters are marked <code>[?]</code>.
+          </p>
         </section>
 
         <section id="tra-nhanh" className={card}>
@@ -257,6 +260,9 @@ export function HuongDanContent() {
           <h2 className={h2Cls}>7. 智慧閱讀與劃詞查典</h2>
           <p className="text-sm leading-relaxed">
             閱讀經文時反白任一漢文、巴利或英文詞彙，即可開啟右側五語辭典、複製學術引用，或收藏書籤與筆記於瀏覽器中。
+          </p>
+          <p className="text-xs leading-relaxed text-[#5C4630]">
+            <strong>漢越音來源：</strong>採用 Unicode Unihan 資料庫 <code>kVietnamese</code>（越南喃字遺產保存會與紹玖《漢越辭典》），並結合佛學專有名詞語境校訂；來源未收錄之生僻字標記為 <code>[?]</code>。
           </p>
         </section>
 
@@ -405,7 +411,7 @@ export function HuongDanContent() {
           <li><strong>Theo Tên kinh hoặc Mã kinh:</strong> Gõ tiếng Việt (<em>Kim Cang</em>), Hán Phồn/Giản (<em>金剛經</em> / <em>金刚经</em>) hoặc mã số (<em>T0235</em>, <em>T0251</em>, <em>Y0001</em>).</li>
           <li><strong>Nhảy thẳng theo Trích dẫn (Goto):</strong> Dán mã trích dẫn như <code>CBETA, T08, no. 235, p. 749c20</code> để mở đúng trang, đúng dòng kinh.</li>
           <li><strong>Theo Tác giả / Dịch giả:</strong> Lọc các bộ kinh của một dịch giả (Huyền Trang, Cưu-ma-la-thập, Thích Ấn Thuận...).</li>
-          <li><strong>Theo Triều đại:</strong> Lọc theo giai đoạn lịch sử (Đông Hán, Hậu Tần (Diêu Tần), Nhà Đường, Nhà Tống...).</li>
+          <li><strong>Theo Triều đại:</strong> Lọc theo giai đoạn lịch sử (Đông Hán, Hậu Tần, Diêu Tần, Nhà Đường, Nhà Tống...).</li>
         </ol>
       </section>
 
@@ -547,6 +553,7 @@ export function HuongDanContent() {
               <li>Từ khóa tìm kiếm được <strong>tự động tô sáng</strong> khắp quyển kinh; bấm <strong>◂ / ▸</strong> để nhảy lần lượt từng chỗ.</li>
               <li>Gõ từ vào ô trên đầu bài rồi bấm <strong>Tìm trong kinh này (本經)</strong> để tìm xuyên suốt mọi quyển của bộ kinh đang đọc.</li>
               <li><strong>Bôi đen bất kỳ cụm chữ Hán nào</strong> bằng chuột → khung <strong>Từ điển 5 ngữ</strong> bên phải tự mở ra giải nghĩa ngay (kèm nút mở Từ điển Đinh Phúc Bảo &amp; DDB).</li>
+              <li><strong>Nguồn âm Hán Việt:</strong> Trích từ cơ sở dữ liệu <em>Unicode Unihan kVietnamese</em> (Hội Bảo tồn Di sản Chữ Nôm / Từ điển Hán Việt Thiều Chửu) kết hợp hiệu đính từ ghép Phật học theo ngữ cảnh. Chữ chưa có trong bảng nguồn được ghi <code>[?]</code>.</li>
             </ul>
           </div>
           <div className="p-4 rounded-lg bg-[#2A170D] border border-[#5F3D23] space-y-2">

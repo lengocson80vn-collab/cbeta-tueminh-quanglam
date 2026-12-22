@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import React from "react";
 import { CANONS_GROUP_B } from "@/lib/constants";
+import { formatBylineLabel } from "@/lib/cbeta-labels";
 import { docMucLucDayDu, docQuyenDayDu } from "@/lib/cbeta-server";
 import { loadDb } from "@/lib/store";
 import { TrangKho } from "@/components/TrangKho";
 import { DaiTangReader } from "@/components/DaiTangReader";
+import { DaiTangJuanBar } from "@/components/DaiTangJuanBar";
 
 export const dynamic = "force-dynamic";
 
@@ -33,40 +35,28 @@ export default async function KinhPage({ params, searchParams }: Props) {
     m.juans.includes(quyen) ? docQuyenDayDu(m, quyen) : Promise.resolve(null),
     loadDb(),
   ]);
-  const i = m.juans.indexOf(quyen);
-  const qSuffix = initialQuery ? `&q=${encodeURIComponent(initialQuery)}` : "";
-  const link = (n: number) => `/dai-tang/${m.id}?quyen=${n}${qSuffix}`;
+  const formattedAuthor = m.tacGia ? formatBylineLabel(m.tacGia) : "";
 
   const thanhQuyen = (
-    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-      {i > 0 && (
-        <a className="px-3 min-h-[44px] sm:min-h-[36px] inline-flex items-center rounded border border-[#5F3D23]" href={link(m.juans[i - 1])}>
-          ◂ Quyển trước
-        </a>
-      )}
-      <form action={`/dai-tang/${m.id}`} className="flex gap-1.5 items-center">
-        <select name="quyen" defaultValue={quyen} className="px-2.5 min-h-[44px] sm:min-h-[36px] rounded border border-[#5F3D23]">
-          {m.juans.map((n) => (
-            <option key={n} value={n}>Quyển {n}</option>
-          ))}
-        </select>
-        {initialQuery && <input type="hidden" name="q" value={initialQuery} />}
-        <button className="px-3.5 min-h-[44px] sm:min-h-[36px] rounded bg-[#8E1B22] text-white font-bold cursor-pointer">Mở</button>
-      </form>
-      {i >= 0 && i < m.juans.length - 1 && (
-        <a className="px-3 min-h-[44px] sm:min-h-[36px] inline-flex items-center rounded border border-[#5F3D23]" href={link(m.juans[i + 1])}>
-          Quyển sau ▸
-        </a>
-      )}
-    </div>
+    <DaiTangJuanBar
+      sutraId={m.id}
+      juans={m.juans}
+      currentJuan={quyen}
+      initialQuery={initialQuery}
+    />
   );
 
   return (
     <TrangKho tieuDe={m.vn || m.han}>
       <p className="text-[#CFB48E] text-[11px] sm:text-xs leading-snug">
         <span className="font-mono text-[#F2BE5C]">{m.id}</span> ·{" "}
-        <span className="han-text" data-han-trad={m.han}>{m.han}</span> ·{" "}
-        <span data-han-trad={m.tacGia}>{m.tacGia}</span> · {m.vol}
+        <span className="han-text" data-han-trad={m.han}>{m.han}</span>
+        {formattedAuthor ? (
+          <>
+            {" "}· <span data-han-trad={formattedAuthor}>{formattedAuthor}</span>
+          </>
+        ) : null}
+        {" "}· {m.vol}
       </p>
       {thongTinNhomB && (
         <div className="px-3 py-2 rounded-lg border border-[#8E5B2D] bg-[#432817] text-xs flex flex-wrap items-center justify-between gap-2">

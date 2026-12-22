@@ -1,6 +1,6 @@
 import { CATALOG_MAP } from "@/lib/cbeta-server";
 import { replaceCbetaIds } from "@/lib/cbeta-gaiji";
-import { formatCategoryLabel, formatDynastyEra, formatDynastyLabel } from "@/lib/cbeta-labels";
+import { formatBylineLabel, formatCategoryLabel, formatDynastyEra, formatDynastyLabel, formatDynastyVnOnly } from "@/lib/cbeta-labels";
 import { hasCjk, simpToTrad } from "@/lib/indic";
 import { resolveMultilingualQuery } from "@/lib/multilingual-search";
 import { scorePassageMatch, verifyPassageInDb, type PassageVerificationResult } from "@/lib/search";
@@ -219,10 +219,12 @@ async function queryCbetaOnline(
       const titleVn = cat?.vn ? `${r.work} · ${cat.vn}` : `${r.work} · ${titleHan}`;
       const { vol, num } = parseVolAndNum(r.work, r.linehead);
       const pageHuman = formatLbHuman(lb);
-      const author = cleanAuthorName(r.byline || r.creators_with_id || cat?.tacGia || "") || "Chư Tổ / Dịch giả Đại Tạng Kinh";
+      const rawAuthor = cleanAuthorName(r.byline || r.creators_with_id || cat?.tacGia || "");
+      const author = rawAuthor ? formatBylineLabel(rawAuthor) : "Chư Tổ / Dịch giả Đại Tạng Kinh";
       const dynasty = (r.time_dynasty || r.dynasty || "").trim();
-      // A14 & C4: Không lấy năm sinh–năm mất của tác giả; ghi Đời Đường (唐), không ghi Đời 唐
+      // A14, C4 & T3: Không lấy năm sinh–năm mất của tác giả; ghi Đời Đường (唐) và không tạo ngoặc lồng ngoặc trong APA
       const yearStr = formatDynastyEra(dynasty);
+      const apaYearStr = formatDynastyVnOnly(dynasty);
       const dynastyLabel = dynasty ? formatDynastyLabel(dynasty) : "";
       const category = r.category ? formatCategoryLabel(r.category) : cat?.bo || "Đại Tạng Kinh CBETA";
 
@@ -244,6 +246,8 @@ async function queryCbetaOnline(
       const lbShort = lb.replace(/^0+/, "");
       const lbCite = lbShort ? `, p. ${lbShort}` : "";
       const safeBibKey = `cbeta_${r.work.toLowerCase().replace(/[^a-z0-9]/g, "_")}_${lb || `j${juan}`}`;
+      const authorWithDynasty =
+        dynastyLabel && !author.includes(dynasty) ? `${author} · ${dynastyLabel}` : author;
 
       out.push({
         sourceType: "cbeta-online",
@@ -253,23 +257,23 @@ async function queryCbetaOnline(
         title: titleVn,
         subtitle: `${titleHan} · Quyển ${juan} · ${category}`,
         location: `${vol}, số ${num} · Quyển ${juan} · ${pageHuman}${lb ? ` [${lb}]` : ""}`,
-        author: dynastyLabel && !author.includes(dynasty) ? `${author} (${dynastyLabel})` : author,
+        author: authorWithDynasty,
         publisher: "CBETA Online / Trung tâm Biên phiên dịch Phật giáo Tuệ Minh",
         year: yearStr,
         isbn: `CBETA-${r.work}-j${juan}${lbShort ? `-p.${lbShort}` : ""}`,
         matchedField: isTermMapped
-          ? `Khớp theo thuật ngữ (${cjkClean})`
+          ? `Khớp theo thuật ngữ: ${cjkClean}`
           : item.kind === "similar"
-            ? "CBETA Tìm câu tương đồng (Hán)"
-            : "CBETA Toàn tạng (Hán)",
+            ? "CBETA Tìm câu tương đồng"
+            : "CBETA Toàn tạng",
         snippet,
         sutraId: r.work,
         href,
         isExternal: false,
         isPrimarySource: !isTermMapped,
         cites: {
-          cbeta: `《${titleHan}》${cat?.vn ? ` (${cat.vn})` : ""} Quyển ${juan} (CBETA, ${vol}, no. ${num}${lbCite}).`,
-          apa: `${author}. (${yearStr}). ${cat?.vn || titleHan} (${titleHan}), Quyển ${juan}, ${vol}, số ${num}${lbShort ? `, tr. ${lbShort}` : ""}. Đại Tạng Kinh CBETA.`,
+          cbeta: `《${titleHan}》${cat?.vn ? `, ${cat.vn}` : ""}, Quyển ${juan} (CBETA, ${vol}, no. ${num}${lbCite}).`,
+          apa: `${author}. (${apaYearStr}). ${cat?.vn || titleHan} [${titleHan}], Quyển ${juan}, ${vol}, số ${num}${lbShort ? `, tr. ${lbShort}` : ""}. Đại Tạng Kinh CBETA.`,
           chicago: `${author}. ${cat?.vn || titleHan} [${titleHan}]. Đại Tạng Kinh CBETA, ${vol}, số ${num}, Quyển ${juan}, ${pageHuman}.`,
           bib: `@incollection{${safeBibKey},\n  title={${cat?.vn ? `${cat.vn} (${titleHan})` : titleHan}},\n  author={${author}},\n  booktitle={CBETA Chinese Electronic Tripitaka},\n  volume={${vol}},\n  number={${num}},\n  pages={${lbShort || `juan ${juan}`}},\n  year={${dynasty || "n.d."}}\n}`,
         },
@@ -281,9 +285,9 @@ async function queryCbetaOnline(
 }
 
 const SC_LANG_LABEL: Record<string, string> = {
-  vi: "Tiếng Việt (Nikāya)",
-  pli: "Pāli gốc (Mahāsaṅgīti)",
-  en: "Tiếng Anh (SuttaCentral)",
+  vi: "Tiếng Việt · Nikāya",
+  pli: "Pāli gốc · Mahāsaṅgīti",
+  en: "Tiếng Anh · SuttaCentral",
 };
 
 /**
@@ -464,21 +468,27 @@ async function querySuttaCentral(
       const title = h.heading?.title || h.name || acronym;
       const snippets = (h.highlight?.content || []).map(stripHtmlTags).filter(Boolean);
       let snippet = snippets[0] || "";
-      let score = snippet ? Math.max(scorePassageMatch(rawQuery, snippet), scorePassageMatch(c.queryUsed, snippet)) : 0;
+      let directScore = snippet ? scorePassageMatch(rawQuery, snippet) : 0;
+      let termScore = snippet && c.isMappedFallback ? scorePassageMatch(c.queryUsed, snippet) : 0;
       let segAnchor = "";
 
       // Nếu thiếu trích đoạn câu khớp và là kinh Bilara (như Dhp 273–289), lấy câu khớp trực tiếp từ Bilara
-      if ((!snippet || score < 80) && uid && idx < 5 && (h.is_bilara_text || hitLang === "pli" || hitLang === "en")) {
+      if ((!snippet || directScore < 80) && uid && idx < 5 && (h.is_bilara_text || hitLang === "pli" || hitLang === "en")) {
         const bilaraHit = await extractBilaraMatchedPassage(
           uid,
           h.author_uid || (hitLang === "pli" ? "ms" : "sujato"),
           c.isMappedFallback ? c.queryUsed : rawQuery
         );
-        if (bilaraHit && bilaraHit.score >= score) {
-          snippet = bilaraHit.snippet;
-          score = bilaraHit.score;
-          segAnchor = bilaraHit.segId.includes(":") ? bilaraHit.segId.split(":")[1] : "";
-          if (bilaraHit.verseAcronym) acronym = bilaraHit.verseAcronym;
+        if (bilaraHit) {
+          const bDirect = scorePassageMatch(rawQuery, bilaraHit.snippet);
+          const bTerm = c.isMappedFallback ? scorePassageMatch(c.queryUsed, bilaraHit.snippet) : 0;
+          if (bDirect >= directScore || (c.isMappedFallback && bTerm >= termScore)) {
+            snippet = bilaraHit.snippet;
+            directScore = Math.max(directScore, bDirect);
+            termScore = Math.max(termScore, bTerm);
+            segAnchor = bilaraHit.segId.includes(":") ? bilaraHit.segId.split(":")[1] : "";
+            if (bilaraHit.verseAcronym) acronym = bilaraHit.verseAcronym;
+          }
         }
       }
 
@@ -486,18 +496,28 @@ async function querySuttaCentral(
       if (isVi && c.isMappedFallback && uid && idx < 3) {
         const viLine = await extractViSuttaPassage(uid, rawQuery);
         if (viLine) {
-          snippet = snippet ? `${viLine} — (${snippet})` : viLine;
-          score = Math.max(score, scorePassageMatch(rawQuery, viLine));
+          snippet = snippet ? `${viLine} (${snippet})` : viLine;
+          directScore = Math.max(directScore, scorePassageMatch(rawQuery, viLine));
         }
       }
 
       if (!snippet) {
-        // Không chỉ trả tên chương mà không có điểm khớp thực
-        score = Math.max(scorePassageMatch(rawQuery, title), scorePassageMatch(c.queryUsed, title));
+        directScore = scorePassageMatch(rawQuery, title);
+        termScore = c.isMappedFallback ? scorePassageMatch(c.queryUsed, title) : 0;
         snippet = title;
       }
 
-      if (score < 30) return null;
+      // A14: Nếu chỉ khớp nhờ dịch 1 thuật ngữ sang Pāli/Anh (isMappedFallback và không khớp nguyên câu gốc),
+      // ghi "Khớp theo thuật ngữ" (matchMode: "term"), KHÔNG ghi 100%, và tính điểm tỉ lệ theo độ dài câu dán vào.
+      const isTermHit = Boolean(c.isMappedFallback && directScore < 60);
+      let score: number;
+      if (isTermHit) {
+        if (termScore < 40) return null;
+        score = Math.min(55, Math.max(25, Math.round((c.queryUsed.length / Math.max(rawQuery.trim().length, 10)) * 100)));
+      } else {
+        score = directScore;
+        if (score < 30) return null;
+      }
 
       const canReadOnSite = Boolean(uid && /^[a-z0-9._-]+$/i.test(uid));
       const internalParams = new URLSearchParams({ q: c.queryUsed });
@@ -514,22 +534,23 @@ async function querySuttaCentral(
         sourceType: "suttacentral",
         sourceBadge: `Kinh tạng Pāli · SuttaCentral (${hitLang.toUpperCase()})`,
         score,
+        matchMode: isTermHit ? "term" : "exact",
         title: `${acronym} · ${title}`,
         subtitle: `${langName}${h.heading?.division ? ` · ${h.heading.division}` : ""}`,
-        location: `Mã kinh ${acronym} (UID: ${uid || "N/A"}) · SuttaCentral`,
+        location: `Mã kinh ${acronym}, UID ${uid || "N/A"} · SuttaCentral`,
         author,
         publisher: "SuttaCentral / Kinh tạng Pāli và Nikāya",
-        year: h.is_root ? "Pāli Canon (Mahāsaṅgīti)" : "Ấn bản số SuttaCentral",
+        year: h.is_root ? "Pāli Canon, Mahāsaṅgīti" : "Ấn bản số SuttaCentral",
         isbn: `SUTTACENTRAL-${uid || acronym}-${hitLang}`,
-        matchedField: `SuttaCentral (${langName})`,
+        matchedField: isTermHit ? `Khớp theo thuật ngữ: ${c.queryUsed}` : `SuttaCentral · ${langName}`,
         snippet,
         href,
         isExternal: !canReadOnSite,
-        isPrimarySource: Boolean(h.is_root) || hitLang === "pli" || !c.isMappedFallback,
+        isPrimarySource: !isTermHit && (Boolean(h.is_root) || hitLang === "pli" || !c.isMappedFallback),
         cites: {
-          cbeta: `${acronym} (${title}), ${author}, SuttaCentral (${SC_ORIGIN}/${uid}/${hitLang}${h.author_uid ? `/${h.author_uid}` : ""}).`,
-          apa: `${author}. ${title} (${acronym}) [${langName}]. SuttaCentral. ${SC_ORIGIN}/${uid}`,
-          chicago: `${author}. "${title} (${acronym})." SuttaCentral. Truy cập từ ${SC_ORIGIN}/${uid}.`,
+          cbeta: `${acronym}, ${title}, ${author}, SuttaCentral (${SC_ORIGIN}/${uid}/${hitLang}${h.author_uid ? `/${h.author_uid}` : ""}).`,
+          apa: `${author}. ${title} [${acronym}, ${langName}]. SuttaCentral. ${SC_ORIGIN}/${uid}`,
+          chicago: `${author}. "${title} [${acronym}]." SuttaCentral. Truy cập từ ${SC_ORIGIN}/${uid}.`,
           bib: `@misc{${safeBibKey},\n  title={${title} (${acronym})},\n  author={${author}},\n  howpublished={SuttaCentral},\n  url={${SC_ORIGIN}/${uid}}\n}`,
         },
       };
@@ -543,6 +564,9 @@ async function querySuttaCentral(
 
   return {
     results: out.sort((a, b) => {
+      const aTerm = a.matchMode === "term" ? 1 : 0;
+      const bTerm = b.matchMode === "term" ? 1 : 0;
+      if (aTerm !== bTerm) return aTerm - bTerm;
       if (b.score !== a.score) return b.score - a.score;
       return (b.isPrimarySource ? 1 : 0) - (a.isPrimarySource ? 1 : 0);
     }),
@@ -599,17 +623,26 @@ export async function verifyPassageFederated(
       : Promise.resolve({ results: [], langs: [] }),
   ]);
 
+  const queryIsPali = detectPaliCharsOrTerms(query);
+  const queryIsVi = detectViChars(query) && !queryIsPali;
+
   const combined = [...scRes.results, ...cbetaMatches, ...localMatches].sort((a, b) => {
     const aTerm = a.matchMode === "term" ? 1 : 0;
     const bTerm = b.matchMode === "term" ? 1 : 0;
     if (aTerm !== bTerm) return aTerm - bTerm;
     if (b.score !== a.score) return b.score - a.score;
-    // Khi cùng điểm (VD 100%), ưu tiên nguồn gốc nguyên bản (như Dhp 277 Pāli gốc) lên trên trích dẫn tham khảo phụ
+    // Khi cùng điểm (VD 100%), ưu tiên nguồn gốc nguyên bản lên trên trích dẫn tham khảo phụ
     const pa = a.isPrimarySource ? 1 : 0;
     const pb = b.isPrimarySource ? 1 : 0;
     if (pb !== pa) return pb - pa;
-    if (a.sourceType === "suttacentral" && b.sourceType !== "suttacentral") return -1;
-    if (b.sourceType === "suttacentral" && a.sourceType !== "suttacentral") return 1;
+    if (queryIsPali) {
+      if (a.sourceType === "suttacentral" && b.sourceType !== "suttacentral") return -1;
+      if (b.sourceType === "suttacentral" && a.sourceType !== "suttacentral") return 1;
+    } else if (queryIsVi) {
+      const aLocal = a.sourceType === "book" || a.sourceType === "canon" ? 1 : 0;
+      const bLocal = b.sourceType === "book" || b.sourceType === "canon" ? 1 : 0;
+      if (bLocal !== aLocal) return bLocal - aLocal;
+    }
     return 0;
   });
 
