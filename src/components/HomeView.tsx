@@ -22,7 +22,18 @@ interface HomeViewProps {
   onListenSutra: (sutra: SutraWork) => void;
   onOpenAuth: () => void;
   adminArea?: boolean;
+  otpEnabled?: boolean;
   onOpenDict: (q: string) => void;
+}
+
+function countVnParagraphs(s: SutraWork): number {
+  const tr = s.translations[0];
+  if (!tr) return 0;
+  return Object.values(tr.paragraphs || {}).filter((p) => p?.text?.trim()).length;
+}
+
+function isFullVnTranslation(s: SutraWork): boolean {
+  return countVnParagraphs(s) >= 10;
 }
 
 export function HomeView({
@@ -39,6 +50,7 @@ export function HomeView({
   onListenSutra,
   onOpenAuth,
   adminArea = false,
+  otpEnabled = false,
   onOpenDict,
 }: HomeViewProps) {
   const [heroQuery, setHeroQuery] = useState("");
@@ -46,7 +58,8 @@ export function HomeView({
   const sutras = Object.values(db.sutras);
   const isQuangLam = (b: LibraryBook) => /Quảng Lâm/i.test(b.author);
   const quangLamBooks = db.books.filter(isQuangLam);
-  const vnTranslated = sutras.filter((s) => s.translations.length > 0).length;
+  const vnFullCount = sutras.filter(isFullVnTranslation).length;
+  const vnExcerptCount = sutras.filter((s) => !isFullVnTranslation(s) && countVnParagraphs(s) > 0).length;
 
   return (
     <div className="max-w-[1340px] w-full mx-auto px-4 py-5">
@@ -118,10 +131,13 @@ export function HomeView({
                 </div>
               </a>
               <div className="p-3.5">
-                <div className="text-[#CFB48E]">Kinh trong Kho Việt</div>
+                <div className="text-[#CFB48E]">Kinh đã dịch trọn</div>
                 <div className="text-base font-extrabold font-mono text-[#F2BE5C] mt-0.5">
-                  {vnTranslated} / {sutras.length} bộ
+                  {vnFullCount} / {sutras.length} bộ
                 </div>
+                {vnExcerptCount > 0 && (
+                  <div className="text-[11px] text-[#CFB48E] mt-0.5">({vnExcerptCount} bộ trích đoạn)</div>
+                )}
               </div>
               <div className="p-3.5">
                 <div className="text-[#CFB48E]">Đại Từ Điển (5 ngữ)</div>
@@ -159,7 +175,10 @@ export function HomeView({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              {sutras.map((s) => (
+              {sutras.map((s) => {
+                const vnParas = countVnParagraphs(s);
+                const fullVn = isFullVnTranslation(s);
+                return (
                 <article
                   key={s.id}
                   className="rounded-xl bg-white border border-[#5F3D23] hover:border-[#E0A94A] p-4 flex flex-col justify-between gap-3 shadow-xs transition"
@@ -169,9 +188,13 @@ export function HomeView({
                       <span className="font-mono font-bold px-2 py-0.5 rounded bg-[#432817] text-[#F2BE5C]">
                         {s.id} · {s.vol}
                       </span>
-                      {s.translations.length > 0 ? (
+                      {fullVn ? (
                         <span className="px-2 py-0.5 rounded-full bg-[#8E1B22]/15 text-[#F2BE5C] font-semibold text-[11px]">
                           Đã có Việt dịch
+                        </span>
+                      ) : vnParas > 0 ? (
+                        <span className="px-2 py-0.5 rounded-full bg-[#D97706]/15 text-[#F0A94B] font-semibold text-[11px]">
+                          Trích {vnParas} đoạn
                         </span>
                       ) : (
                         <span className="px-2 py-0.5 rounded-full bg-[#D97706]/15 text-[#F0A94B] font-semibold text-[11px]">
@@ -227,7 +250,8 @@ export function HomeView({
                     )}
                   </div>
                 </article>
-              ))}
+                );
+              })}
             </div>
           </section>
 
@@ -339,7 +363,8 @@ export function HomeView({
             </p>
           </div>
 
-          {/* WIDGET 1: CRIMSON BURGUNDY HEADER (like "BLOG CHÙA" in reference) — Member & OTP Status */}
+          {/* WIDGET 1: Member & OTP Status — A3: Ẩn khi OTP đang tắt */}
+          {(otpEnabled || user) && (
           <div className="rounded-xl overflow-hidden bg-white border border-[#5F3D23] shadow-xs">
             <div className="bg-[#4A1A0C] text-[#FFE7A8] px-4 py-2 font-extrabold uppercase tracking-wide text-center border-b border-[#D97706]/50">
               Hội Viên Tuệ Minh
@@ -363,7 +388,7 @@ export function HomeView({
                     onClick={onOpenAuth}
                     className="w-full py-1.5 rounded-lg border border-[#5F3D23] bg-[#2A170D] hover:border-[#E0A94A] font-semibold cursor-pointer"
                   >
-                    Đổi tài khoản / Kiểm tra quy trình OTP
+                    Tài khoản / Đăng xuất
                   </button>
                 </>
               ) : (
@@ -382,6 +407,7 @@ export function HomeView({
               )}
             </div>
           </div>
+          )}
 
           {/* TUỆ MINH ĐẠI TỪ ĐIỂN: tra cứu nhanh */}
           <div className="rounded-xl overflow-hidden bg-white border border-[#5F3D23] shadow-xs">

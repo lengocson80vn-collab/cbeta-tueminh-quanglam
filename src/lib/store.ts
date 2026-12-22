@@ -1,4 +1,5 @@
 import { createSeedDatabase, readDb, writeDb } from "@/lib/db";
+import { normalizeDatabase } from "@/lib/db-normalize";
 import { r2Request, r2WriteKeys } from "@/lib/r2";
 import type { TueMinhDatabase } from "@/types/tueminh";
 
@@ -15,7 +16,7 @@ export interface Store {
 export async function openDb(): Promise<Store> {
   const keys = r2WriteKeys();
   if (!keys) {
-    const db = readDb();
+    const db = normalizeDatabase(readDb());
     return {
       db,
       save: async () => {
@@ -33,7 +34,7 @@ export async function openDb(): Promise<Store> {
   }
   const etag = res.ok ? res.headers.get("etag")?.replace(/^W\//, "") : null;
   const stored = res.ok ? ((await res.json()) as Partial<TueMinhDatabase>) : {};
-  const db: TueMinhDatabase = { ...createSeedDatabase(), ...stored };
+  const db: TueMinhDatabase = normalizeDatabase({ ...createSeedDatabase(), ...stored });
 
   return {
     db,
@@ -57,6 +58,6 @@ export async function loadDb(): Promise<TueMinhDatabase> {
     return (await openDb()).db;
   } catch (e) {
     console.error(e);
-    return readDb();
+    return normalizeDatabase(readDb());
   }
 }

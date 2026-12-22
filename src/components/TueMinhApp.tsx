@@ -20,9 +20,11 @@ interface TueMinhAppProps {
   initialUser: MemberAccount | null;
   /** Khu quản trị /quan-tri: Kho & Dịch và Quản trị Admin. */
   adminArea?: boolean;
+  /** True chỉ khi cổng gửi OTP (Zalo ZNS / SMS) đã được cấu hình. */
+  otpEnabled?: boolean;
 }
 
-export function TueMinhApp({ initialDb, initialUser, adminArea = false }: TueMinhAppProps) {
+export function TueMinhApp({ initialDb, initialUser, adminArea = false, otpEnabled = false }: TueMinhAppProps) {
   const [db, setDb] = useState<TueMinhDatabase>(initialDb);
   const [user, setUser] = useState<MemberAccount | null>(initialUser);
   const [uiLang, setUiLang] = useState<UILang>("vi");
@@ -111,12 +113,19 @@ export function TueMinhApp({ initialDb, initialUser, adminArea = false }: TueMin
   );
 
   const sutrasList = Object.values(db.sutras);
-  const vnDone = sutrasList.filter((s) => s.translations.length > 0).length;
+  // A13: Chỉ đếm bộ đã dịch trọn (từ 10 đoạn Việt dịch trở lên; các bộ hiện tại đang ở dạng trích 1–3 đoạn)
+  const vnDone = sutrasList.filter((s) => {
+    const tr = s.translations[0];
+    if (!tr) return false;
+    const count = Object.values(tr.paragraphs || {}).filter((p) => p?.text?.trim()).length;
+    return count >= 10;
+  }).length;
 
   return (
     <div className={`min-h-screen flex flex-col ${audioTrack ? "pb-24" : ""}`}>
       <HeaderBanner
         adminArea={adminArea}
+        otpEnabled={otpEnabled}
         uiLang={uiLang}
         setUiLang={setUiLang}
         activeView={view}
@@ -143,6 +152,7 @@ export function TueMinhApp({ initialDb, initialUser, adminArea = false }: TueMin
               setView("dict");
             }}
             adminArea={adminArea}
+            otpEnabled={otpEnabled}
             db={db}
             user={user}
             onOpenSutra={openSutra}

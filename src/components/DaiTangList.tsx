@@ -170,27 +170,38 @@ export function DaiTangList({
         )}
       </p>
 
-      {loc.slice(0, so).map((m) => (
-        <a
-          key={m.id}
-          href={`/dai-tang/${m.id}?quyen=${m.juans[0] || 1}`}
-          className="flex flex-wrap items-baseline gap-2 p-3 rounded-lg border border-[#5F3D23] bg-[#2A170D] hover:border-[#E0A94A]"
-        >
-          <span className="font-mono font-bold text-[#F2BE5C]">{m.id}</span>
-          <span className="px-1.5 py-0.5 rounded bg-[#4A1A0C] text-[#FFE7A8] font-mono text-[10px]">{m.vol}</span>
-          {m.chiMucLuc && (
-            <span className="px-1.5 py-0.5 rounded bg-[#5F3D23] text-[#FFE7A8] text-[10px] font-bold">
-              CBETA Online ↗
+      {loc.length === 0 ? (
+        <div className="p-6 rounded-xl border border-[#5F3D23] bg-white text-center space-y-1.5">
+          <p className="font-bold text-[#8E1B22]">
+            Không tìm thấy bộ kinh nào khớp với “{q.trim() || "bộ lọc hiện tại"}”.
+          </p>
+          <p className="text-[#5C4028]">
+            Gợi ý: thử nhập tên kinh tiếng Việt (VD: Kinh Kim Cang, A Di Đà, Tâm Kinh, Pháp Hoa), tên dịch giả (Cưu-ma-la-thập, Huyền Trang), chữ Hán hoặc mã kinh (T0235, X0001).
+          </p>
+        </div>
+      ) : (
+        loc.slice(0, so).map((m) => (
+          <a
+            key={m.id}
+            href={`/dai-tang/${m.id}?quyen=${m.juans[0] || 1}`}
+            className="flex flex-wrap items-baseline gap-2 p-3 rounded-lg border border-[#5F3D23] bg-[#2A170D] hover:border-[#E0A94A]"
+          >
+            <span className="font-mono font-bold text-[#F2BE5C]">{m.id}</span>
+            <span className="px-1.5 py-0.5 rounded bg-[#4A1A0C] text-[#FFE7A8] font-mono text-[10px]">{m.vol}</span>
+            {m.chiMucLuc && (
+              <span className="px-1.5 py-0.5 rounded bg-[#5F3D23] text-[#FFE7A8] text-[10px] font-bold">
+                CBETA Online ↗
+              </span>
+            )}
+            <span className="han-text text-sm">{m.han}</span>
+            {m.vn && <strong>{m.vn}</strong>}
+            <span className="text-[#CFB48E] ml-auto">
+              {m.tacGia ? `${m.tacGia} · ` : ""}
+              {m.juans.length} quyển
             </span>
-          )}
-          <span className="han-text text-sm">{m.han}</span>
-          {m.vn && <strong>{m.vn}</strong>}
-          <span className="text-[#CFB48E] ml-auto">
-            {m.tacGia ? `${m.tacGia} · ` : ""}
-            {m.juans.length} quyển
-          </span>
-        </a>
-      ))}
+          </a>
+        ))
+      )}
 
       {loc.length > so && (
         <button

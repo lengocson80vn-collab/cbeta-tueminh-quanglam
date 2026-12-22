@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Headphones, Share2, Download, Quote, Bookmark, AlertCircle, Eye, Settings2, PanelLeft, PanelRight } from "lucide-react";
-import { stripDiacritics } from "@/lib/indic";
+import { hasCjk, simpToTrad, stripDiacritics } from "@/lib/indic";
+import { resolveMultilingualQuery } from "@/lib/multilingual-search";
 import type { MemberAccount, ReadMode, SutraWork, TueMinhDatabase } from "@/types/tueminh";
 
 interface ReaderViewProps {
@@ -57,6 +58,59 @@ export function ReaderView({
   const [popupInfo, setPopupInfo] = useState<{ title: string; body: string } | null>(null);
   const [reportAnchor, setReportAnchor] = useState<string | null>(null);
   const [reportDesc, setReportDesc] = useState("");
+  const [ngramState, setNgramState] = useState<{
+    loading: boolean;
+    term: string;
+    totalHits: number;
+    dynasties: { name: string; hits: number }[];
+    error?: string;
+  }>({ loading: false, term: "", totalHits: 0, dynasties: [] });
+
+  useEffect(() => {
+    if (refTab !== "ngram") return;
+    const raw = refQuery.trim();
+    if (!raw) {
+      setNgramState({ loading: false, term: "", totalHits: 0, dynasties: [] });
+      return;
+    }
+    const resolved = resolveMultilingualQuery(raw, db.dictionary);
+    const cjk = resolved.cjkQuery || (hasCjk(raw) ? simpToTrad(raw) : "");
+    if (!cjk) {
+      setNgramState({ loading: false, term: raw, totalHits: 0, dynasties: [] });
+      return;
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => {
+      setNgramState((prev) => ({ ...prev, loading: true, term: cjk, error: undefined }));
+      const sp = new URLSearchParams({ tab: "all", kieu: "thuong", q: cjk, rows: "1", withMeta: "1" });
+      fetch(`/api/cbeta-search?${sp.toString()}`, { signal: ctrl.signal })
+        .then((r) => r.json())
+        .then((d) => {
+          const dyn: { name: string; hits: number }[] = Array.isArray(d?.facets?.dynasty)
+            ? d.facets.dynasty.map((x: { dynasty?: string; hits?: number }) => ({
+                name: x.dynasty || "Chưa rõ",
+                hits: Number(x.hits || 0),
+              }))
+            : [];
+          setNgramState({
+            loading: false,
+            term: cjk,
+            totalHits: Number(d?.total_term_hits || d?.num_found || 0),
+            dynasties: dyn,
+            error: d?.error ? String(d.error) : undefined,
+          });
+        })
+        .catch((e) => {
+          if (e?.name !== "AbortError") {
+            setNgramState({ loading: false, term: cjk, totalHits: 0, dynasties: [], error: "Chưa tải được thống kê CBETA." });
+          }
+        });
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [refTab, refQuery, db.dictionary]);
 
   const activeTr = sutra.translations.find((t) => t.id === transId) || sutra.translations[0] || null;
 
@@ -641,23 +695,46 @@ export function ReaderView({
 
               {refTab === "ngram" && (
                 <div className="space-y-2.5">
-                  <div className="font-bold text-[#F2BE5C]">Biểu đồ Tần suất N-gram theo Triều đại — “{refQuery || "Bát-nhã"}”</div>
-                  {[
-                    ["Đông Hán (25–220)", 32],
-                    ["Diêu Tần (384–417)", 88],
-                    ["Nhà Đường (618–907)", 100],
-                    ["Nhà Tống (960–1279)", 64],
-                  ].map(([era, pct]) => (
-                    <div key={era as string} className="space-y-1">
-                      <div className="flex justify-between">
-                        <span>{era}</span>
-                        <span className="font-mono font-bold text-[#F2BE5C]">{(pct as number) * 10}</span>
+                  <div className="font-bold text-[#F2BE5C]">
+                    Tần suất theo Triều đại trong toàn tạng CBETA: “{refQuery || "Bát-nhã"}”
+                    {ngramState.term && ngramState.term !== refQuery.trim() && (
+                      <span className="han-text"> ({ngramState.term})</span>
+                    )}
+                  </div>
+                  {ngramState.loading ? (
+                    <div className="text-[#CFB48E]">Đang tải số liệu thật từ CBETA...</div>
+                  ) : ngramState.error ? (
+                    <div className="text-[#991B1B]">{ngramState.error}</div>
+                  ) : ngramState.dynasties.length > 0 ? (
+                    <>
+                      <div className="text-[11px] text-[#CFB48E]">
+                        Tổng cộng: <strong>{ngramState.totalHits.toLocaleString("vi-VN")}</strong> lượt xuất hiện
                       </div>
-                      <div className="h-2 rounded-full bg-[#5F3D23] overflow-hidden">
-                        <div className="h-full bg-[#8E1B22] rounded-full" style={{ width: `${pct}%` }} />
-                      </div>
+                      {(() => {
+                        const maxHits = Math.max(...ngramState.dynasties.map((d) => d.hits), 1);
+                        return ngramState.dynasties.slice(0, 10).map((item) => (
+                          <div key={item.name} className="space-y-1">
+                            <div className="flex justify-between gap-2">
+                              <span className="truncate">{item.name === "unknown" ? "Chưa rõ" : item.name}</span>
+                              <span className="font-mono font-bold text-[#F2BE5C] shrink-0">
+                                {item.hits.toLocaleString("vi-VN")}
+                              </span>
+                            </div>
+                            <div className="h-2 rounded-full bg-[#E5D3B3] overflow-hidden">
+                              <div
+                                className="h-full bg-[#8E1B22] rounded-full"
+                                style={{ width: `${Math.max(3, Math.round((item.hits / maxHits) * 100))}%` }}
+                              />
+                            </div>
+                          </div>
+                        ));
+                      })()}
+                    </>
+                  ) : (
+                    <div className="p-2.5 rounded-lg bg-[#2A170D] border border-[#5F3D23] text-[#CFB48E]">
+                      Không có dữ liệu thống kê trong CBETA cho từ khóa “{refQuery || ""}”.
                     </div>
-                  ))}
+                  )}
                 </div>
               )}
 

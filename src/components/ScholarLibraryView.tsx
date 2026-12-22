@@ -61,7 +61,7 @@ export function ScholarLibraryView({
   const [libTopic, setLibTopic] = useState("all");
   const [activeBookId, setActiveBookId] = useState<string | null>(initialBookId);
   const [bookSearch, setBookSearch] = useState("");
-  const [bookEyeCare, setBookEyeCare] = useState(false);
+  const [bookTheme, setBookTheme] = useState<"cream" | "white" | "dark">("cream");
   const [citeBookModal, setCiteBookModal] = useState<{ book: LibraryBook; page?: number } | null>(null);
 
   // Upload book form
@@ -452,9 +452,9 @@ export function ScholarLibraryView({
 
                       {/* Scholarly Bibliographic Grid */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                        <div className="p-2.5 rounded-lg bg-[#432817]/60 border border-[#E0A94A]/25">
-                          <div className="text-[#CFB48E]">Vị trí chính xác (Số trang / Cột / Dòng)</div>
-                          <div className="font-bold text-[#F2BE5C] mt-0.5">{m.location}</div>
+                        <div className="p-2.5 rounded-lg bg-[#FFF8EB] border border-[#D4B47C] text-[#23150B]">
+                          <div className="text-[#6B4A2E] font-medium">Vị trí chính xác (Số trang / Cột / Dòng)</div>
+                          <div className="font-bold text-[#8E1B22] mt-0.5">{m.location}</div>
                         </div>
                         <div className="p-2.5 rounded-lg bg-[#2A170D] border border-[#5F3D23]">
                           <div className="text-[#CFB48E]">Tác giả / Dịch giả</div>
@@ -663,15 +663,29 @@ export function ScholarLibraryView({
                   placeholder="Tìm trang trong sách..."
                   className="w-40 px-2.5 py-1 rounded border border-[#5F3D23] bg-[#2A170D]"
                 />
-                <button
-                  type="button"
-                  onClick={() => setBookEyeCare((v) => !v)}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded border cursor-pointer ${
-                    bookEyeCare ? "bg-[#3A2415] border-[#D97706] font-bold" : "bg-[#2A170D] border-[#5F3D23]"
-                  }`}
-                >
-                  <Eye className="w-3.5 h-3.5" /> Giấy cổ
-                </button>
+                <div className="inline-flex items-center rounded border border-[#D4B47C] bg-[#FAF4E8] p-0.5 text-xs">
+                  {(
+                    [
+                      ["cream", "Giấy kem"],
+                      ["white", "Trắng tinh"],
+                      ["dark", "Ban đêm"],
+                    ] as const
+                  ).map(([val, lbl]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => setBookTheme(val)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded font-semibold cursor-pointer ${
+                        bookTheme === val
+                          ? "bg-[#8E1B22] text-white shadow-xs"
+                          : "text-[#4A250E] hover:bg-[#EFE2C6]"
+                      }`}
+                    >
+                      {val === "cream" && <Eye className="w-3.5 h-3.5" />}
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
                 <button
                   type="button"
                   onClick={() => onListenBook(activeBook)}
@@ -725,8 +739,12 @@ export function ScholarLibraryView({
               </aside>
 
               <div
-                className={`lg:col-span-9 rounded-xl border border-[#5F3D23] p-5 sm:p-7 space-y-5 ${
-                  bookEyeCare ? "eye-care-surface" : "bg-white"
+                className={`lg:col-span-9 rounded-xl border p-4 sm:p-7 space-y-5 ${
+                  bookTheme === "dark"
+                    ? "bg-[#1C1410] border-[#4A3525] text-[#F5EAD6]"
+                    : bookTheme === "white"
+                      ? "bg-[#FFFFFF] border-[#E0CFA9] text-[#1E140C]"
+                      : "bg-[#FAF3E3] border-[#DFC9A4] text-[#23150B]"
                 }`}
               >
                 {activeBook.pages
@@ -739,24 +757,50 @@ export function ScholarLibraryView({
                     <article
                       key={pg.page}
                       data-book-page={pg.page}
-                      className="rounded-xl p-5 border border-[#5F3D23] bg-[#2A170D]/70 space-y-2.5"
+                      className={`rounded-xl p-4 sm:p-5 border space-y-2.5 ${
+                        bookTheme === "dark"
+                          ? "bg-[#261B15] border-[#4F3928] text-[#F5EAD6]"
+                          : bookTheme === "white"
+                            ? "bg-[#FCFBF8] border-[#E6DAC2] text-[#1E140C]"
+                            : "bg-[#FFFDF7] border-[#E3D1AE] text-[#23150B]"
+                      }`}
                     >
-                      <div className="flex flex-wrap justify-between items-center gap-2 pb-2 border-b border-[#5F3D23]">
-                        <strong className="text-[#F2BE5C]">{pg.chapter}</strong>
+                      <div
+                        className={`flex flex-wrap justify-between items-center gap-2 pb-2 border-b ${
+                          bookTheme === "dark" ? "border-[#4F3928]" : "border-[#E6D5B4]"
+                        }`}
+                      >
+                        <strong className={bookTheme === "dark" ? "text-[#F5C663]" : "text-[#8E1B22]"}>
+                          {pg.chapter}
+                        </strong>
                         <div className="flex items-center gap-2">
-                          <span className="font-mono px-2 py-0.5 rounded bg-white border border-[#5F3D23]">
+                          <span
+                            className={`font-mono px-2 py-0.5 rounded border text-xs ${
+                              bookTheme === "dark"
+                                ? "bg-[#1C1410] border-[#5F432E] text-[#E6D3B3]"
+                                : "bg-[#FAF4E8] border-[#D4B47C] text-[#4A250E]"
+                            }`}
+                          >
                             Trang {pg.page} / {activeBook.totalPages}
                           </span>
                           <button
                             type="button"
                             onClick={() => setCiteBookModal({ book: activeBook, page: pg.page })}
-                            className="text-[#F2BE5C] font-bold hover:underline cursor-pointer"
+                            className={`font-bold hover:underline cursor-pointer text-xs ${
+                              bookTheme === "dark" ? "text-[#F5C663]" : "text-[#8E1B22]"
+                            }`}
                           >
                             Trích dẫn trang này
                           </button>
                         </div>
                       </div>
-                      <p className="sutra-serif text-sm sm:text-base leading-loose">{pg.text}</p>
+                      <p
+                        className={`sutra-serif text-base leading-loose whitespace-pre-line ${
+                          bookTheme === "dark" ? "text-[#F5EAD6]" : "text-[#23150B]"
+                        }`}
+                      >
+                        {pg.text}
+                      </p>
                     </article>
                   ))}
               </div>

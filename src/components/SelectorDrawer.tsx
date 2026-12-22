@@ -34,6 +34,8 @@ export function SelectorDrawer({
   const [volFrom, setVolFrom] = useState("");
   const [volTo, setVolTo] = useState("");
   const [gotoPaste, setGotoPaste] = useState("CBETA, T08, no. 235, p. 749c20");
+  const [gotoError, setGotoError] = useState<string | null>(null);
+  const [gotoLoading, setGotoLoading] = useState(false);
   const [muc, setMuc] = useState<MucKinh[]>(cachedMuc || []);
   const [loadingMuc, setLoadingMuc] = useState(false);
 
@@ -200,25 +202,37 @@ export function SelectorDrawer({
       <div className="p-4 text-[#CFB48E]">Chưa có bộ kinh nào trong mục này.</div>
     );
 
-  const handleGotoSubmit = (e: React.FormEvent) => {
+  const handleGotoSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const raw = gotoPaste.trim();
-    const m = raw.match(/([A-Z]+)\d+(?:n|,\s*no\.\s*)([A-Za-z]?\d+[A-Za-z]?)/i);
-    if (m) {
-      const canon = m[1].toUpperCase();
-      const so = m[2];
-      const padded = /^\d/.test(so) ? so.replace(/^\d+/, (d) => d.padStart(4, "0")) : so;
-      const sid = canon + padded;
-      if (sutraMap.has(sid)) {
-        onSelectSutra(sid);
-        onClose();
-        return;
-      }
-      window.location.href = `/dai-tang/${sid}`;
+    if (!raw) {
+      setGotoError("Vui lòng nhập mã kinh hoặc câu trích dẫn CBETA.");
       return;
     }
-    onSelectSutra("T0235");
-    onClose();
+    setGotoError(null);
+    setGotoLoading(true);
+    try {
+      const res = await fetch(`/api/cbeta-goto?q=${encodeURIComponent(raw)}`);
+      const data = await res.json();
+      if (!res.ok || data.error || !data.work) {
+        setGotoError(data.error || "Mã không hợp lệ. Ví dụ đúng: CBETA, T02, no. 99, p. 66c25 hoặc T08n0235_p0749c20.");
+        return;
+      }
+      const localSutra = sutraMap.get(data.work);
+      if (localSutra && data.lb) {
+        const matchedPara = localSutra.paragraphs.find((p) => p.anchor === data.lb);
+        if (matchedPara) {
+          onSelectSutra(data.work, matchedPara.id);
+          onClose();
+          return;
+        }
+      }
+      window.location.href = data.href || `/dai-tang/${data.work}?quyen=${data.juan || 1}${data.lb ? `#${data.lb}` : ""}`;
+    } catch {
+      setGotoError("Không thể kiểm tra mã CBETA lúc này. Vui lòng thử lại.");
+    } finally {
+      setGotoLoading(false);
+    }
   };
 
   return (
@@ -395,17 +409,33 @@ export function SelectorDrawer({
             {mode === "goto" && (
               <div className="space-y-3">
                 <form onSubmit={handleGotoSubmit} className="p-3.5 rounded-lg border border-[#E0A94A]/40 bg-[#432817] space-y-2">
-                  <div className="font-bold text-[#F2BE5C]">Kiểu 1: Dán trực tiếp mã dòng hoặc câu trích dẫn CBETA (hỗ trợ cả 22 tạng)</div>
-                  <div className="flex gap-2">
+                  <div className="font-bold text-[#F2BE5C]">Dán mã trích dẫn, mã dòng hoặc mã kinh CBETA (hỗ trợ cả 26 tạng)</div>
+                  <div className="text-[11px] text-[#CFB48E]">
+                    Ví dụ: <code>CBETA, T02, no. 99, p. 66c25</code> · <code>T08n0235_p0749c20</code> · <code>T0099 q10</code>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
                     <input
                       value={gotoPaste}
-                      onChange={(e) => setGotoPaste(e.target.value)}
-                      className="flex-1 px-2.5 py-1.5 rounded bg-white border border-[#5F3D23] font-mono"
+                      onChange={(e) => {
+                        setGotoPaste(e.target.value);
+                        if (gotoError) setGotoError(null);
+                      }}
+                      placeholder="CBETA, T02, no. 99, p. 66c25"
+                      className="flex-1 min-w-[200px] px-2.5 py-2 rounded bg-white border border-[#5F3D23] font-mono text-[#23150B]"
                     />
-                    <button type="submit" className="px-4 py-1.5 rounded bg-[#8E1B22] text-white font-semibold cursor-pointer">
-                      Đi tới
+                    <button
+                      type="submit"
+                      disabled={gotoLoading}
+                      className="px-4 py-2 rounded bg-[#8E1B22] hover:bg-[#70141A] disabled:opacity-60 text-white font-semibold cursor-pointer"
+                    >
+                      {gotoLoading ? "Đang tìm..." : "Đi tới"}
                     </button>
                   </div>
+                  {gotoError && (
+                    <div role="alert" className="p-2.5 rounded-lg bg-[#FDF2F2] border border-[#DC2626] text-[#991B1B] font-semibold">
+                      {gotoError}
+                    </div>
+                  )}
                 </form>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <button
@@ -427,7 +457,7 @@ export function SelectorDrawer({
                     }}
                     className="p-3 text-left rounded-lg bg-[#2A170D] border border-[#5F3D23] hover:border-[#E0A94A] cursor-pointer"
                   >
-                    <div className="font-mono font-bold text-[#F2BE5C]">T01, no. 1, p. 0001b03</div>
+                    <div className="font-mono font-bold text-[#F2BE5C]">T01, no. 1, p. 1b12</div>
                     <div className="font-semibold">Kinh Trường A-hàm Q.1 · Đối chiếu DN 14</div>
                   </button>
                 </div>

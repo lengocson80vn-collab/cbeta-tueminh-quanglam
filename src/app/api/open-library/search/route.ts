@@ -6,14 +6,55 @@ const UA = "TueMinh-CBETA/1.0 (https://quanglam.net; non-profit Buddhist digital
 
 function stripTags(s: string): string {
   return String(s || "")
-    .replace(/<[^>]+>/g, "")
+    .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/gi, " ")
     .replace(/&amp;/gi, "&")
     .replace(/&lt;/gi, "<")
     .replace(/&gt;/gi, ">")
     .replace(/&quot;/gi, '"')
+    // A4: Loại bỏ mã số nội bộ (urn:, oclc:, id:, call number) dính vào mô tả
+    .replace(/\b(?:urn:[a-z0-9:_-]+|oclc[:\s]*\d+|lccn[:\s]*[a-z0-9-]+|ark:\/[^\s]+|access-restricted-item[^\s]*)\b/gi, " ")
+    .replace(/^\s*(?:\d{4,}|\[\d+\]|ID[:\s]*[A-Za-z0-9_-]+)\s*[-:·]?\s*/i, "")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+const LANG_NAME_VI: Record<string, string> = {
+  vi: "Tiếng Việt",
+  vie: "Tiếng Việt",
+  vietnamese: "Tiếng Việt",
+  en: "Tiếng Anh",
+  eng: "Tiếng Anh",
+  english: "Tiếng Anh",
+  zh: "Hán văn",
+  chi: "Hán văn",
+  zho: "Hán văn",
+  chinese: "Hán văn",
+  fr: "Tiếng Pháp",
+  fre: "Tiếng Pháp",
+  fra: "Tiếng Pháp",
+  french: "Tiếng Pháp",
+  de: "Tiếng Đức",
+  ger: "Tiếng Đức",
+  deu: "Tiếng Đức",
+  ja: "Tiếng Nhật",
+  jpn: "Tiếng Nhật",
+  pi: "Tiếng Pāli",
+  pli: "Tiếng Pāli",
+  sa: "Tiếng Phạn",
+  san: "Tiếng Phạn",
+};
+
+function formatLangVi(raw: unknown, fallback: string): string {
+  const arr = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  const mapped: string[] = [];
+  for (const item of arr) {
+    const key = String(item || "").trim().toLowerCase();
+    if (!key) continue;
+    const vi = LANG_NAME_VI[key] || String(item).trim();
+    if (!mapped.includes(vi)) mapped.push(vi);
+  }
+  return mapped.slice(0, 2).join(", ") || fallback;
 }
 
 function firstStr(v: unknown, fallback = ""): string {
@@ -83,8 +124,12 @@ async function searchInternetArchive(q: string, lang: string, limit: number): Pr
       const title = firstStr(d.title, id);
       const author = firstStr(d.creator, "Khuyết danh / Nhiều tác giả");
       const publisher = firstStr(d.publisher, "Internet Archive");
-      const year = firstStr(d.year || (d.date ? String(d.date).slice(0, 4) : ""), "Chưa rõ");
-      const language = firstStr(d.language, lang === "vi" ? "Tiếng Việt" : lang === "zh" ? "Tiếng Trung" : "Đa ngữ");
+      const yearRaw = firstStr(d.year || (d.date ? String(d.date).slice(0, 4) : ""), "");
+      const year = /^\d{4}$/.test(yearRaw) ? yearRaw : "";
+      const language = formatLangVi(
+        d.language,
+        lang === "vi" ? "Tiếng Việt" : lang === "zh" ? "Hán văn" : lang === "en" ? "Tiếng Anh" : "Đa ngữ"
+      );
       const desc = stripTags(firstStr(d.description, "")).slice(0, 260);
       const topic = firstStr(d.subject, "Thư viện Mở Internet Archive");
       return {
@@ -98,7 +143,7 @@ async function searchInternetArchive(q: string, lang: string, limit: number): Pr
         language,
         isbn: `ARCHIVE-${id}`,
         topic,
-        summary: desc || "Ấn phẩm số hóa từ Internet Archive — hỗ trợ đọc lật trang trực tiếp trên trình đọc BookReader.",
+        summary: desc || "Ấn phẩm số hóa từ Internet Archive, hỗ trợ đọc lật trang trực tiếp trên trình đọc BookReader.",
         coverUrl: `https://archive.org/services/img/${encodeURIComponent(id)}`,
         readableMode: "archive-embed",
         readKey: id,
@@ -145,17 +190,17 @@ async function searchWikisource(
     return {
       id: `${source}:${h.pageid}`,
       source,
-      sourceLabel: wikiLang === "vi" ? "Wikisource Việt (Toàn văn)" : "Wikisource Trung (Toàn văn)",
+      sourceLabel: wikiLang === "vi" ? "Wikisource Việt" : "Wikisource Trung",
       title: h.title,
       author: wikiLang === "vi" ? "Tư liệu Wikisource Tiếng Việt" : "Tư liệu Wikisource Tiếng Trung",
-      publisher: wikiLang === "vi" ? "Wikisource Tiếng Việt (Public Domain)" : "Wikisource Tiếng Trung (Public Domain)",
-      year: "Phạm vi công cộng",
+      publisher: wikiLang === "vi" ? "Wikisource Tiếng Việt" : "Wikisource Tiếng Trung",
+      year: "",
       language: wikiLang === "vi" ? "Tiếng Việt" : "Hán văn",
       isbn: `WIKISOURCE-${wikiLang.toUpperCase()}-${h.pageid}`,
       topic: wikiLang === "vi" ? "Văn bản Phật học Tiếng Việt" : "Kinh Luận Hán văn",
       summary: cleanSnippet
         ? `${cleanSnippet}...`
-        : "Văn bản phạm vi công cộng từ Wikisource — hỗ trợ đọc trực tiếp trên giao diện Giấy cổ và nghe Sách nói.",
+        : "Văn bản từ Wikisource, hỗ trợ đọc trực tiếp trên giao diện Giấy cổ và nghe Sách nói.",
       readableMode: "wikisource",
       readKey: h.title,
       externalUrl: `https://${host}/wiki/${encodedTitle}`,
@@ -212,12 +257,12 @@ async function searchOpenLibrary(q: string, limit: number): Promise<OpenLibraryB
         title: String(d.title),
         author: (d.author_name || []).slice(0, 2).join(", ") || "Chưa rõ tác giả",
         publisher: d.publisher?.[0] || "Open Library",
-        year: d.first_publish_year ? String(d.first_publish_year) : "Chưa rõ",
-        language: (d.language || []).slice(0, 2).join(", ").toUpperCase() || "Đa ngữ",
+        year: d.first_publish_year ? String(d.first_publish_year) : "",
+        language: formatLangVi(d.language, "Đa ngữ"),
         isbn,
         topic: d.subject?.[0] || "Thư mục Phật học Quốc tế",
         summary: subjects
-          ? `Chủ đề: ${subjects}. ${canEmbedIa ? "Có sẵn bản số hóa đọc trực tiếp qua Internet Archive." : "Hồ sơ thư mục chuẩn ISBN hỗ trợ xuất trích dẫn APA / Chicago / BibTeX."}`
+          ? `Chủ đề: ${subjects}. ${canEmbedIa ? "Có sẵn bản số hóa đọc trực tiếp qua Internet Archive." : "Hồ sơ thư mục chuẩn ISBN hỗ trợ xuất trích dẫn APA, Chicago, BibTeX."}`
           : "Hồ sơ thư mục sách từ Open Library hỗ trợ trích dẫn học thuật chuẩn ISBN.",
         coverUrl,
         readableMode: canEmbedIa ? "archive-embed" : "metadata-only",

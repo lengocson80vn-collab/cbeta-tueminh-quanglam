@@ -32,6 +32,8 @@
    Giữ nguyên màu đỏ nâu / vàng kim trên banner (.buddhist-banner-bg) và nút đỏ (#8E1B22).
    ============================================================================ */
 .bg-\[\#2A170D\],
+.bg-\[\#2A170D\]\/70,
+.bg-\[\#2A170D\]\/60,
 .bg-\[\#3A1E10\] {
   background-color: #FAF4E8 !important;
 }
@@ -44,12 +46,19 @@
 
 .bg-\[\#432817\],
 .bg-\[\#432817\]\/70,
+.bg-\[\#432817\]\/60,
 .bg-\[\#432817\]\/50,
 .bg-\[\#432817\]\/40 {
   background-color: #F2E6CE !important;
 }
 
+.bg-\[\#3A2415\] {
+  background-color: #F3DEC0 !important;
+  color: #4A1A0C !important;
+}
+
 .hover\:bg-\[\#432817\]:hover,
+.hover\:bg-\[\#432817\]\/60:hover,
 .hover\:bg-\[\#432817\]\/50:hover,
 .hover\:bg-\[\#432817\]\/40:hover,
 .hover\:bg-\[\#2A170D\]:hover {

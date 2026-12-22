@@ -19,6 +19,7 @@ interface HeaderBannerProps {
   repoBadge: string;
   socialQueueCount: number;
   adminArea?: boolean;
+  otpEnabled?: boolean;
 }
 
 export function HeaderBanner({
@@ -33,6 +34,7 @@ export function HeaderBanner({
   repoBadge,
   socialQueueCount,
   adminArea = false,
+  otpEnabled = false,
 }: HeaderBannerProps) {
   const [headerQuery, setHeaderQuery] = useState("");
   const t = I18N[uiLang] || I18N.vi;
@@ -133,16 +135,18 @@ export function HeaderBanner({
               <option value="en">🌐 English</option>
             </select>
 
-            <button
-              type="button"
-              onClick={onOpenAuth}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#B45309] hover:bg-[#92400E] border border-[#F5C663]/50 text-white text-xs font-semibold shadow-sm transition cursor-pointer"
-            >
-              {user ? <UserCheck className="w-3.5 h-3.5 text-[#FFE7A8]" /> : <LogIn className="w-3.5 h-3.5" />}
-              <span className="max-w-[140px] truncate">
-                {user ? `${user.name} (${user.role === "admin" ? "Admin" : "Hội viên"})` : t.btn_login}
-              </span>
-            </button>
+            {(otpEnabled || user) && (
+              <button
+                type="button"
+                onClick={onOpenAuth}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#B45309] hover:bg-[#92400E] border border-[#F5C663]/50 text-white text-xs font-semibold shadow-sm transition cursor-pointer"
+              >
+                {user ? <UserCheck className="w-3.5 h-3.5 text-[#FFE7A8]" /> : <LogIn className="w-3.5 h-3.5" />}
+                <span className="max-w-[140px] truncate">
+                  {user ? `${user.name} (${user.role === "admin" ? "Admin" : "Hội viên"})` : t.btn_login}
+                </span>
+              </button>
+            )}
           </div>
         </div>
       </div>

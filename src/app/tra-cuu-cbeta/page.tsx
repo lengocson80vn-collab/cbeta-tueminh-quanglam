@@ -129,9 +129,20 @@ export default async function TraCuuPage({ searchParams }: { searchParams: Promi
         <p className="text-[#CFB48E]">
           Hỗ trợ gõ chữ Hán Phồn thể, Giản thể (tự chuyển Phồn thể), hoặc thuật ngữ Tiếng Việt, Pāli, Phạn (IAST / Devanāgarī), Tiếng Anh (tự ánh xạ sang chữ Hán để tra toàn tạng CBETA).
         </p>
-        {q && qCbeta !== q && (
-          <p className="text-xs text-[#F2BE5C]">
-            Đã tự động chuyển “{q}” → <strong className="han-text text-[#FFE7A8]">{qCbeta}</strong> để tra cứu toàn tạng CBETA.
+        {((q && qCbeta !== q) || (q2 && q2Cbeta !== q2)) && (
+          <p className="text-xs text-[#7D181E] font-semibold">
+            Đã chuyển sang chữ Hán để tra CBETA:
+            {q && qCbeta !== q && (
+              <>
+                {" "}Ô 1 “{q}” → <strong className="han-text text-[#8E1B22]">{qCbeta}</strong>
+              </>
+            )}
+            {q && qCbeta !== q && q2 && q2Cbeta !== q2 ? " ·" : ""}
+            {q2 && q2Cbeta !== q2 && (
+              <>
+                {" "}Ô 2 “{q2}” → <strong className="han-text text-[#8E1B22]">{q2Cbeta}</strong>
+              </>
+            )}
           </p>
         )}
       </form>

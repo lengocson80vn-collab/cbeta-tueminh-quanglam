@@ -874,28 +874,50 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
         )}
 
         {mode === "near" && (
-          <div className="flex flex-wrap gap-2 items-center">
-            <input
-              value={near1}
-              onChange={(e) => setNear1(e.target.value)}
-              placeholder="Từ 1 (Việt/Hán/Pāli/Phạn/Anh)"
-              className="px-3 py-1.5 rounded border border-[#5F3D23]"
-            />
-            <span className="font-mono font-bold text-[#F2BE5C]">NEAR /</span>
-            <input
-              type="number"
-              min={1}
-              max={30}
-              value={nearDist}
-              onChange={(e) => setNearDist(Number(e.target.value) || 12)}
-              className="w-20 px-2 py-1.5 rounded border border-[#5F3D23] font-mono"
-            />
-            <input
-              value={near2}
-              onChange={(e) => setNear2(e.target.value)}
-              placeholder="Từ 2 (Việt/Hán/Pāli/Phạn/Anh)"
-              className="px-3 py-1.5 rounded border border-[#5F3D23]"
-            />
+          <div className="space-y-2">
+            <div className="flex flex-wrap gap-2 items-center">
+              <input
+                value={near1}
+                onChange={(e) => setNear1(e.target.value)}
+                placeholder="Từ 1 (Việt/Hán/Pāli/Phạn/Anh)"
+                className="flex-1 min-w-[140px] px-3 py-1.5 rounded border border-[#5F3D23]"
+              />
+              <span className="font-mono font-bold text-[#F2BE5C]">NEAR /</span>
+              <input
+                type="number"
+                min={1}
+                max={30}
+                value={nearDist}
+                onChange={(e) => setNearDist(Number(e.target.value) || 12)}
+                className="w-20 px-2 py-1.5 rounded border border-[#5F3D23] font-mono"
+              />
+              <input
+                value={near2}
+                onChange={(e) => setNear2(e.target.value)}
+                placeholder="Từ 2 (Việt/Hán/Pāli/Phạn/Anh)"
+                className="flex-1 min-w-[140px] px-3 py-1.5 rounded border border-[#5F3D23]"
+              />
+            </div>
+            {(near1.trim() || near2.trim()) && (() => {
+              const r1 = resolveMultilingualQuery(near1, db.dictionary);
+              const r2 = resolveMultilingualQuery(near2, db.dictionary);
+              const c1 = crossLang ? r1.cjkQuery : hasCjk(near1) ? simpToTrad(near1.trim()) : "";
+              const c2 = crossLang ? r2.cjkQuery : hasCjk(near2) ? simpToTrad(near2.trim()) : "";
+              return (
+                <div className="p-2 rounded-lg bg-[#FFF8EB] border border-[#DFC9A4] text-[#4A250E] flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                  <span className="font-bold text-[#8E1B22]">Chữ Hán tra CBETA:</span>
+                  <span>
+                    Ô 1 “{near1.trim() || "…"}” →{" "}
+                    {c1 ? <strong className="han-text text-[#8E1B22]">{c1}</strong> : <em className="text-[#8A6D53]">chưa có ánh xạ Hán</em>}
+                  </span>
+                  <span>·</span>
+                  <span>
+                    Ô 2 “{near2.trim() || "…"}” →{" "}
+                    {c2 ? <strong className="han-text text-[#8E1B22]">{c2}</strong> : <em className="text-[#8A6D53]">chưa có ánh xạ Hán</em>}
+                  </span>
+                </div>
+              );
+            })()}
           </div>
         )}
 

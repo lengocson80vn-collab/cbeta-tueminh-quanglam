@@ -111,6 +111,15 @@ const BUDDHIST_COMPOUNDS: [string, string][] = [
   ["中觀", "trung quán"],
   ["止觀", "chỉ quán"],
   ["觀照", "quán chiếu"],
+  ["花林窟", "hoa lâm quật"],
+  ["花林堂", "hoa lâm đường"],
+  ["揭帝", "yết đế"],
+  ["般羅", "ba la"],
+  ["莎婆訶", "ta bà ha"],
+  ["恐怖", "khủng bố"],
+  ["究竟", "cứu cánh"],
+  ["薩埵", "tát đỏa"],
+  ["三藐", "tam miệu"],
   ["修行", "tu hành"],
   ["行深", "hành thâm"],
   ["行者", "hành giả"],
@@ -118,8 +127,46 @@ const BUDDHIST_COMPOUNDS: [string, string][] = [
   ["菩薩行", "bồ tát hạnh"],
 ];
 
-/** Chữ đơn ưu tiên âm Phật học (bổ sung / chỉnh âm so với Unihan). */
+/** Chữ đơn ưu tiên âm Hán Việt chuẩn Phật học (bổ sung / chỉnh âm chuẩn). */
 const BUDDHIST_SINGLE: Record<string, string> = {
+  "帝": "đế",
+  "垢": "cấu",
+  "死": "tử",
+  "眼": "nhãn",
+  "乃": "nãi",
+  "子": "tử",
+  "迦": "ca",
+  "二": "nhị",
+  "未": "vị",
+  "每": "mỗi",
+  "又": "hựu",
+  "藉": "tạ",
+  "愈": "dũ",
+  "鏡": "kính",
+  "茫": "mang",
+  "唯": "duy",
+  "更": "cánh",
+  "爾": "nhĩ",
+  "受": "thụ",
+  "異": "dị",
+  "鼻": "tị",
+  "夢": "mộng",
+  "虛": "hư",
+  "祖": "tổ",
+  "脫": "thoát",
+  "猶": "do",
+  "濟": "tế",
+  "侍": "thị",
+  "循": "tuần",
+  "聞": "văn",
+  "況": "huống",
+  "謂": "vị",
+  "妄": "vọng",
+  "豈": "khởi",
+  "詮": "thuyên",
+  "浩": "hạo",
+  "悟": "ngộ",
+  "但": "đãn",
   "薩": "tát",
   "蘊": "uẩn",
   "行": "hành",
@@ -136,7 +183,6 @@ const BUDDHIST_SINGLE: Record<string, string> = {
   "著": "trước",
   "相": "tướng",
   "解": "giải",
-  "受": "thọ",
   "性": "tánh",
   "生": "sinh",
   "正": "chánh",
@@ -231,6 +277,17 @@ const BUDDHIST_SINGLE: Record<string, string> = {
   "念": "niệm",
   "戒": "giới",
   "定": "định",
+  "怖": "bố",
+  "埵": "đỏa",
+  "藐": "miệu",
+  "莎": "ta",
+  "罣": "quái",
+  "揭": "yết",
+  "戱": "hí",
+  "鉢": "bát",
+  "脩": "tu",
+  "閑": "nhàn",
+  "恒": "hằng",
 };
 
 const PUNCT_MAP: Record<string, string> = {
@@ -250,14 +307,26 @@ const PUNCT_MAP: Record<string, string> = {
   "　": " ",
 };
 
-function convertToHanViet(text: string): string {
+const CJK_RE = /[\u3400-\u9fff\u{20000}-\u{2fa1f}]/u;
+
+function capitalizeSentences(s: string): string {
+  return s.replace(/(^|[.!?]\s+|[“‘]\s*)([a-zàáảãạăắằẳẵặâấầẩẫậèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵđ])/gu, (_, pre: string, ch: string) => {
+    return pre + ch.toLocaleUpperCase("vi-VN");
+  });
+}
+
+function convertToHanViet(text: string, missingSet: Set<string>): string {
+  const trimmed = text.trim();
+  // Không phiên âm dòng số hiệu tiếng Anh hoặc dòng không có chữ Hán (VD: "No. 251 [Nos. 250, 252-255]")
+  if (!trimmed || !CJK_RE.test(trimmed)) return "";
+
   const tokens: string[] = [];
   let i = 0;
-  while (i < text.length) {
+  while (i < trimmed.length) {
     // 1. Khớp cụm từ Phật học dài nhất trước
     let matchedCompound = false;
     for (const [han, hv] of BUDDHIST_COMPOUNDS) {
-      if (text.startsWith(han, i)) {
+      if (trimmed.startsWith(han, i)) {
         tokens.push(hv);
         i += han.length;
         matchedCompound = true;
@@ -266,30 +335,37 @@ function convertToHanViet(text: string): string {
     }
     if (matchedCompound) continue;
 
-    const ch = text[i];
+    // Xử lý surrogate pair cho chữ Hán mở rộng (Ext B..F)
+    const cp = trimmed.codePointAt(i)!;
+    const ch = String.fromCodePoint(cp);
+    const step = ch.length;
+
     if (PUNCT_MAP[ch]) {
       if (tokens.length) tokens[tokens.length - 1] += PUNCT_MAP[ch];
       else tokens.push(PUNCT_MAP[ch]);
-      i++;
+      i += step;
       continue;
     }
 
     const single = BUDDHIST_SINGLE[ch] || UNIHAN_HV[ch];
     if (single) {
       tokens.push(single);
-    } else if (/[\u3400-\u9fff]/.test(ch)) {
+    } else if (CJK_RE.test(ch)) {
+      missingSet.add(ch);
       tokens.push(ch);
     } else if (ch.trim()) {
       tokens.push(ch);
     }
-    i++;
+    i += step;
   }
-  return tokens
+
+  const joined = tokens
     .join(" ")
     .replace(/\s+([,.;:?!’”)])/g, "$1")
     .replace(/([“‘(])\s+/g, "$1")
     .replace(/\s{2,}/g, " ")
     .trim();
+  return capitalizeSentences(joined);
 }
 
 export async function POST(req: Request) {
@@ -297,9 +373,10 @@ export async function POST(req: Request) {
     const body = await req.json();
     const lines = Array.isArray(body?.lines) ? (body.lines as unknown[]) : [];
     const safeLines = lines.slice(0, 1500).map((x) => String(x || ""));
-    const readings = safeLines.map(convertToHanViet);
-    return NextResponse.json({ readings });
+    const missingSet = new Set<string>();
+    const readings = safeLines.map((line) => convertToHanViet(line, missingSet));
+    return NextResponse.json({ readings, missingChars: Array.from(missingSet) });
   } catch {
-    return NextResponse.json({ error: "Không chuyển đổi được phiên âm Hán–Việt." }, { status: 400 });
+    return NextResponse.json({ error: "Không chuyển đổi được phiên âm Hán Việt." }, { status: 400 });
   }
 }

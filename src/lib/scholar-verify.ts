@@ -58,7 +58,14 @@ interface ScRawHit {
   url?: string | null;
   is_root?: boolean | null;
   is_article?: boolean | null;
+  is_bilara_text?: boolean | null;
   highlight?: { content?: string[] };
+}
+
+interface BilaraPayload {
+  root_text?: Record<string, string>;
+  translation_text?: Record<string, string>;
+  keys_order?: string[];
 }
 
 function cbetaHeaders(): Record<string, string> {
@@ -104,16 +111,29 @@ function cleanCjkOnly(s: string): string {
   return simpToTrad(s).replace(/[^\u3400-\u9fff]/g, "");
 }
 
+/** A14: Làm sạch tên tác giả từ CBETA, bỏ mã A000123 và mọi cặp ngoặc rỗng () / （）. */
+function cleanAuthorName(raw: string): string {
+  return String(raw || "")
+    .replace(/A\d+/g, "")
+    .replace(/\(\s*\)/g, "")
+    .replace(/（\s*）/g, "")
+    .replace(/,\s*,/g, ",")
+    .replace(/\s+/g, " ")
+    .replace(/^[,;\s]+|[,;\s]+$/g, "")
+    .trim();
+}
+
 function detectViChars(s: string): boolean {
   return /[ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]/i.test(s);
 }
 
 function detectPaliCharsOrTerms(s: string): boolean {
   if (/[āīūṭḍṇṅñṃṁḥḷ]/i.test(s)) return true;
-  return /\b(eva[mṃ]|bhikkhave|bhagav[aā]|sutta|dhamma|nibb[aā]na|dukkha|anatt[aā]|sati|pa[nñ][nñ][aā]|tath[aā]gata|sam[aā]dhi|jh[aā]na|khandha|sa[nṅ]kh[aā]r[aā]|pa[tṭ]iccasamupp[aā]da|s[aā]vatthiya[mṃ]|jetavane)\b/i.test(s);
+  return /\b(eva[mṃ]|bhikkhave|bhagav[aā]|sutta|dhamma|nibb[aā]na|dukkha|anatt[aā]|sati|pa[nñ][nñ][aā]|tath[aā]gata|sam[aā]dhi|jh[aā]na|khandha|sa[nṅ]kh[aā]r[aā]|pa[tṭ]iccasamupp[aā]da|s[aā]vatthiya[mṃ]|jetavane|sabbe|anicc[aā]|kull[uū]pama)\b/i.test(
+    s
+  );
 }
 
-/** Rút gọn truy vấn dài thành chuỗi tối ưu cho API tìm kiếm SuttaCentral (<= 75 ký tự, trọn từ). */
 function compactQueryForSc(raw: string): string {
   const cleaned = raw
     .replace(/[“”"'()\[\]（）「」『』.,;:!?—–\-]+/g, " ")
@@ -143,14 +163,13 @@ async function fetchJsonSafe<T>(url: string, headers: Record<string, string>, ti
   }
 }
 
-async function queryCbetaOnline(rawQuery: string, cjkQuery: string): Promise<PassageVerificationResult[]> {
+async function queryCbetaOnline(cjkQuery: string): Promise<PassageVerificationResult[]> {
   const cjkClean = cleanCjkOnly(cjkQuery);
   if (cjkClean.length < 2) return [];
 
   const headers = cbetaHeaders();
   const requests: Promise<{ kind: "similar" | "all"; data: { results?: CbetaHit[] } | null }>[] = [];
 
-  // Chuỗi Hán dài > 8 chữ: dùng /similar (tìm câu tương đồng chuyên dụng của CBETA)
   if (cjkClean.length > 8) {
     const simParams = new URLSearchParams({ q: cjkClean.slice(0, 80), rows: "8", start: "0" });
     requests.push(
@@ -161,7 +180,6 @@ async function queryCbetaOnline(rawQuery: string, cjkQuery: string): Promise<Pas
     );
   }
 
-  // Cụm ngắn hoặc bổ sung đối chiếu chính xác với /all_in_one
   const exactTerm = cjkClean.length <= 36 ? cjkClean : cjkClean.slice(0, 24);
   const allParams = new URLSearchParams({ q: exactTerm, rows: "6", start: "0", around: "40" });
   requests.push(
@@ -195,29 +213,23 @@ async function queryCbetaOnline(rawQuery: string, cjkQuery: string): Promise<Pas
       const titleVn = cat?.vn ? `${r.work} · ${cat.vn}` : `${r.work} · ${titleHan}`;
       const { vol, num } = parseVolAndNum(r.work, r.linehead);
       const pageHuman = formatLbHuman(lb);
-      const author = (r.byline || r.creators_with_id || cat?.tacGia || "Chư Tổ / Dịch giả Đại Tạng Kinh")
-        .replace(/A\d+/g, "")
-        .replace(/\s+/g, " ")
-        .trim();
-      const dynasty = r.time_dynasty || r.dynasty || "";
-      const yearStr = r.time_from
-        ? `${r.time_from}${r.time_to && r.time_to !== r.time_from ? `–${r.time_to}` : ""} CN${dynasty ? ` (${dynasty})` : ""}`
-        : dynasty || "Đại Tạng Kinh CBETA";
+      const author = cleanAuthorName(r.byline || r.creators_with_id || cat?.tacGia || "") || "Chư Tổ / Dịch giả Đại Tạng Kinh";
+      const dynasty = (r.time_dynasty || r.dynasty || "").trim();
+      // A14: Không lấy năm sinh–năm mất của tác giả làm năm xuất bản; chỉ ghi triều đại nếu có
+      const yearStr = dynasty ? `Đời ${dynasty}` : "Đại Tạng Kinh CBETA";
       const category = r.category || cat?.bo || "Đại Tạng Kinh CBETA";
 
       const rawSnippet = r.highlight || firstKwic?.kwic || r.content || titleHan;
       const snippet = stripHtmlTags(rawSnippet);
 
-      // Tính độ khớp thực tế kết hợp điểm CBETA
-      const textScore = scorePassageMatch(cjkClean, snippet);
-      const score =
-        item.kind === "similar"
-          ? Math.max(textScore, Math.min(99, Math.round(r.score ? Math.min(99, r.score) : 82)))
-          : Math.max(textScore, snippet.includes(exactTerm) ? 98 : 76);
+      // A14: Chấm điểm theo đúng số chữ khớp thật (không cộng sàn giả 76/82/98)
+      const score = scorePassageMatch(cjkClean, snippet);
+      if (score < 25) continue;
 
       const qParam = encodeURIComponent(exactTerm.slice(0, 30));
       const href = `/dai-tang/${encodeURIComponent(r.work)}?quyen=${juan}&q=${qParam}${lb ? `#${lb}` : ""}`;
-      const lbCite = lb ? `, p. ${lb}` : "";
+      const lbShort = lb.replace(/^0+/, "");
+      const lbCite = lbShort ? `, p. ${lbShort}` : "";
       const safeBibKey = `cbeta_${r.work.toLowerCase().replace(/[^a-z0-9]/g, "_")}_${lb || `j${juan}`}`;
 
       out.push({
@@ -230,17 +242,18 @@ async function queryCbetaOnline(rawQuery: string, cjkQuery: string): Promise<Pas
         author: dynasty && !author.includes(dynasty) ? `${author} (${dynasty})` : author,
         publisher: "CBETA Online / Trung tâm Biên phiên dịch Phật giáo Tuệ Minh",
         year: yearStr,
-        isbn: `CBETA-${r.work}-j${juan}${lb ? `-p.${lb}` : ""}`,
+        isbn: `CBETA-${r.work}-j${juan}${lbShort ? `-p.${lbShort}` : ""}`,
         matchedField: item.kind === "similar" ? "CBETA Tìm câu tương đồng (Hán)" : "CBETA Toàn tạng (Hán)",
         snippet,
         sutraId: r.work,
         href,
         isExternal: false,
+        isPrimarySource: true,
         cites: {
           cbeta: `《${titleHan}》${cat?.vn ? ` (${cat.vn})` : ""} Quyển ${juan} (CBETA, ${vol}, no. ${num}${lbCite}).`,
-          apa: `${author}. (${yearStr}). ${cat?.vn || titleHan} (${titleHan}), Quyển ${juan}, ${vol}, số ${num}${lb ? `, tr. ${lb}` : ""}. Đại Tạng Kinh CBETA.`,
+          apa: `${author}. (${yearStr}). ${cat?.vn || titleHan} (${titleHan}), Quyển ${juan}, ${vol}, số ${num}${lbShort ? `, tr. ${lbShort}` : ""}. Đại Tạng Kinh CBETA.`,
           chicago: `${author}. ${cat?.vn || titleHan} [${titleHan}]. Đại Tạng Kinh CBETA, ${vol}, số ${num}, Quyển ${juan}, ${pageHuman}.`,
-          bib: `@incollection{${safeBibKey},\n  title={${cat?.vn ? `${cat.vn} (${titleHan})` : titleHan}},\n  author={${author}},\n  booktitle={CBETA Chinese Electronic Tripitaka},\n  volume={${vol}},\n  number={${num}},\n  pages={${lb || `juan ${juan}`}},\n  year={${r.time_from || "n.d."}}\n}`,
+          bib: `@incollection{${safeBibKey},\n  title={${cat?.vn ? `${cat.vn} (${titleHan})` : titleHan}},\n  author={${author}},\n  booktitle={CBETA Chinese Electronic Tripitaka},\n  volume={${vol}},\n  number={${num}},\n  pages={${lbShort || `juan ${juan}`}},\n  year={${dynasty || "n.d."}}\n}`,
         },
       });
     }
@@ -255,43 +268,159 @@ const SC_LANG_LABEL: Record<string, string> = {
   en: "Tiếng Anh (SuttaCentral)",
 };
 
-async function querySuttaCentral(rawQuery: string): Promise<{ results: PassageVerificationResult[]; langs: string[] }> {
+/**
+ * A14: Khi SuttaCentral không trả highlight.content (phổ biến với kinh Bilara như Dhp 273–289),
+ * tải phân đoạn Bilara để trích đúng câu khớp và mã kinh cụ thể (VD: Dhp 277).
+ */
+async function extractBilaraMatchedPassage(
+  uid: string,
+  authorUid: string,
+  matchQuery: string
+): Promise<{ snippet: string; segId: string; verseAcronym?: string; score: number } | null> {
+  const bilara = await fetchJsonSafe<BilaraPayload>(
+    `${SC_ORIGIN}/api/bilarasuttas/${encodeURIComponent(uid)}/${encodeURIComponent(authorUid || "ms")}`,
+    { "User-Agent": "TueMinh-CBETA/1.0" },
+    7000
+  );
+  if (!bilara?.keys_order?.length) return null;
+
+  const root = bilara.root_text || {};
+  const trans = bilara.translation_text || {};
+
+  let bestScore = 0;
+  let bestKey = "";
+  let bestSnippet = "";
+
+  for (let i = 0; i < bilara.keys_order.length; i++) {
+    const k = bilara.keys_order[i];
+    const rTxt = (root[k] || "").trim();
+    const tTxt = (trans[k] || "").trim();
+    const combined = `${rTxt} ${tTxt}`.trim();
+    if (!combined) continue;
+
+    // Kiểm tra cả câu đơn và ghép 2 dòng kế tiếp (kệ Pháp Cú chia từng dòng :1, :2, :3, :4)
+    const prefix = k.split(":")[0];
+    const sameVerseLines: string[] = [];
+    for (let j = i; j < Math.min(bilara.keys_order.length, i + 4); j++) {
+      const kj = bilara.keys_order[j];
+      if (kj.split(":")[0] !== prefix) break;
+      const line = (root[kj] || trans[kj] || "").trim();
+      if (line) sameVerseLines.push(line);
+    }
+    const verseText = sameVerseLines.join(" ");
+    const sc = Math.max(scorePassageMatch(matchQuery, rTxt), scorePassageMatch(matchQuery, tTxt), scorePassageMatch(matchQuery, verseText));
+    if (sc > bestScore) {
+      bestScore = sc;
+      bestKey = k;
+      bestSnippet = verseText || rTxt || tTxt;
+      if (sc === 100) break;
+    }
+  }
+
+  if (!bestKey || bestScore < 40) return null;
+  const versePrefix = bestKey.split(":")[0];
+  let verseAcronym: string | undefined;
+  const dhpM = versePrefix.match(/^dhp(\d+)$/i);
+  if (dhpM) verseAcronym = `Dhp ${dhpM[1]}`;
+  else if (versePrefix && versePrefix.toLowerCase() !== uid.toLowerCase()) {
+    verseAcronym = versePrefix.toUpperCase();
+  }
+
+  return { snippet: bestSnippet, segId: bestKey, verseAcronym, score: bestScore };
+}
+
+/** Tải bản dịch tiếng Việt (Thích Minh Châu) từ SuttaCentral nếu có để trích câu tiếng Việt khớp. */
+async function extractViSuttaPassage(uid: string, viQuery: string): Promise<string | null> {
+  const data = await fetchJsonSafe<{ text?: string }>(
+    `${SC_ORIGIN}/api/suttas/${encodeURIComponent(uid)}/minh_chau?lang=vi`,
+    { "User-Agent": "TueMinh-CBETA/1.0" },
+    7000
+  );
+  if (!data?.text) return null;
+  const plain = stripHtmlTags(data.text);
+  const sentences = plain.split(/(?<=[.!?])\s+/);
+  let best = "";
+  let bestScore = 0;
+  for (const s of sentences) {
+    if (s.length < 15) continue;
+    const sc = scorePassageMatch(viQuery, s);
+    if (sc > bestScore) {
+      bestScore = sc;
+      best = s;
+      if (sc === 100) break;
+    }
+  }
+  return bestScore >= 50 ? best.slice(0, 320) : null;
+}
+
+async function querySuttaCentral(
+  rawQuery: string,
+  mappedQueries: { pali: string[]; en: string[] }
+): Promise<{ results: PassageVerificationResult[]; langs: string[] }> {
   const scQuery = compactQueryForSc(rawQuery);
   if (scQuery.length < 3) return { results: [], langs: [] };
 
   const isVi = detectViChars(rawQuery);
   const isPali = detectPaliCharsOrTerms(rawQuery);
 
-  let langs: string[];
+  const tasks: { query: string; lang: string; isMappedFallback?: boolean }[] = [];
   if (isVi) {
-    langs = isPali ? ["vi", "pli"] : ["vi"];
+    tasks.push({ query: scQuery, lang: "vi" });
+    if (isPali) tasks.push({ query: scQuery, lang: "pli" });
   } else if (isPali) {
-    langs = ["pli", "en"];
+    tasks.push({ query: scQuery, lang: "pli" });
+    tasks.push({ query: scQuery, lang: "en" });
   } else {
-    langs = ["vi", "en"];
+    tasks.push({ query: scQuery, lang: "en" });
+    tasks.push({ query: scQuery, lang: "vi" });
   }
 
-  const responses = await Promise.all(
-    langs.map(async (lang) => {
-      const params = new URLSearchParams({
-        query: scQuery,
-        limit: "6",
-        offset: "0",
-        language: lang,
+  const runTasks = async (list: typeof tasks) =>
+    Promise.all(
+      list.map(async (t) => {
+        const params = new URLSearchParams({
+          query: t.query,
+          limit: "6",
+          offset: "0",
+          language: t.lang,
+        });
+        const data = await fetchJsonSafe<{ hits?: ScRawHit[] }>(
+          `${SC_API}?${params.toString()}`,
+          { "User-Agent": "TueMinh-CBETA/1.0" },
+          9000
+        );
+        return { ...t, hits: data?.hits || [] };
+      })
+    );
+
+  let responses = await runTasks(tasks);
+  const langs = Array.from(new Set(tasks.map((t) => t.lang)));
+
+  // A14: Nếu truy vấn tiếng Việt (VD: "ví dụ chiếc bè") không có kết quả trực tiếp trên SuttaCentral (vi),
+  // ánh xạ sang thuật ngữ Pāli / Anh tương ứng (VD: "simile of the raft" / "kullūpama") để truy kinh Pāli liên quan.
+  const totalDirect = responses.reduce((acc, r) => acc + r.hits.filter((h) => !h.is_article && h.uid).length, 0);
+  if (totalDirect === 0 && (mappedQueries.en.length > 0 || mappedQueries.pali.length > 0)) {
+    const fbTasks: typeof tasks = [];
+    if (mappedQueries.en[0]) fbTasks.push({ query: mappedQueries.en[0], lang: "en", isMappedFallback: true });
+    if (mappedQueries.pali[0]) fbTasks.push({ query: mappedQueries.pali[0], lang: "pli", isMappedFallback: true });
+    if (fbTasks.length) {
+      const fbRes = await runTasks(fbTasks);
+      responses = [...responses, ...fbRes];
+      fbTasks.forEach((t) => {
+        if (!langs.includes(t.lang)) langs.push(t.lang);
       });
-      const data = await fetchJsonSafe<{ hits?: ScRawHit[] }>(
-        `${SC_API}?${params.toString()}`,
-        { "User-Agent": "TueMinh-CBETA/1.0" },
-        9000
-      );
-      return { lang, hits: data?.hits || [] };
-    })
-  );
+    }
+  }
 
   const seen = new Set<string>();
-  const out: PassageVerificationResult[] = [];
+  const rawCandidates: {
+    hit: ScRawHit;
+    lang: string;
+    queryUsed: string;
+    isMappedFallback?: boolean;
+  }[] = [];
 
-  for (const { lang, hits } of responses) {
+  for (const { lang, hits, query: qUsed, isMappedFallback } of responses) {
     for (const h of hits) {
       if (!h.uid && !h.heading?.title) continue;
       if (h.is_article) continue;
@@ -301,25 +430,69 @@ async function querySuttaCentral(rawQuery: string): Promise<{ results: PassageVe
       const key = `${uid}_${hitLang}_${h.author_uid || author}`;
       if (seen.has(key)) continue;
       seen.add(key);
+      rawCandidates.push({ hit: h, lang: hitLang, queryUsed: qUsed, isMappedFallback });
+    }
+  }
 
-      const acronym = h.acronym || uid.toUpperCase();
+  // Giải mã câu khớp thật từ Bilara / bản Việt cho các kết quả thiếu highlight.content (giới hạn 5 kết quả đầu)
+  const out: PassageVerificationResult[] = [];
+  const enriched = await Promise.all(
+    rawCandidates.slice(0, 8).map(async (c, idx) => {
+      const h = c.hit;
+      const uid = h.uid || "";
+      const hitLang = c.lang;
+      const author = cleanAuthorName(h.author || "") || (h.is_root ? "Mahāsaṅgīti Tipiṭaka (Pāli gốc)" : "SuttaCentral");
+      let acronym = h.acronym || uid.toUpperCase();
       const title = h.heading?.title || h.name || acronym;
       const snippets = (h.highlight?.content || []).map(stripHtmlTags).filter(Boolean);
-      const snippet = snippets[0] || title;
+      let snippet = snippets[0] || "";
+      let score = snippet ? Math.max(scorePassageMatch(rawQuery, snippet), scorePassageMatch(c.queryUsed, snippet)) : 0;
+      let segAnchor = "";
 
-      const textScore = scorePassageMatch(rawQuery, `${title} ${snippets.join(" ")}`);
-      const score = Math.max(textScore, snippets.length > 0 ? 74 : 58);
+      // Nếu thiếu trích đoạn câu khớp và là kinh Bilara (như Dhp 273–289), lấy câu khớp trực tiếp từ Bilara
+      if ((!snippet || score < 80) && uid && idx < 5 && (h.is_bilara_text || hitLang === "pli" || hitLang === "en")) {
+        const bilaraHit = await extractBilaraMatchedPassage(
+          uid,
+          h.author_uid || (hitLang === "pli" ? "ms" : "sujato"),
+          c.isMappedFallback ? c.queryUsed : rawQuery
+        );
+        if (bilaraHit && bilaraHit.score >= score) {
+          snippet = bilaraHit.snippet;
+          score = bilaraHit.score;
+          segAnchor = bilaraHit.segId.includes(":") ? bilaraHit.segId.split(":")[1] : "";
+          if (bilaraHit.verseAcronym) acronym = bilaraHit.verseAcronym;
+        }
+      }
+
+      // Nếu người dùng hỏi bằng tiếng Việt qua ánh xạ, cố gắng trích thêm câu tiếng Việt (HT. Thích Minh Châu)
+      if (isVi && c.isMappedFallback && uid && idx < 3) {
+        const viLine = await extractViSuttaPassage(uid, rawQuery);
+        if (viLine) {
+          snippet = snippet ? `${viLine} — (${snippet})` : viLine;
+          score = Math.max(score, scorePassageMatch(rawQuery, viLine));
+        }
+      }
+
+      if (!snippet) {
+        // Không chỉ trả tên chương mà không có điểm khớp thực
+        score = Math.max(scorePassageMatch(rawQuery, title), scorePassageMatch(c.queryUsed, title));
+        snippet = title;
+      }
+
+      if (score < 30) return null;
 
       const canReadOnSite = Boolean(uid && /^[a-z0-9._-]+$/i.test(uid));
-      const internalParams = new URLSearchParams({ q: scQuery });
+      const internalParams = new URLSearchParams({ q: c.queryUsed });
       if (h.author_uid) internalParams.set("author", h.author_uid);
       const externalHref = h.url ? (h.url.startsWith("http") ? h.url : `${SC_ORIGIN}${h.url}`) : SC_ORIGIN;
-      const href = canReadOnSite ? `/kinh-pali/${encodeURIComponent(uid)}?${internalParams.toString()}` : externalHref;
+      const href = canReadOnSite
+        ? `/kinh-pali/${encodeURIComponent(uid)}?${internalParams.toString()}${segAnchor ? `#${segAnchor}` : ""}`
+        : externalHref;
 
       const langName = SC_LANG_LABEL[hitLang] || h.full_lang || hitLang.toUpperCase();
       const safeBibKey = `sc_${uid.toLowerCase().replace(/[^a-z0-9]/g, "_")}_${hitLang}`;
 
-      out.push({
+      const item: PassageVerificationResult = {
         sourceType: "suttacentral",
         sourceBadge: `Kinh tạng Pāli · SuttaCentral (${hitLang.toUpperCase()})`,
         score,
@@ -327,31 +500,43 @@ async function querySuttaCentral(rawQuery: string): Promise<{ results: PassageVe
         subtitle: `${langName}${h.heading?.division ? ` · ${h.heading.division}` : ""}`,
         location: `Mã kinh ${acronym} (UID: ${uid || "N/A"}) · SuttaCentral`,
         author,
-        publisher: "SuttaCentral / Kinh tạng Pāli–Nikāya",
+        publisher: "SuttaCentral / Kinh tạng Pāli và Nikāya",
         year: h.is_root ? "Pāli Canon (Mahāsaṅgīti)" : "Ấn bản số SuttaCentral",
         isbn: `SUTTACENTRAL-${uid || acronym}-${hitLang}`,
         matchedField: `SuttaCentral (${langName})`,
         snippet,
         href,
         isExternal: !canReadOnSite,
+        isPrimarySource: Boolean(h.is_root) || hitLang === "pli" || !c.isMappedFallback,
         cites: {
           cbeta: `${acronym} (${title}), ${author}, SuttaCentral (${SC_ORIGIN}/${uid}/${hitLang}${h.author_uid ? `/${h.author_uid}` : ""}).`,
           apa: `${author}. ${title} (${acronym}) [${langName}]. SuttaCentral. ${SC_ORIGIN}/${uid}`,
           chicago: `${author}. "${title} (${acronym})." SuttaCentral. Truy cập từ ${SC_ORIGIN}/${uid}.`,
           bib: `@misc{${safeBibKey},\n  title={${title} (${acronym})},\n  author={${author}},\n  howpublished={SuttaCentral},\n  url={${SC_ORIGIN}/${uid}}\n}`,
         },
-      });
-    }
+      };
+      return item;
+    })
+  );
+
+  for (const item of enriched) {
+    if (item) out.push(item);
   }
 
-  return { results: out.sort((a, b) => b.score - a.score).slice(0, 10), langs };
+  return {
+    results: out.sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      return (b.isPrimarySource ? 1 : 0) - (a.isPrimarySource ? 1 : 0);
+    }),
+    langs,
+  };
 }
 
 /**
  * Truy tìm xuất xứ liên hợp 3 tầng:
  * 1. Kho nội bộ Tuệ Minh (Kinh + Thư viện Sách)
  * 2. Toàn tạng CBETA Online (26 Tạng · 4.921 bộ)
- * 3. Toàn bộ Kinh tạng Pāli–Nikāya trên SuttaCentral (Việt · Pāli · Anh)
+ * 3. Toàn bộ Kinh tạng Pāli và Nikāya trên SuttaCentral (Việt · Pāli · Anh)
  */
 export async function verifyPassageFederated(
   db: TueMinhDatabase,
@@ -373,27 +558,37 @@ export async function verifyPassageFederated(
   const wantCbeta = scope === "all" || scope === "canon" || scope === "cbeta";
   const wantPali = scope === "all" || scope === "canon" || scope === "pali";
 
-  // Xác định chuỗi Hán cho CBETA (trực tiếp hoặc ánh xạ từ thuật ngữ Việt/Pāli/Anh)
+  const resolved = resolveMultilingualQuery(query, db.dictionary);
+
   let cbetaQueryUsed = "";
   if (wantCbeta) {
     if (hasCjk(query)) {
       cbetaQueryUsed = cleanCjkOnly(query);
-    } else {
-      const resolved = resolveMultilingualQuery(query, db.dictionary);
-      if (resolved.cjkQuery) cbetaQueryUsed = cleanCjkOnly(resolved.cjkQuery);
+    } else if (resolved.cjkQuery) {
+      cbetaQueryUsed = cleanCjkOnly(resolved.cjkQuery);
     }
   }
 
-  // Gọi SuttaCentral khi chuỗi có ký tự Latin (Việt / Pāli / Anh) hoặc phạm vi chọn riêng Pāli
   const hasLatin = /[a-zA-Zăâđêôơưāīūṭḍṇṅñśṣṃṁḥḷ]/i.test(query);
   const shouldCallSc = wantPali && (hasLatin || scope === "pali");
 
   const [cbetaMatches, scRes] = await Promise.all([
-    cbetaQueryUsed.length >= 2 ? queryCbetaOnline(query, cbetaQueryUsed) : Promise.resolve([]),
-    shouldCallSc ? querySuttaCentral(query) : Promise.resolve({ results: [], langs: [] }),
+    cbetaQueryUsed.length >= 2 ? queryCbetaOnline(cbetaQueryUsed) : Promise.resolve([]),
+    shouldCallSc
+      ? querySuttaCentral(query, { pali: resolved.equivalents.pali, en: resolved.equivalents.en })
+      : Promise.resolve({ results: [], langs: [] }),
   ]);
 
-  const combined = [...localMatches, ...cbetaMatches, ...scRes.results].sort((a, b) => b.score - a.score);
+  const combined = [...scRes.results, ...cbetaMatches, ...localMatches].sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    // Khi cùng điểm (VD 100%), ưu tiên nguồn gốc nguyên bản (như Dhp 277 Pāli gốc) lên trên trích dẫn tham khảo phụ
+    const pa = a.isPrimarySource ? 1 : 0;
+    const pb = b.isPrimarySource ? 1 : 0;
+    if (pb !== pa) return pb - pa;
+    if (a.sourceType === "suttacentral" && b.sourceType !== "suttacentral") return -1;
+    if (b.sourceType === "suttacentral" && a.sourceType !== "suttacentral") return 1;
+    return 0;
+  });
 
   const localCanon = localMatches.filter((m) => m.sourceType === "canon").length;
   const localBooks = localMatches.filter((m) => m.sourceType === "book").length;

@@ -118,48 +118,69 @@ export const DYNASTIES = [
   { id: "tong", name: "Nhà Tống", start: 960, end: 1279 },
 ];
 
-export const SEARCH_EXPANSIONS = [
-  { keys: ["tu thanh de", "tứ thánh đế", "四聖諦", "四圣谛", "four noble truths", "cattari ariyasaccani", "catvari aryasatyani", "ariyasacca"], han: "四聖諦", variants: ["四諦", "聖諦"], synonyms: ["苦集滅道", "Cattāri ariyasaccāni", "Catvāri āryasatyāni", "Four Noble Truths"] },
-  { keys: ["bat nha", "bát-nhã", "般若", "prajna", "panna", "wisdom", "transcendental wisdom", "tri tue"], han: "般若", variants: ["波若", "智慧"], synonyms: ["智慧", "Paññā", "Prajñā", "Wisdom"] },
-  { keys: ["ung vo so tru", "ưng vô sở trụ", "應無所住", "应无所住", "apratisthita", "non-abiding"], han: "應無所住", variants: ["無所住"], synonyms: ["Apratiṣṭhita", "清淨心", "Non-abiding"] },
-  { keys: ["ngu uan", "ngũ uẩn", "五蘊", "五蕴", "pancakkhandha", "pancaskandha", "five aggregates", "khandha", "skandha"], han: "五蘊", variants: ["五陰"], synonyms: ["Pañcakkhandhā", "Pañcaskandha", "Five Aggregates", "色受想行識"] },
-  { keys: ["niet ban", "niết-bàn", "涅槃", "nibbana", "nirvana", "extinction", "liberation"], han: "涅槃", variants: ["泥洹", "般涅槃", "滅度"], synonyms: ["Nibbāna", "Nirvāṇa", "滅度", "Nirvana"] },
-  { keys: ["tanh khong", "tánh không", "tính không", "空性", "空", "sunnata", "sunyata", "emptiness", "voidness"], han: "空性", variants: ["空", "真空", "畢竟空"], synonyms: ["Suññatā", "Śūnyatā", "Emptiness", "Voidness"] },
-  { keys: ["duyen khoi", "duyên khởi", "緣起", "缘起", "paticcasamuppada", "pratityasamutpada", "dependent origination", "dependent arising"], han: "緣起", variants: ["因緣", "十二因緣"], synonyms: ["Paṭiccasamuppāda", "Pratītyasamutpāda", "Dependent Origination"] },
-  { keys: ["bo tat", "bồ-tát", "bồ tát", "菩薩", "菩萨", "bodhisatta", "bodhisattva"], han: "菩薩", variants: ["菩提薩埵", "大士"], synonyms: ["Bodhisatta", "Bodhisattva"] },
-  { keys: ["bo de", "bồ-đề", "bồ đề", "菩提", "bodhi", "awakening", "enlightenment"], han: "菩提", variants: ["覺悟", "正覺"], synonyms: ["Bodhi", "Enlightenment", "Awakening"] },
-  { keys: ["nhu lai", "như lai", "如來", "如来", "tathagata"], han: "如來", variants: ["世尊", "佛陀"], synonyms: ["Tathāgata", "Thus Come One"] },
-  { keys: ["phat", "phật", "phật-đà", "佛", "佛陀", "buddha"], han: "佛陀", variants: ["佛", "世尊", "如來"], synonyms: ["Buddha", "Awakened One"] },
-  { keys: ["phap", "pháp", "chánh pháp", "法", "正法", "dhamma", "dharma"], han: "正法", variants: ["法", "佛法", "妙法"], synonyms: ["Dhamma", "Dharma", "Teaching"] },
-  { keys: ["tang", "tăng", "tăng-già", "僧", "僧伽", "sangha", "samgha"], han: "僧伽", variants: ["僧", "和合眾"], synonyms: ["Saṅgha", "Saṃgha", "Monastic Community"] },
-  { keys: ["vo thuong", "vô thường", "無常", "无常", "anicca", "anitya", "impermanence"], han: "無常", variants: ["生滅"], synonyms: ["Anicca", "Anitya", "Impermanence"] },
-  { keys: ["vo nga", "vô ngã", "無我", "无我", "anatta", "anatman", "non-self", "nonself", "no-self"], han: "無我", variants: ["非我"], synonyms: ["Anattā", "Anātman", "Non-self"] },
-  { keys: ["kho", "khổ", "khổ đế", "苦", "苦諦", "dukkha", "duhkha", "suffering"], han: "苦諦", variants: ["苦", "諸苦"], synonyms: ["Dukkha", "Duḥkha", "Suffering"] },
-  { keys: ["nghiep", "nghiệp", "業", "业", "kamma", "karma"], han: "業", variants: ["業力", "善惡業"], synonyms: ["Kamma", "Karma", "Action"] },
-  { keys: ["tu bi", "từ bi", "慈悲", "metta", "karuna", "maitri", "compassion", "loving-kindness"], han: "慈悲", variants: ["大悲", "慈心"], synonyms: ["Mettā", "Karuṇā", "Compassion", "Loving-kindness"] },
-  { keys: ["chanh niem", "chánh niệm", "正念", "念處", "sati", "smrti", "satipatthana", "mindfulness"], han: "正念", variants: ["念處", "四念處"], synonyms: ["Sati", "Smṛti", "Satipaṭṭhāna", "Mindfulness"] },
-  { keys: ["thien", "thiền", "thiền định", "禪", "禅", "禪定", "jhana", "dhyana", "zen", "meditation"], han: "禪定", variants: ["禪", "三昧", "靜慮"], synonyms: ["Jhāna", "Dhyāna", "Meditation", "Zen"] },
-  { keys: ["tam muoi", "tam-muội", "三昧", "三摩地", "samadhi", "concentration"], han: "三昧", variants: ["三摩地", "正定"], synonyms: ["Samādhi", "Concentration"] },
-  { keys: ["gioi", "giới", "giới luật", "戒", "戒律", "sila", "vinaya", "precepts", "morality"], han: "戒律", variants: ["戒", "毗奈耶"], synonyms: ["Sīla", "Śīla", "Vinaya", "Precepts"] },
-  { keys: ["vo minh", "vô minh", "無明", "无明", "avijja", "avidya", "ignorance"], han: "無明", variants: ["愚癡"], synonyms: ["Avijjā", "Avidyā", "Ignorance"] },
-  { keys: ["giai thoat", "giải thoát", "解脫", "解脱", "vimutti", "vimukti", "moksa", "emancipation"], han: "解脫", variants: ["出離"], synonyms: ["Vimutti", "Vimukti", "Liberation"] },
-  { keys: ["a la han", "a-la-hán", "阿羅漢", "阿罗汉", "arahant", "arhat", "arahat"], han: "阿羅漢", variants: ["羅漢", "應供"], synonyms: ["Arahant", "Arhat"] },
-  { keys: ["bat chanh dao", "bát chánh đạo", "八正道", "eightfold path", "ariyo atthangiko maggo", "aryastangamarga"], han: "八正道", variants: ["八聖道"], synonyms: ["Ariyo Aṭṭhaṅgiko Maggo", "Noble Eightfold Path"] },
-  { keys: ["nhu thi nga van", "như thị ngã văn", "如是我聞", "如是我闻", "evam me sutam", "evam maya srutam", "thus have i heard"], han: "如是我聞", variants: ["聞如是"], synonyms: ["Evaṃ me sutaṃ", "Evaṃ mayā śrutam", "Thus have I heard"] },
-  { keys: ["quan the am", "quán thế âm", "quán âm", "觀世音", "观世音", "觀自在", "avalokitesvara"], han: "觀世音", variants: ["觀自在", "觀音"], synonyms: ["Avalokiteśvara"] },
-  { keys: ["a di da", "a-di-đà", "阿彌陀", "阿弥陀", "amitabha", "amitayus"], han: "阿彌陀", variants: ["無量光", "無量壽"], synonyms: ["Amitābha", "Amitāyus"] },
-  { keys: ["kim cang", "kim cương", "金剛", "金刚", "vajra", "diamond sutra"], han: "金剛", variants: ["金剛般若"], synonyms: ["Vajra", "Vajracchedikā", "Diamond Sutra"] },
-  { keys: ["tam kinh", "tâm kinh", "心經", "心经", "heart sutra", "prajnaparamitahrdaya"], han: "心經", variants: ["般若波羅蜜多心經"], synonyms: ["Prajñāpāramitāhṛdaya", "Heart Sutra"] },
-  { keys: ["phap hoa", "pháp hoa", "法華", "法华", "lotus sutra", "saddharmapundarika"], han: "法華", variants: ["妙法蓮華經"], synonyms: ["Saddharmapuṇḍarīka", "Lotus Sutra"] },
-  { keys: ["hoa nghiem", "hoa nghiêm", "華嚴", "华严", "avatamsaka", "flower garland"], han: "華嚴", variants: ["大方廣佛華嚴經"], synonyms: ["Avataṃsaka", "Flower Garland Sutra"] },
-  { keys: ["cuc lac", "cực lạc", "極樂", "极乐", "sukhavati", "pure land", "tinh do", "tịnh độ", "淨土", "净土"], han: "極樂", variants: ["淨土", "安養"], synonyms: ["Sukhāvatī", "Pure Land"] },
-  { keys: ["ba la mat", "ba-la-mật", "波羅蜜", "波罗蜜", "parami", "paramita", "perfection"], han: "波羅蜜", variants: ["波羅蜜多", "度"], synonyms: ["Pāramī", "Pāramitā", "Perfection"] },
+export interface SearchExpansionEntry {
+  keys: string[];
+  han: string;
+  variants: string[];
+  synonyms: string[];
+  pali?: string[];
+  sanskrit?: string[];
+  en?: string[];
+}
+
+export const SEARCH_EXPANSIONS: SearchExpansionEntry[] = [
+  // Các từ đơn cốt lõi (A8: phân biệt dấu, khớp trọn từ)
+  { keys: ["khổ", "kho", "苦", "dukkha", "duhkha", "suffering"], han: "苦", variants: ["苦諦", "諸苦"], synonyms: ["Dukkha", "Duḥkha", "Suffering"], pali: ["Dukkha"], sanskrit: ["Duḥkha"], en: ["Suffering"] },
+  { keys: ["sắc", "色", "rupa", "rūpa", "form", "matter"], han: "色", variants: ["色蘊", "色相"], synonyms: ["Rūpa", "Form"], pali: ["Rūpa"], sanskrit: ["Rūpa"], en: ["Form"] },
+  { keys: ["tâm", "心", "citta", "mind", "heart"], han: "心", variants: ["一心", "清淨心"], synonyms: ["Citta", "Mind"], pali: ["Citta"], sanskrit: ["Citta"], en: ["Mind"] },
+  { keys: ["không", "空", "sunna", "suñña", "śūnya", "sunya"], han: "空", variants: ["空性", "真空"], synonyms: ["Suñña", "Śūnya", "Empty"], pali: ["Suññatā"], sanskrit: ["Śūnyatā"], en: ["Emptiness"] },
+  { keys: ["giới", "戒", "sila", "sīla", "śīla", "precepts", "virtue"], han: "戒", variants: ["戒律", "淨戒"], synonyms: ["Sīla", "Śīla", "Precepts"], pali: ["Sīla"], sanskrit: ["Śīla"], en: ["Precepts", "Virtue"] },
+  { keys: ["định", "定", "samadhi", "samādhi", "concentration"], han: "定", variants: ["禪定", "三昧", "正定"], synonyms: ["Samādhi", "Concentration"], pali: ["Samādhi"], sanskrit: ["Samādhi"], en: ["Concentration"] },
+  { keys: ["tuệ", "huệ", "慧", "panna", "paññā", "prajna", "prajñā"], han: "慧", variants: ["智慧", "般若"], synonyms: ["Paññā", "Prajñā", "Wisdom"], pali: ["Paññā"], sanskrit: ["Prajñā"], en: ["Wisdom"] },
+  { keys: ["giới định tuệ", "gioi dinh tue", "tam học", "tam hoc", "戒定慧", "三學"], han: "戒定慧", variants: ["三學", "戒定智慧"], synonyms: ["Sīla Samādhi Paññā", "Three Trainings"], pali: ["Sīla · Samādhi · Paññā"], sanskrit: ["Śīla · Samādhi · Prajñā"], en: ["Threefold Training"] },
+  { keys: ["ví dụ chiếc bè", "vi du chiec be", "dụ chiếc bè", "du chiec be", "chiếc bè", "chiec be", "như phiệt dụ", "nhu phiet du", "如筏喻", "如筏喻者", "kullupama", "kullūpama", "simile of the raft", "raft"], han: "如筏喻", variants: ["如筏喻者", "法尚應捨"], synonyms: ["Kullūpama", "Simile of the Raft"], pali: ["Kullūpama"], sanskrit: ["Kolopama"], en: ["Simile of the Raft", "raft"] },
+  // Các cụm thuật ngữ 5 ngữ
+  { keys: ["tu thanh de", "tứ thánh đế", "四聖諦", "四圣谛", "four noble truths", "cattari ariyasaccani", "catvari aryasatyani", "ariyasacca"], han: "四聖諦", variants: ["四諦", "聖諦"], synonyms: ["苦集滅道", "Cattāri ariyasaccāni", "Catvāri āryasatyāni", "Four Noble Truths"], pali: ["Cattāri ariyasaccāni"], sanskrit: ["Catvāri āryasatyāni"], en: ["Four Noble Truths"] },
+  { keys: ["bat nha", "bát-nhã", "bát nhã", "般若", "prajna", "prajñā", "panna", "paññā", "wisdom", "transcendental wisdom", "tri tue", "trí tuệ"], han: "般若", variants: ["波若", "智慧"], synonyms: ["智慧", "Paññā", "Prajñā", "Wisdom"], pali: ["Paññā"], sanskrit: ["Prajñā"], en: ["Wisdom"] },
+  { keys: ["ung vo so tru", "ưng vô sở trụ", "應無所住", "应无所住", "apratisthita", "apratiṣṭhita", "non-abiding"], han: "應無所住", variants: ["無所住"], synonyms: ["Apratiṣṭhita", "清淨心", "Non-abiding"], pali: ["Appatiṭṭhita"], sanskrit: ["Apratiṣṭhita"], en: ["Non-abiding"] },
+  { keys: ["ngu uan", "ngũ uẩn", "五蘊", "五蕴", "pancakkhandha", "pancaskandha", "five aggregates", "khandha", "skandha"], han: "五蘊", variants: ["五陰"], synonyms: ["Pañcakkhandhā", "Pañcaskandha", "Five Aggregates", "色受想行識"], pali: ["Pañcakkhandhā"], sanskrit: ["Pañcaskandha"], en: ["Five Aggregates"] },
+  { keys: ["niet ban", "niết-bàn", "niết bàn", "涅槃", "nibbana", "nibbāna", "nirvana", "nirvāṇa", "extinction", "liberation"], han: "涅槃", variants: ["泥洹", "般涅槃", "滅度"], synonyms: ["Nibbāna", "Nirvāṇa", "滅度", "Nirvana"], pali: ["Nibbāna"], sanskrit: ["Nirvāṇa"], en: ["Nirvana", "Extinguishment"] },
+  { keys: ["tanh khong", "tánh không", "tính không", "tinh khong", "空性", "sunnata", "suññatā", "sunyata", "śūnyatā", "emptiness", "voidness"], han: "空性", variants: ["空", "真空", "畢竟空"], synonyms: ["Suññatā", "Śūnyatā", "Emptiness", "Voidness"], pali: ["Suññatā"], sanskrit: ["Śūnyatā"], en: ["Emptiness", "Voidness"] },
+  { keys: ["duyen khoi", "duyên khởi", "緣起", "缘起", "paticcasamuppada", "paṭiccasamuppāda", "pratityasamutpada", "pratītyasamutpāda", "dependent origination", "dependent arising"], han: "緣起", variants: ["因緣", "十二因緣"], synonyms: ["Paṭiccasamuppāda", "Pratītyasamutpāda", "Dependent Origination"], pali: ["Paṭiccasamuppāda"], sanskrit: ["Pratītyasamutpāda"], en: ["Dependent Origination"] },
+  { keys: ["bo tat", "bồ-tát", "bồ tát", "菩薩", "菩萨", "bodhisatta", "bodhisattva"], han: "菩薩", variants: ["菩提薩埵", "大士"], synonyms: ["Bodhisatta", "Bodhisattva"], pali: ["Bodhisatta"], sanskrit: ["Bodhisattva"], en: ["Bodhisattva"] },
+  { keys: ["bo de", "bồ-đề", "bồ đề", "菩提", "bodhi", "awakening", "enlightenment"], han: "菩提", variants: ["覺悟", "正覺"], synonyms: ["Bodhi", "Enlightenment", "Awakening"], pali: ["Bodhi"], sanskrit: ["Bodhi"], en: ["Awakening", "Enlightenment"] },
+  { keys: ["nhu lai", "như lai", "如來", "如来", "tathagata", "tathāgata"], han: "如來", variants: ["世尊", "佛陀"], synonyms: ["Tathāgata", "Thus Come One"], pali: ["Tathāgata"], sanskrit: ["Tathāgata"], en: ["Tathagata", "Thus Come One"] },
+  { keys: ["phat", "phật", "phật-đà", "佛", "佛陀", "buddha"], han: "佛陀", variants: ["佛", "世尊", "如來"], synonyms: ["Buddha", "Awakened One"], pali: ["Buddha"], sanskrit: ["Buddha"], en: ["Buddha", "Awakened One"] },
+  { keys: ["phap", "pháp", "chánh pháp", "chính pháp", "法", "正法", "dhamma", "dharma"], han: "正法", variants: ["法", "佛法", "妙法"], synonyms: ["Dhamma", "Dharma", "Teaching"], pali: ["Dhamma"], sanskrit: ["Dharma"], en: ["Dharma", "Teaching"] },
+  { keys: ["tang", "tăng", "tăng-già", "tăng già", "僧", "僧伽", "sangha", "saṅgha", "samgha"], han: "僧伽", variants: ["僧", "和合眾"], synonyms: ["Saṅgha", "Saṃgha", "Monastic Community"], pali: ["Saṅgha"], sanskrit: ["Saṃgha"], en: ["Monastic Community"] },
+  { keys: ["vo thuong", "vô thường", "無常", "无常", "anicca", "anitya", "impermanence"], han: "無常", variants: ["生滅"], synonyms: ["Anicca", "Anitya", "Impermanence"], pali: ["Anicca"], sanskrit: ["Anitya"], en: ["Impermanence"] },
+  { keys: ["vo nga", "vô ngã", "無我", "无我", "anatta", "anattā", "anatman", "anātman", "non-self", "nonself", "no-self"], han: "無我", variants: ["非我"], synonyms: ["Anattā", "Anātman", "Non-self"], pali: ["Anattā"], sanskrit: ["Anātman"], en: ["Non-self"] },
+  { keys: ["khổ đế", "kho de", "苦諦"], han: "苦諦", variants: ["苦", "諸苦"], synonyms: ["Dukkha", "Duḥkha", "Noble Truth of Suffering"], pali: ["Dukkha Ariyasacca"], sanskrit: ["Duḥkha Āryasatya"], en: ["Truth of Suffering"] },
+  { keys: ["nghiep", "nghiệp", "業", "业", "kamma", "karma"], han: "業", variants: ["業力", "善惡業"], synonyms: ["Kamma", "Karma", "Action"], pali: ["Kamma"], sanskrit: ["Karma"], en: ["Action", "Karma"] },
+  { keys: ["tu bi", "từ bi", "慈悲", "metta", "mettā", "karuna", "karuṇā", "maitri", "maitrī", "compassion", "loving-kindness"], han: "慈悲", variants: ["大悲", "慈心"], synonyms: ["Mettā", "Karuṇā", "Compassion", "Loving-kindness"], pali: ["Mettā", "Karuṇā"], sanskrit: ["Maitrī", "Karuṇā"], en: ["Compassion", "Loving-kindness"] },
+  { keys: ["chanh niem", "chánh niệm", "chính niệm", "正念", "念處", "sati", "smrti", "smṛti", "satipatthana", "satipaṭṭhāna", "mindfulness"], han: "正念", variants: ["念處", "四念處"], synonyms: ["Sati", "Smṛti", "Satipaṭṭhāna", "Mindfulness"], pali: ["Sati", "Satipaṭṭhāna"], sanskrit: ["Smṛti"], en: ["Mindfulness"] },
+  { keys: ["thien", "thiền", "thiền định", "thien dinh", "禪", "禅", "禪定", "jhana", "jhāna", "dhyana", "dhyāna", "zen", "meditation"], han: "禪定", variants: ["禪", "三昧", "靜慮"], synonyms: ["Jhāna", "Dhyāna", "Meditation", "Zen"], pali: ["Jhāna"], sanskrit: ["Dhyāna"], en: ["Meditation", "Zen"] },
+  { keys: ["tam muoi", "tam-muội", "tam muội", "三昧", "三摩地"], han: "三昧", variants: ["三摩地", "正定"], synonyms: ["Samādhi", "Concentration"], pali: ["Samādhi"], sanskrit: ["Samādhi"], en: ["Concentration"] },
+  { keys: ["giới luật", "gioi luat", "戒律", "vinaya", "morality"], han: "戒律", variants: ["戒", "毗奈耶"], synonyms: ["Sīla", "Vinaya", "Precepts"], pali: ["Sīla", "Vinaya"], sanskrit: ["Śīla", "Vinaya"], en: ["Precepts", "Monastic Discipline"] },
+  { keys: ["vo minh", "vô minh", "無明", "无明", "avijja", "avijjā", "avidya", "avidyā", "ignorance"], han: "無明", variants: ["愚癡"], synonyms: ["Avijjā", "Avidyā", "Ignorance"], pali: ["Avijjā"], sanskrit: ["Avidyā"], en: ["Ignorance"] },
+  { keys: ["giai thoat", "giải thoát", "解脫", "解脱", "vimutti", "vimukti", "moksa", "mokṣa", "emancipation"], han: "解脫", variants: ["出離"], synonyms: ["Vimutti", "Vimukti", "Liberation"], pali: ["Vimutti"], sanskrit: ["Vimukti"], en: ["Liberation"] },
+  { keys: ["a la han", "a-la-hán", "a la hán", "阿羅漢", "阿罗汉", "arahant", "arhat", "arahat"], han: "阿羅漢", variants: ["羅漢", "應供"], synonyms: ["Arahant", "Arhat"], pali: ["Arahant"], sanskrit: ["Arhat"], en: ["Worthy One"] },
+  { keys: ["bat chanh dao", "bát chánh đạo", "bát chính đạo", "八正道", "eightfold path", "ariyo atthangiko maggo", "aryastangamarga"], han: "八正道", variants: ["八聖道"], synonyms: ["Ariyo Aṭṭhaṅgiko Maggo", "Noble Eightfold Path"], pali: ["Ariyo Aṭṭhaṅgiko Maggo"], sanskrit: ["Āryāṣṭāṅgamārga"], en: ["Noble Eightfold Path"] },
+  { keys: ["nhu thi nga van", "như thị ngã văn", "如是我聞", "如是我闻", "evam me sutam", "evaṃ me sutaṃ", "evam maya srutam", "thus have i heard"], han: "如是我聞", variants: ["聞如是"], synonyms: ["Evaṃ me sutaṃ", "Evaṃ mayā śrutam", "Thus have I heard"], pali: ["Evaṃ me sutaṃ"], sanskrit: ["Evaṃ mayā śrutam"], en: ["Thus have I heard"] },
+  { keys: ["quan the am", "quán thế âm", "quán âm", "觀世音", "观世音", "觀自在", "avalokitesvara", "avalokiteśvara"], han: "觀世音", variants: ["觀自在", "觀音"], synonyms: ["Avalokiteśvara"], pali: [], sanskrit: ["Avalokiteśvara"], en: ["Avalokiteshvara"] },
+  { keys: ["a di da", "a-di-đà", "a di đà", "阿彌陀", "阿弥陀", "amitabha", "amitābha", "amitayus", "amitāyus"], han: "阿彌陀", variants: ["無量光", "無量壽"], synonyms: ["Amitābha", "Amitāyus"], pali: [], sanskrit: ["Amitābha", "Amitāyus"], en: ["Amitabha"] },
+  { keys: ["kim cang", "kim cương", "金剛", "金刚", "vajra", "diamond sutra"], han: "金剛", variants: ["金剛般若"], synonyms: ["Vajra", "Vajracchedikā", "Diamond Sutra"], pali: [], sanskrit: ["Vajra", "Vajracchedikā"], en: ["Diamond Sutra"] },
+  { keys: ["tam kinh", "tâm kinh", "心經", "心经", "heart sutra", "prajnaparamitahrdaya"], han: "心經", variants: ["般若波羅蜜多心經"], synonyms: ["Prajñāpāramitāhṛdaya", "Heart Sutra"], pali: [], sanskrit: ["Prajñāpāramitāhṛdaya"], en: ["Heart Sutra"] },
+  { keys: ["phap hoa", "pháp hoa", "法華", "法华", "lotus sutra", "saddharmapundarika"], han: "法華", variants: ["妙法蓮華經"], synonyms: ["Saddharmapuṇḍarīka", "Lotus Sutra"], pali: [], sanskrit: ["Saddharmapuṇḍarīka"], en: ["Lotus Sutra"] },
+  { keys: ["hoa nghiem", "hoa nghiêm", "華嚴", "华严", "avatamsaka", "flower garland"], han: "華嚴", variants: ["大方廣佛華嚴經"], synonyms: ["Avataṃsaka", "Flower Garland Sutra"], pali: [], sanskrit: ["Avataṃsaka"], en: ["Flower Garland Sutra"] },
+  { keys: ["cuc lac", "cực lạc", "極樂", "极乐", "sukhavati", "sukhāvatī", "pure land", "tinh do", "tịnh độ", "淨土", "净土"], han: "極樂", variants: ["淨土", "安養"], synonyms: ["Sukhāvatī", "Pure Land"], pali: [], sanskrit: ["Sukhāvatī"], en: ["Pure Land"] },
+  { keys: ["ba la mat", "ba-la-mật", "ba la mật", "波羅蜜", "波罗蜜", "parami", "pāramī", "paramita", "pāramitā", "perfection"], han: "波羅蜜", variants: ["波羅蜜多", "度"], synonyms: ["Pāramī", "Pāramitā", "Perfection"], pali: ["Pāramī"], sanskrit: ["Pāramitā"], en: ["Perfection"] },
 ];
 
 export const SAMPLE_DOCX_T0001 = [
-  "Kinh Trường A-hàm — Quyển 1 (Kinh Đại Bản — Đối chiếu DN 14 Mahāpadāna Sutta).",
-  "Chính tôi được nghe như vầy: Một thuở nọ, Đức Phật trú tại vườn Kỳ-thụ Cấp Cô Độc thuộc nước Xá-vệ, cùng đại chúng Tỳ-kheo 1.250 vị. Chư Tỳ-kheo hội họp nơi giảng đường Ca-lê-la cùng tán thán đại oai thần và trí tuệ của Đức Như Lai, biết rõ vô số chư Phật quá khứ đã nhập Bát-niết-bàn, dứt sạch hí luận, vượt thoát sinh tử.",
-  "“Ngài nhớ rõ kiếp số, danh hiệu, dòng tộc, cội cây giác ngộ, số lượng Thanh văn, tên vị thị giả cùng song thân và kinh thành của chư Phật quá khứ.”",
+  "Kinh Trường A-hàm (Quyển 1, Kinh Đại Bản, đối chiếu DN 14 Mahāpadāna Sutta).",
+  "Như thị ngã văn: Một thuở nọ, Đức Phật trú tại Kỳ-thụ Hoa Lâm quật thuộc nước Xá-vệ, cùng đại chúng Tỳ-kheo 1.250 vị. Sau giờ khất thực, chư Tỳ-kheo hội họp nơi Hoa Lâm đường cùng tán thán thần thông và oai lực hoằng đại của Đức Thế Tôn, biết rõ vô số chư Phật quá khứ đã nhập Niết-bàn, dứt sạch kết sử, tiêu diệt hí luận.",
+  "“Ngài còn biết rõ kiếp số, danh hiệu, dòng tộc, ẩm thực, thọ mạng dài ngắn, khổ lạc và giới, pháp, tuệ, giải thoát của chư Phật quá khứ.”",
 ];
 
 export const I18N: Record<UILang, Record<string, string>> = {

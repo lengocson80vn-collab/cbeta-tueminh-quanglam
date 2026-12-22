@@ -20,5 +20,7 @@ export default async function HomePage() {
       }
     : null;
 
-  return <TueMinhApp initialDb={publicDb(db, sessionUser)} initialUser={initialUser} />;
+  const otpEnabled = Boolean(process.env.ZALO_ZNS_API_KEY?.trim());
+
+  return <TueMinhApp initialDb={publicDb(db, sessionUser)} initialUser={initialUser} otpEnabled={otpEnabled} />;
 }
