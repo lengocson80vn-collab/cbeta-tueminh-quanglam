@@ -1288,46 +1288,46 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
           </div>
         )}
 
-        {/* D4 & N4 & N5: Nút nhanh trên điện thoại (<768px) luôn cao >= 44px, không tràn ngang */}
+        {/* D4 & N4 & N5: Nút nhanh trên điện thoại (<768px) luôn cao >= 44px, không tràn ngang, không cắt chữ */}
         <div className="md:hidden grid grid-cols-2 gap-1.5">
           <button
             type="button"
             onClick={() => setScopeModalOpen(true)}
-            className="min-h-[44px] px-2.5 rounded-lg border border-[#8E1B22] bg-[#FAF4E8] text-[#8E1B22] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] px-2 rounded-lg border border-[#8E1B22] bg-[#FAF4E8] text-[#8E1B22] text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
           >
-            <Layers className="w-4 h-4 shrink-0" />
-            <span className="truncate">
-              {tx(uiLang, "Phạm vi tự chọn", "Custom scope", "自訂範圍")}
+            <Layers className="w-3.5 h-3.5 shrink-0" />
+            <span>
+              {tx(uiLang, "Phạm vi", "Scope", "自訂範圍")}
               {activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
             </span>
           </button>
           <button
             type="button"
             onClick={() => setMobileFilterOpen(true)}
-            className="min-h-[44px] px-2.5 rounded-lg bg-[#8E1B22] text-white font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] px-2 rounded-lg bg-[#8E1B22] text-white text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
           >
-            <Filter className="w-4 h-4 shrink-0" />
-            <span className="truncate">{tx(uiLang, "Bộ lọc", "Filter", "篩選")}{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}</span>
+            <Filter className="w-3.5 h-3.5 shrink-0" />
+            <span>{tx(uiLang, "Bộ lọc", "Filter", "篩選")}{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}</span>
           </button>
           <button
             type="button"
             onClick={handleCopyResultUrl}
-            className="min-h-[44px] px-2.5 rounded-lg border border-[#5F3D23] bg-[#2A170D] text-[#F2BE5C] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] px-2 rounded-lg border border-[#5F3D23] bg-[#2A170D] text-[#F2BE5C] text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
           >
-            {copiedResultLink ? <Check className="w-4 h-4 shrink-0" /> : <Link2 className="w-4 h-4 shrink-0" />}
-            <span className="truncate">
+            {copiedResultLink ? <Check className="w-3.5 h-3.5 shrink-0" /> : <Link2 className="w-3.5 h-3.5 shrink-0" />}
+            <span>
               {copiedResultLink
                 ? tx(uiLang, "Đã chép!", "Copied!", "已複製！")
-                : tx(uiLang, "Chép đường dẫn", "Copy link", "複製連結")}
+                : tx(uiLang, "Chép kết quả", "Copy link", "複製連結")}
             </span>
           </button>
           <button
             type="button"
             onClick={() => setMobileExtrasOpen((v) => !v)}
-            className="min-h-[44px] px-2.5 rounded-lg border border-[#5F3D23] bg-[#2A170D] text-[#F2BE5C] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] px-2 rounded-lg border border-[#5F3D23] bg-[#2A170D] text-[#F2BE5C] text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
           >
-            <SlidersHorizontal className="w-4 h-4 shrink-0" />
-            <span className="truncate">
+            <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+            <span>
               {mobileExtrasOpen
                 ? tx(uiLang, "Thu gọn gợi ý", "Hide options", "收合選項")
                 : tx(uiLang, "Gợi ý 5 ngữ", "5-lang & options", "五語選項")}
@@ -1794,7 +1794,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
             <div
               role="status"
               data-active-scope-banner="1"
-              className="p-3 rounded-xl border-2 border-[#8E1B22] bg-[#FFF8EB] text-[#23150B] flex flex-wrap items-center justify-between gap-2"
+              className="p-3 rounded-xl border-2 border-[#8E1B22] bg-[#FFF8EB] text-[#23150B] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
             >
               <div className="min-w-0 flex-1 leading-relaxed">
                 <span className="font-bold text-[#8E1B22]">

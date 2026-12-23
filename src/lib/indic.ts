@@ -195,7 +195,7 @@ const QIAN_PLACEHOLDER = "\uE000";
 const QIAN_TRANSLIT_PATTERNS: [RegExp, string][] = [
   [/目乾(?=連|蓮|连|莲|尊|比|沙|長|大|等|、|，|。|\s|$)/g, `目${QIAN_PLACEHOLDER}`],
   [/尼乾/g, `尼${QIAN_PLACEHOLDER}`],
-  [/乾(?=陀|闥|達婆|沓|度|栗陀|栗多|陟|竺|毒|藍婆|婆羅|伽|迦|缽|鉢|吒|闍|訶|呵|羅婆|羅尼|囉|諦|闥婆)/g, QIAN_PLACEHOLDER],
+  [/乾(?=連|蓮|陀|闥|達婆|沓|度|栗陀|栗多|陟|竺|毒|藍婆|婆羅|伽|迦|缽|鉢|吒|闍|訶|呵|羅婆|羅尼|囉|諦|闥婆)/g, QIAN_PLACEHOLDER],
 ];
 
 /** Quy đổi chữ Hán Phồn thể sang Giản thể bằng trọn bảng OpenCC (t -> cn, B12, T4, N0). */

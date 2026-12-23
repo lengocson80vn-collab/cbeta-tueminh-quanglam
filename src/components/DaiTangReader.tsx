@@ -1160,11 +1160,14 @@ export function DaiTangReader({
             const displayChunks = (() => {
               if (prefs.hanScript !== "simp") return d.s.map(([, c]) => c);
               const fullSimp = tradToSimp(fullParaText);
-              if (fullSimp.length === fullParaText.length) {
+              const origChars = Array.from(fullParaText);
+              const simpChars = Array.from(fullSimp);
+              if (simpChars.length === origChars.length) {
                 let off = 0;
                 return d.s.map(([, c]) => {
-                  const part = fullSimp.slice(off, off + c.length);
-                  off += c.length;
+                  const cpLen = Array.from(c).length;
+                  const part = simpChars.slice(off, off + cpLen).join("");
+                  off += cpLen;
                   return part;
                 });
               }
@@ -1457,12 +1460,12 @@ export function DaiTangReader({
         const isDark = prefs.theme === "dark";
         const winW = typeof window !== "undefined" ? window.innerWidth : 1280;
         const winH = typeof window !== "undefined" ? window.innerHeight : 800;
-        const popW = 340;
+        const popW = 356;
         const desktopLeft = Math.max(12, Math.min(winW - popW - 12, activeFootnote.rect.left - 24));
-        const showAbove = activeFootnote.rect.bottom + 220 > winH && activeFootnote.rect.top > 200;
+        const showAbove = activeFootnote.rect.bottom + 290 > winH && activeFootnote.rect.top > 240;
         const desktopTop = showAbove
-          ? Math.max(12, activeFootnote.rect.top - 180)
-          : Math.min(winH - 180, activeFootnote.rect.bottom + 8);
+          ? Math.max(12, activeFootnote.rect.top - 260)
+          : Math.min(winH - 280, activeFootnote.rect.bottom + 8);
 
         const body = (
           <div className="space-y-2.5 text-xs">
