@@ -4,12 +4,12 @@ import React, { useEffect, useMemo, useState } from "react";
 import { X, Search, BookmarkPlus, Trash2, Pencil, Check, Clock, Layers } from "lucide-react";
 import { ALL_CANONS } from "@/lib/constants";
 import {
-  formatBylineLabel,
   formatCanonLabel,
   formatCategoryLabel,
   formatCreatorLabel,
   formatDynastyLabel,
 } from "@/lib/cbeta-labels";
+import { filterAndRankMuc } from "@/lib/cbeta-vn-names";
 import { simpToTrad, stripDiacritics } from "@/lib/indic";
 import { loadRecentReads, type RecentReadItem } from "@/lib/reader-prefs";
 import {
@@ -46,12 +46,19 @@ interface SearchScopeModalProps {
 
 type ScopeTab = "work" | "category" | "canon" | "creator" | "dynasty" | "recent";
 
+function normalizeFilterStr(s: string): string {
+  return stripDiacritics(s)
+    .replace(/[-_·・,.;:!?()（）]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function matchesFilter(haystack: string, rawNeedle: string): boolean {
   const q = rawNeedle.trim();
   if (!q) return true;
-  const hayNorm = stripDiacritics(haystack);
-  const qNorm = stripDiacritics(q);
-  if (hayNorm.includes(qNorm)) return true;
+  const hayNorm = normalizeFilterStr(haystack);
+  const qNorm = normalizeFilterStr(q);
+  if (qNorm && hayNorm.includes(qNorm)) return true;
   const qTrad = simpToTrad(q);
   if (qTrad !== q && haystack.includes(qTrad)) return true;
   return false;
@@ -156,9 +163,7 @@ export function SearchScopeModal({
 
   const filteredWorks = useMemo(() => {
     const selectedSet = new Set(draft.work);
-    const matched = catalogMuc.filter((m) =>
-      matchesFilter(`${m.id} ${m.vol} ${m.vn} ${m.han} ${m.tacGia} ${formatBylineLabel(m.tacGia)}`, filterText)
-    );
+    const matched = filterAndRankMuc(catalogMuc, filterText);
     const pinned = matched.filter((m) => selectedSet.has(m.id.toUpperCase()));
     const rest = matched.filter((m) => !selectedSet.has(m.id.toUpperCase()));
     return { total: matched.length, items: [...pinned, ...rest].slice(0, 100) };
@@ -366,97 +371,127 @@ export function SearchScopeModal({
         </div>
 
         {/* Danh sách mục có thể tích nhiều ô cùng lúc */}
-        <div className="flex-1 overflow-y-auto px-4 py-3 space-y-1.5">
+        <div className="flex-1 overflow-y-auto px-4 py-3 pb-16 sm:pb-6 space-y-1.5">
           {tab === "work" && (
             <>
               <div className="text-[11px] text-[#5C4028] pb-1">
-                {tx(
-                  uiLang,
-                  `Hiển thị ${filteredWorks.items.length} / ${filteredWorks.total.toLocaleString("vi-VN")} bộ kinh. Tích nhiều bộ cùng lúc (VD: T0099 và T0220).`,
-                  `Showing ${filteredWorks.items.length} of ${filteredWorks.total.toLocaleString("en-US")} sutras.`,
-                  `顯示 ${filteredWorks.items.length} / ${filteredWorks.total.toLocaleString("zh-TW")} 部經典。`
-                )}
+                {filteredWorks.total > 0
+                  ? tx(
+                      uiLang,
+                      `Hiển thị ${filteredWorks.items.length} / ${filteredWorks.total.toLocaleString("vi-VN")} bộ kinh. Tích nhiều bộ cùng lúc (VD: T0099 và T0220).`,
+                      `Showing ${filteredWorks.items.length} of ${filteredWorks.total.toLocaleString("en-US")} sutras.`,
+                      `顯示 ${filteredWorks.items.length} / ${filteredWorks.total.toLocaleString("zh-TW")} 部經典。`
+                    )
+                  : tx(uiLang, "0 bộ kinh khớp.", "0 matching sutras.", "0 部符合經典。")}
               </div>
+              {filteredWorks.total === 0 ? (
+                <div
+                  role="status"
+                  className="p-6 text-center rounded-xl border border-[#E3D3BA] bg-[#FAF4E8] text-[#5C4028] font-medium"
+                >
+                  {tx(uiLang, "Không thấy bộ nào khớp.", "No matching sutras found.", "找不到符合的經典。")}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  {filteredWorks.items.map((m) => {
+                    const id = m.id.toUpperCase();
+                    const checked = draft.work.includes(id);
+                    const vnOrHv = (m.vn || m.hv || "").trim();
+                    return (
+                      <label
+                        key={m.id}
+                        className={`flex items-start gap-2 p-2.5 rounded-lg border cursor-pointer transition ${
+                          checked
+                            ? "border-[#8E1B22] bg-[#8E1B22]/8"
+                            : "border-[#E3D3BA] bg-white hover:bg-[#FAF4E8]"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleItem("work", id)}
+                          className="accent-[#8E1B22] mt-0.5 shrink-0 w-4 h-4"
+                        />
+                        <span className="min-w-0 leading-snug break-words">
+                          <span className="font-mono font-bold text-[#8E1B22] mr-1.5">{m.id}</span>
+                          {vnOrHv && <strong className="text-[#23150B] mr-1.5">{vnOrHv}</strong>}
+                          <span className="han-text text-[#5C4028]">{m.han}</span>
+                          {m.juans && m.juans.length > 1 && (
+                            <span className="text-[10px] text-[#7D6248] ml-1 whitespace-nowrap">
+                              ({m.juans.length.toLocaleString("vi-VN")}{" "}
+                              {tx(uiLang, "quyển", "fasc.", "卷")})
+                            </span>
+                          )}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+            </>
+          )}
+
+          {tab === "category" && (
+            filteredCategories.length === 0 ? (
+              <div role="status" className="p-6 text-center rounded-xl border border-[#E3D3BA] bg-[#FAF4E8] text-[#5C4028] font-medium">
+                {tx(uiLang, "Không thấy mục nào khớp.", "No matching categories.", "找不到符合的部類。")}
+              </div>
+            ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                {filteredWorks.items.map((m) => {
-                  const id = m.id.toUpperCase();
-                  const checked = draft.work.includes(id);
+                {filteredCategories.map((c) => {
+                  const checked = draft.category.includes(c.val);
                   return (
                     <label
-                      key={m.id}
-                      className={`flex items-start gap-2 p-2 rounded-lg border cursor-pointer transition ${
-                        checked
-                          ? "border-[#8E1B22] bg-[#8E1B22]/8"
-                          : "border-[#E3D3BA] bg-white hover:bg-[#FAF4E8]"
+                      key={c.val}
+                      className={`flex items-center gap-2 p-2.5 rounded-lg border cursor-pointer ${
+                        checked ? "border-[#8E1B22] bg-[#8E1B22]/8" : "border-[#E3D3BA] bg-white hover:bg-[#FAF4E8]"
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={checked}
-                        onChange={() => toggleItem("work", id)}
-                        className="accent-[#8E1B22] mt-0.5 shrink-0 w-4 h-4"
+                        onChange={() => toggleItem("category", c.val)}
+                        className="accent-[#8E1B22] shrink-0 w-4 h-4"
                       />
-                      <span className="min-w-0 leading-snug">
-                        <span className="font-mono font-bold text-[#8E1B22] mr-1.5">{m.id}</span>
-                        {m.vn && <strong className="text-[#23150B] mr-1">{m.vn}</strong>}
-                        <span className="han-text text-[#5C4028]">{m.han}</span>
-                      </span>
+                      <span className="han-text font-medium">{c.label}</span>
                     </label>
                   );
                 })}
               </div>
-            </>
-          )}
-
-          {tab === "category" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-              {filteredCategories.map((c) => {
-                const checked = draft.category.includes(c.val);
-                return (
-                  <label
-                    key={c.val}
-                    className={`flex items-center gap-2 p-2.5 rounded-lg border cursor-pointer ${
-                      checked ? "border-[#8E1B22] bg-[#8E1B22]/8" : "border-[#E3D3BA] bg-white hover:bg-[#FAF4E8]"
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleItem("category", c.val)}
-                      className="accent-[#8E1B22] shrink-0 w-4 h-4"
-                    />
-                    <span className="han-text font-medium">{c.label}</span>
-                  </label>
-                );
-              })}
-            </div>
+            )
           )}
 
           {tab === "canon" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-              {filteredCanons.map((c) => {
-                const checked = draft.canon.includes(c.val);
-                return (
-                  <label
-                    key={c.val}
-                    className={`flex items-center justify-between gap-2 p-2.5 rounded-lg border cursor-pointer ${
-                      checked ? "border-[#8E1B22] bg-[#8E1B22]/8" : "border-[#E3D3BA] bg-white hover:bg-[#FAF4E8]"
-                    }`}
-                  >
-                    <span className="flex items-center gap-2 min-w-0">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleItem("canon", c.val)}
-                        className="accent-[#8E1B22] shrink-0 w-4 h-4"
-                      />
-                      <span className="han-text truncate font-medium">{c.label}</span>
-                    </span>
-                    <span className="text-[10px] text-[#5C4028] shrink-0">{c.meta}</span>
-                  </label>
-                );
-              })}
-            </div>
+            filteredCanons.length === 0 ? (
+              <div role="status" className="p-6 text-center rounded-xl border border-[#E3D3BA] bg-[#FAF4E8] text-[#5C4028] font-medium">
+                {tx(uiLang, "Không thấy tạng nào khớp.", "No matching canons.", "找不到符合的藏別。")}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                {filteredCanons.map((c) => {
+                  const checked = draft.canon.includes(c.val);
+                  return (
+                    <label
+                      key={c.val}
+                      className={`flex items-center justify-between gap-2 p-2.5 pr-3 rounded-lg border cursor-pointer ${
+                        checked ? "border-[#8E1B22] bg-[#8E1B22]/8" : "border-[#E3D3BA] bg-white hover:bg-[#FAF4E8]"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleItem("canon", c.val)}
+                          className="accent-[#8E1B22] shrink-0 w-4 h-4"
+                        />
+                        <span className="han-text truncate font-medium">{c.label}</span>
+                      </span>
+                      <span className="text-[10px] text-[#5C4028] shrink-0">{c.meta}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            )
           )}
 
           {tab === "creator" && (
@@ -469,55 +504,69 @@ export function SearchScopeModal({
                   `顯示 ${filteredCreators.items.length} / ${filteredCreators.total.toLocaleString("zh-TW")} 位作譯者。`
                 )}
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                {filteredCreators.items.map((c) => {
-                  const checked = draft.creator.includes(c.val);
-                  return (
-                    <label
-                      key={c.val}
-                      className={`flex items-center justify-between gap-2 p-2 rounded-lg border cursor-pointer ${
-                        checked ? "border-[#8E1B22] bg-[#8E1B22]/8" : "border-[#E3D3BA] bg-white hover:bg-[#FAF4E8]"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2 min-w-0">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleItem("creator", c.val)}
-                          className="accent-[#8E1B22] shrink-0 w-4 h-4"
-                        />
-                        <span className="han-text truncate font-medium">{c.label}</span>
-                      </span>
-                      <span className="font-mono text-[10px] text-[#5C4028] shrink-0">{c.docs}</span>
-                    </label>
-                  );
-                })}
-              </div>
+              {filteredCreators.total === 0 ? (
+                <div role="status" className="p-6 text-center rounded-xl border border-[#E3D3BA] bg-[#FAF4E8] text-[#5C4028] font-medium">
+                  {tx(uiLang, "Không thấy dịch giả nào khớp.", "No matching translators.", "找不到符合的作譯者。")}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  {filteredCreators.items.map((c) => {
+                    const checked = draft.creator.includes(c.val);
+                    return (
+                      <label
+                        key={c.val}
+                        className={`flex items-center justify-between gap-2 p-2.5 pr-3 rounded-lg border cursor-pointer ${
+                          checked ? "border-[#8E1B22] bg-[#8E1B22]/8" : "border-[#E3D3BA] bg-white hover:bg-[#FAF4E8]"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleItem("creator", c.val)}
+                            className="accent-[#8E1B22] shrink-0 w-4 h-4"
+                          />
+                          <span className="han-text truncate font-medium">{c.label}</span>
+                        </span>
+                        <span className="font-mono text-[10px] text-[#5C4028] shrink-0 whitespace-nowrap">
+                          {c.docs.toLocaleString("vi-VN")} {tx(uiLang, "quyển", "fasc.", "卷")}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
             </>
           )}
 
           {tab === "dynasty" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-              {filteredDynasties.map((d) => {
-                const checked = draft.dynasty.includes(d.val);
-                return (
-                  <label
-                    key={d.val}
-                    className={`flex items-center gap-2 p-2.5 rounded-lg border cursor-pointer ${
-                      checked ? "border-[#8E1B22] bg-[#8E1B22]/8" : "border-[#E3D3BA] bg-white hover:bg-[#FAF4E8]"
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleItem("dynasty", d.val)}
-                      className="accent-[#8E1B22] shrink-0 w-4 h-4"
-                    />
-                    <span className="han-text font-medium">{d.label}</span>
-                  </label>
-                );
-              })}
-            </div>
+            filteredDynasties.length === 0 ? (
+              <div role="status" className="p-6 text-center rounded-xl border border-[#E3D3BA] bg-[#FAF4E8] text-[#5C4028] font-medium">
+                {tx(uiLang, "Không thấy triều đại nào khớp.", "No matching dynasties.", "找不到符合的朝代。")}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                {filteredDynasties.map((d) => {
+                  const checked = draft.dynasty.includes(d.val);
+                  return (
+                    <label
+                      key={d.val}
+                      className={`flex items-center gap-2 p-2.5 rounded-lg border cursor-pointer ${
+                        checked ? "border-[#8E1B22] bg-[#8E1B22]/8" : "border-[#E3D3BA] bg-white hover:bg-[#FAF4E8]"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleItem("dynasty", d.val)}
+                        className="accent-[#8E1B22] shrink-0 w-4 h-4"
+                      />
+                      <span className="han-text font-medium">{d.label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            )
           )}
 
           {tab === "recent" && (

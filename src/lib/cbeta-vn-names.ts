@@ -186,7 +186,7 @@ export function sortMucDefault(list: MucKinh[]): MucKinh[] {
   });
 }
 
-/** Lọc & xếp hạng mục lục CBETA hỗ trợ tên kinh & dịch giả tiếng Việt có dấu / không dấu (A5, B7). */
+/** Lọc & xếp hạng mục lục CBETA hỗ trợ tên kinh, âm Hán Việt & dịch giả tiếng Việt có dấu / không dấu (A5, B7, S2). */
 export function filterAndRankMuc(list: MucKinh[], rawQuery: string): MucKinh[] {
   const q = rawQuery.trim();
   if (!q) return sortMucDefault(list);
@@ -199,35 +199,48 @@ export function filterAndRankMuc(list: MucKinh[], rawQuery: string): MucKinh[] {
   const scored: { item: MucKinh; score: number }[] = [];
 
   for (const m of list) {
-    const hayLatin = cleanVnQuery(`${m.id} ${m.canon} ${m.vol} ${m.vn} ${m.tacGia}`);
-    const hayHan = `${m.han} ${m.tacGia}`;
+    const titleLatin = cleanVnQuery(`${m.vn || ""} ${m.hv || ""}`);
+    const idVolLatin = cleanVnQuery(`${m.id} ${m.canon} ${m.vol}`);
+    const authorLatin = cleanVnQuery(m.tacGia || "");
 
     let score = 0;
     if (m.id.toLowerCase() === q.toLowerCase()) {
       score = 1000;
-    } else if (directCjk && hayHan.includes(directCjk)) {
-      score = m.han.includes(directCjk) ? 600 : 400;
-    } else if (norm && hayLatin.includes(norm)) {
-      score = 500;
-    } else if (stripped && stripped.length >= 3 && hayLatin.includes(stripped)) {
-      score = 450;
+    } else if (directCjk) {
+      if (m.han.includes(directCjk)) {
+        score = m.han.startsWith(directCjk) ? 640 : 600;
+      } else if (m.tacGia.includes(directCjk)) {
+        score = 360;
+      }
+    }
+
+    if (norm) {
+      if (titleLatin && titleLatin.includes(norm)) {
+        score = Math.max(score, titleLatin.startsWith(norm) ? 620 : 570);
+      } else if (stripped && stripped.length >= 3 && titleLatin && titleLatin.includes(stripped)) {
+        score = Math.max(score, titleLatin.startsWith(stripped) ? 590 : 540);
+      } else if (idVolLatin.includes(norm)) {
+        score = Math.max(score, 520);
+      } else if (authorLatin && authorLatin.includes(norm)) {
+        score = Math.max(score, 340);
+      }
     }
 
     if (cjkTerms.length > 0) {
       for (const term of cjkTerms) {
         if (m.han.includes(term)) {
-          score = Math.max(score, m.han.startsWith(term) ? 580 : 520);
+          score = Math.max(score, m.han.startsWith(term) ? 610 : 560);
         } else if (m.tacGia.includes(term)) {
-          score = Math.max(score, 460);
+          score = Math.max(score, 350);
         }
       }
     }
 
     if (score > 0) {
-      // B7: Kinh gốc xếp trên sớ giải, Tạng T ưu tiên trước
+      // B7, S2: Kinh gốc xếp trên sớ giải, Tạng T ưu tiên trước
       if (!isCommentaryTitle(m.han)) score += 120;
       if (m.canon === "T") score += 80;
-      if (/經$/.test(m.han.trim())) score += 40;
+      if (/經(?:\(第\d+卷[-－]第\d+卷\))?$/.test(m.han.trim())) score += 40;
       scored.push({ item: m, score });
     }
   }

@@ -11,6 +11,8 @@ export interface MucKinh {
   vol: string;
   han: string;
   vn: string;
+  /** S2: Âm Hán Việt chuẩn từ Unihan + từ ghép Phật học (rỗng nếu tên kinh có chữ chưa rõ âm) */
+  hv?: string;
   tacGia: string;
   /** Mã bộ (01–22); rỗng là chưa xếp */
   bo: string;

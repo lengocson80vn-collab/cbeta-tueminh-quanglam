@@ -262,7 +262,7 @@ export async function GET(req: Request) {
     return NextResponse.json({
       queryUsed: cbetaQ,
       num_found: data.num_found || 0,
-      total_term_hits: data.total_term_hits || 0,
+      total_term_hits: typeof data.total_term_hits === "number" ? data.total_term_hits : null,
       results,
       facets,
       variants: (variantsRaw?.results || []).filter((v) => v.q !== plainTerm && v.hits > 0).slice(0, 10),

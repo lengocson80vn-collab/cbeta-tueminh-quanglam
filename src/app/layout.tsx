@@ -37,7 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           href="https://cdn.jsdelivr.net/npm/@free-fonts/plangothic@1.0.0/plangothic.min.css"
         />
       </head>
-      <body className="min-h-screen flex flex-col antialiased selection:bg-[#F5C663]/35 selection:text-[#F3E6CC]">
+      <body className="min-h-screen flex flex-col antialiased selection:bg-[#8E1B22] selection:text-white">
         {children}
       </body>
     </html>

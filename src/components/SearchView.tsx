@@ -88,7 +88,7 @@ interface CbetaFacets {
 interface CbetaSearchResponse {
   queryUsed?: string;
   num_found?: number;
-  total_term_hits?: number;
+  total_term_hits?: number | null;
   results?: CbetaResultItem[];
   facets?: CbetaFacets;
   variants?: { q: string; hits: number }[];
@@ -780,6 +780,25 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
     return parts;
   }, [currentScopeSelection, catalogById, creatorById, cbetaData?.facets?.creator, uiLang]);
 
+  // S6: Danh sách từ khóa cần tô sáng trong kết quả Hiệu chú CBETA (đặc biệt khi Tìm gần nhau NEAR)
+  const noteHighlightTerms = useMemo(() => {
+    if (!cbetaRequestParams) return [];
+    const terms: string[] = [];
+    if (cbetaRequestParams.kieu === "gan") {
+      if (cbetaRequestParams.q) terms.push(cbetaRequestParams.q);
+      if (cbetaRequestParams.q2) terms.push(cbetaRequestParams.q2);
+    } else if (
+      cbetaRequestParams.kieu === "va" ||
+      cbetaRequestParams.kieu === "hoac" ||
+      cbetaRequestParams.kieu === "khong"
+    ) {
+      terms.push(...cbetaRequestParams.q.split(/\s+/).filter(Boolean));
+    } else if (cbetaRequestParams.q) {
+      terms.push(cbetaRequestParams.q);
+    }
+    return terms.map((t) => t.trim()).filter(Boolean);
+  }, [cbetaRequestParams]);
+
   // Reset trang & tab phụ khi từ khóa chính thay đổi (B15 & M4; giữ nguyên trang khi mới mở từ đường dẫn N4)
   useEffect(() => {
     if (!queryResetMountedRef.current) {
@@ -1312,13 +1331,13 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
           <button
             type="button"
             onClick={handleCopyResultUrl}
-            className="min-h-[44px] px-2 rounded-lg border border-[#5F3D23] bg-[#2A170D] text-[#F2BE5C] text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+            className="min-h-[44px] px-2 py-1 rounded-lg border border-[#5F3D23] bg-[#2A170D] text-[#F2BE5C] text-[11px] leading-tight font-bold inline-flex items-center justify-center gap-1 text-center cursor-pointer"
           >
             {copiedResultLink ? <Check className="w-3.5 h-3.5 shrink-0" /> : <Link2 className="w-3.5 h-3.5 shrink-0" />}
             <span>
               {copiedResultLink
-                ? tx(uiLang, "Đã chép!", "Copied!", "已複製！")
-                : tx(uiLang, "Chép kết quả", "Copy link", "複製連結")}
+                ? tx(uiLang, "Đã chép đường dẫn!", "Link copied!", "已複製連結！")
+                : tx(uiLang, "Chép đường dẫn kết quả", "Copy result link", "複製結果連結")}
             </span>
           </button>
           <button
@@ -1833,7 +1852,11 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
               [
                 [
                   "cbeta",
-                  `${tx(uiLang, "Toàn tạng CBETA", "CBETA Canon", "CBETA 全藏")} (${
+                  `${
+                    activeFilterCount > 0
+                      ? tx(uiLang, "Trong phạm vi đã chọn", "Selected scope", "已選範圍")
+                      : tx(uiLang, "Toàn tạng CBETA", "CBETA Canon", "CBETA 全藏")
+                  } (${
                     cbetaLoading
                       ? tx(uiLang, "Đang tìm...", "Searching...", "檢索中...")
                       : cbetaData
@@ -1858,14 +1881,19 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                     cbetaNotesLoading
                       ? tx(uiLang, "Đang tìm...", "Searching...", "檢索中...")
                       : cbetaNotesData
-                        ? cbetaNotesData.total_term_hits
+                        ? typeof cbetaNotesData.total_term_hits === "number" && cbetaNotesData.total_term_hits > 0
                           ? tx(
                               uiLang,
                               `${(cbetaNotesData.num_found ?? 0).toLocaleString("vi-VN")} mục · ${cbetaNotesData.total_term_hits.toLocaleString("vi-VN")} lần`,
                               `${(cbetaNotesData.num_found ?? 0).toLocaleString("en-US")} notes · ${cbetaNotesData.total_term_hits.toLocaleString("en-US")} hits`,
                               `${(cbetaNotesData.num_found ?? 0).toLocaleString("zh-TW")} 條 · ${cbetaNotesData.total_term_hits.toLocaleString("zh-TW")} 次`
                             )
-                          : (cbetaNotesData.num_found ?? 0).toLocaleString("vi-VN")
+                          : tx(
+                              uiLang,
+                              `${(cbetaNotesData.num_found ?? 0).toLocaleString("vi-VN")} mục`,
+                              `${(cbetaNotesData.num_found ?? 0).toLocaleString("en-US")} notes`,
+                              `${(cbetaNotesData.num_found ?? 0).toLocaleString("zh-TW")} 條`
+                            )
                         : "▸"
                   })`,
                 ],
@@ -2065,7 +2093,19 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                 </div>
               ) : cbetaLoading || cbetaData === null ? (
                 <div className="p-6 text-center bg-white rounded-xl border border-[#5F3D23] text-[#F2BE5C] font-semibold">
-                  {tx(uiLang, `Đang tìm trong toàn tạng CBETA cho “${cbetaRequestParams.q}”...`, `Searching CBETA Canon for “${cbetaRequestParams.q}”...`, `正在 CBETA 全藏檢索「${cbetaRequestParams.q}」...`)}
+                  {activeFilterCount > 0
+                    ? tx(
+                        uiLang,
+                        `Đang tìm trong phạm vi đã chọn cho “${cbetaRequestParams.q}”...`,
+                        `Searching selected scope for “${cbetaRequestParams.q}”...`,
+                        `正在已選範圍檢索「${cbetaRequestParams.q}」...`
+                      )
+                    : tx(
+                        uiLang,
+                        `Đang tìm trong toàn tạng CBETA cho “${cbetaRequestParams.q}”...`,
+                        `Searching CBETA Canon for “${cbetaRequestParams.q}”...`,
+                        `正在 CBETA 全藏檢索「${cbetaRequestParams.q}」...`
+                      )}
                 </div>
               ) : cbetaData?.error ? (
                 <div className="p-4 bg-white rounded-xl border border-[#8E1B22] text-[#F0A94B] flex flex-wrap items-center justify-between gap-2">
@@ -2193,18 +2233,42 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                 </>
               ) : (
                 <div className="p-6 text-center bg-white rounded-xl border border-[#5F3D23] text-[#CFB48E]">
-                  {tx(uiLang, `Không tìm thấy kết quả trên toàn tạng CBETA cho “${cbetaRequestParams.q}”.`, `No CBETA results found for “${cbetaRequestParams.q}”.`, `CBETA 全藏查無「${cbetaRequestParams.q}」相關結果。`)}
+                  {activeFilterCount > 0
+                    ? tx(
+                        uiLang,
+                        `Không tìm thấy kết quả trong phạm vi đã chọn cho “${cbetaRequestParams.q}”.`,
+                        `No results found in the selected scope for “${cbetaRequestParams.q}”.`,
+                        `已選範圍查無「${cbetaRequestParams.q}」相關結果。`
+                      )
+                    : tx(
+                        uiLang,
+                        `Không tìm thấy kết quả trên toàn tạng CBETA cho “${cbetaRequestParams.q}”.`,
+                        `No CBETA results found for “${cbetaRequestParams.q}”.`,
+                        `CBETA 全藏查無「${cbetaRequestParams.q}」相關結果。`
+                      )}
                 </div>
               )}
             </div>
           )}
 
-          {/* TAB: HIỆU CHÚ & GIÁP CHÚ CBETA (校注與夾注, N1) */}
+          {/* TAB: HIỆU CHÚ & GIÁP CHÚ CBETA (校注與夾注, N1, S6) */}
           {resTab === "cbetaNotes" && (
             <div className="space-y-3">
               {!cbetaRequestParams ? (
                 <div className="p-6 text-center bg-white rounded-xl border border-[#5F3D23] text-[#CFB48E]">
-                  {tx(uiLang, "Nhập từ khóa để tìm trong phần Hiệu chú và Giáp chú của toàn tạng CBETA.", "Enter keywords to search CBETA critical notes and inline annotations.", "輸入關鍵字以檢索 CBETA 校註與夾註。")}
+                  {activeFilterCount > 0
+                    ? tx(
+                        uiLang,
+                        "Nhập từ khóa để tìm trong phần Hiệu chú và Giáp chú trong phạm vi đã chọn.",
+                        "Enter keywords to search critical notes within the selected scope.",
+                        "輸入關鍵字以在已選範圍檢索校註與夾註。"
+                      )
+                    : tx(
+                        uiLang,
+                        "Nhập từ khóa để tìm trong phần Hiệu chú và Giáp chú của toàn tạng CBETA.",
+                        "Enter keywords to search CBETA critical notes and inline annotations.",
+                        "輸入關鍵字以檢索 CBETA 校註與夾註。"
+                      )}
                 </div>
               ) : cbetaNotesLoading || cbetaNotesData === null ? (
                 <div className="p-6 text-center bg-white rounded-xl border border-[#5F3D23] text-[#F2BE5C] font-semibold">
@@ -2225,12 +2289,19 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                 <>
                   <div className="p-3 rounded-xl bg-[#432817] border border-[#E0A94A]/30 flex flex-wrap items-center justify-between gap-2">
                     <div className="text-[#F2BE5C] font-bold">
-                      {tx(
-                        uiLang,
-                        `Tìm thấy ${(cbetaNotesData.num_found || 0).toLocaleString("vi-VN")} mục hiệu chú · ${(cbetaNotesData.total_term_hits || 0).toLocaleString("vi-VN")} lần xuất hiện`,
-                        `Found ${(cbetaNotesData.num_found || 0).toLocaleString("en-US")} critical notes · ${(cbetaNotesData.total_term_hits || 0).toLocaleString("en-US")} occurrences`,
-                        `共找到 ${(cbetaNotesData.num_found || 0).toLocaleString("zh-TW")} 條校註 · ${(cbetaNotesData.total_term_hits || 0).toLocaleString("zh-TW")} 次`
-                      )}
+                      {typeof cbetaNotesData.total_term_hits === "number" && cbetaNotesData.total_term_hits > 0
+                        ? tx(
+                            uiLang,
+                            `Tìm thấy ${(cbetaNotesData.num_found || 0).toLocaleString("vi-VN")} mục hiệu chú · ${cbetaNotesData.total_term_hits.toLocaleString("vi-VN")} lần xuất hiện`,
+                            `Found ${(cbetaNotesData.num_found || 0).toLocaleString("en-US")} critical notes · ${cbetaNotesData.total_term_hits.toLocaleString("en-US")} occurrences`,
+                            `共找到 ${(cbetaNotesData.num_found || 0).toLocaleString("zh-TW")} 條校註 · ${cbetaNotesData.total_term_hits.toLocaleString("zh-TW")} 次`
+                          )
+                        : tx(
+                            uiLang,
+                            `Tìm thấy ${(cbetaNotesData.num_found || 0).toLocaleString("vi-VN")} mục hiệu chú`,
+                            `Found ${(cbetaNotesData.num_found || 0).toLocaleString("en-US")} critical notes`,
+                            `共找到 ${(cbetaNotesData.num_found || 0).toLocaleString("zh-TW")} 條校註`
+                          )}
                     </div>
                     <div className="text-[11px] text-[#CFB48E]">
                       {tx(
@@ -2273,7 +2344,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                         </a>
                       </div>
                       <div className="han-text text-sm text-[#F3E6CC] leading-relaxed">
-                        <CbetaNoteText text={r.highlight || r.content || ""} />
+                        <CbetaNoteText text={r.highlight || r.content || ""} highlightTerms={noteHighlightTerms} />
                       </div>
                     </div>
                   ))}
@@ -2301,7 +2372,9 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                 </>
               ) : (
                 <div className="p-6 text-center bg-white rounded-xl border border-[#5F3D23] text-[#CFB48E]">
-                  {tx(uiLang, "Không thấy hiệu chú phù hợp trên CBETA.", "No matching CBETA notes found.", "CBETA 查無相關校註。")}
+                  {activeFilterCount > 0
+                    ? tx(uiLang, "Không thấy hiệu chú phù hợp trong phạm vi đã chọn.", "No matching notes found in the selected scope.", "已選範圍查無相關校註。")
+                    : tx(uiLang, "Không thấy hiệu chú phù hợp trên CBETA.", "No matching CBETA notes found.", "CBETA 查無相關校註。")}
                 </div>
               )}
             </div>
@@ -2312,7 +2385,9 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
             <div className="space-y-3">
               {similarLoading ? (
                 <div className="p-6 text-center bg-white rounded-xl border border-[#5F3D23] text-[#F2BE5C] font-semibold">
-                  {tx(uiLang, "Đang tìm các đoạn kinh tương đồng trên toàn tạng CBETA...", "Searching similar passages across CBETA...", "正在檢索 CBETA 相似經句...")}
+                  {activeFilterCount > 0
+                    ? tx(uiLang, "Đang tìm các đoạn kinh tương đồng trong phạm vi đã chọn...", "Searching similar passages in selected scope...", "正在已選範圍檢索相似經句...")
+                    : tx(uiLang, "Đang tìm các đoạn kinh tương đồng trên toàn tạng CBETA...", "Searching similar passages across CBETA...", "正在檢索 CBETA 相似經句...")}
                 </div>
               ) : similarData?.hint ? (
                 <div className="p-5 rounded-xl bg-white border border-[#5F3D23] space-y-2 text-[#CFB48E]">
@@ -2340,7 +2415,19 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                 <>
                   <div className="p-2.5 rounded-xl bg-[#432817] border border-[#E0A94A]/30 text-[#F2BE5C] font-bold flex flex-wrap justify-between items-center gap-2">
                     <span>
-                      Tìm thấy {(similarData.num_found || totalItems).toLocaleString("vi-VN")} đoạn tương đồng trên toàn tạng CBETA
+                      {activeFilterCount > 0
+                        ? tx(
+                            uiLang,
+                            `Tìm thấy ${(similarData.num_found || totalItems).toLocaleString("vi-VN")} đoạn tương đồng trong phạm vi đã chọn`,
+                            `Found ${(similarData.num_found || totalItems).toLocaleString("en-US")} similar passages in selected scope`,
+                            `已選範圍找到 ${(similarData.num_found || totalItems).toLocaleString("zh-TW")} 條相似句`
+                          )
+                        : tx(
+                            uiLang,
+                            `Tìm thấy ${(similarData.num_found || totalItems).toLocaleString("vi-VN")} đoạn tương đồng trên toàn tạng CBETA`,
+                            `Found ${(similarData.num_found || totalItems).toLocaleString("en-US")} similar passages across CBETA`,
+                            `CBETA 全藏找到 ${(similarData.num_found || totalItems).toLocaleString("zh-TW")} 條相似句`
+                          )}
                     </span>
                     <span className="text-[11px] font-normal text-[#F3E6CC]">
                       Trang {safePage} / {totalPages}
@@ -2398,7 +2485,9 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                 );
               })() : (
                 <div className="p-6 text-center bg-white rounded-xl border border-[#5F3D23] text-[#CFB48E]">
-                  Nhập đoạn chữ Hán dài hơn 8 ký tự để tìm các câu tương đồng trên toàn tạng CBETA.
+                  {activeFilterCount > 0
+                    ? tx(uiLang, "Nhập đoạn chữ Hán dài hơn 8 ký tự để tìm các câu tương đồng trong phạm vi đã chọn.", "Enter a Chinese passage longer than 8 characters to find similar passages in the selected scope.", "請輸入超過 8 字的漢文經句以於已選範圍搜尋相似句。")
+                    : tx(uiLang, "Nhập đoạn chữ Hán dài hơn 8 ký tự để tìm các câu tương đồng trên toàn tạng CBETA.", "Enter a Chinese passage longer than 8 characters to find similar passages across CBETA.", "請輸入超過 8 字的漢文經句以搜尋 CBETA 全藏相似句。")}
                 </div>
               )}
             </div>
@@ -2439,9 +2528,21 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                   <button
                     type="button"
                     onClick={() => setResTab("cbeta")}
-                    className="px-4 py-2 rounded-lg bg-[#8E1B22] text-white font-bold cursor-pointer"
+                    className="px-4 min-h-[44px] sm:min-h-[36px] rounded-lg bg-[#8E1B22] text-white font-bold cursor-pointer"
                   >
-                    Xem {cbetaData.num_found?.toLocaleString("vi-VN")} kết quả trên Toàn tạng CBETA ▸
+                    {activeFilterCount > 0
+                      ? tx(
+                          uiLang,
+                          `Xem ${cbetaData.num_found?.toLocaleString("vi-VN")} kết quả trong phạm vi đã chọn ▸`,
+                          `View ${cbetaData.num_found?.toLocaleString("en-US")} results in selected scope ▸`,
+                          `查看已選範圍的 ${cbetaData.num_found?.toLocaleString("zh-TW")} 筆結果 ▸`
+                        )
+                      : tx(
+                          uiLang,
+                          `Xem ${cbetaData.num_found?.toLocaleString("vi-VN")} kết quả trên Toàn tạng CBETA ▸`,
+                          `View ${cbetaData.num_found?.toLocaleString("en-US")} results in CBETA Canon ▸`,
+                          `查看 CBETA 全藏的 ${cbetaData.num_found?.toLocaleString("zh-TW")} 筆結果 ▸`
+                        )}
                   </button>
                 )}
               </div>

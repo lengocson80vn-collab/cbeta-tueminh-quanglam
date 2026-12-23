@@ -26,6 +26,7 @@ import {
   DEFAULT_READER_PREFS,
   deleteBookmark,
   formatAllCbetaCitationStyles,
+  formatCbetaPageRange,
   loadBookmarks,
   loadReaderPrefs,
   recordRecentRead,
@@ -154,10 +155,11 @@ export function DaiTangReader({
   const [tocLoading, setTocLoading] = useState(true);
   const [tocOpen, setTocOpen] = useState(false);
 
-  // Bôi đen để Chép kèm trích dẫn (N3: CBETA / APA / Chicago + Chép đường dẫn tới dòng) & Đánh dấu
+  // Bôi đen để Chép kèm trích dẫn (N3, S4: CBETA / APA / Chicago + Chép đường dẫn tới dòng) & Đánh dấu
   const [selectionState, setSelectionState] = useState<{
     text: string;
     lb: string;
+    endLb?: string;
     citation: string;
     citationStyles: Record<CitationStyle, string>;
     lineUrl: string;
@@ -492,12 +494,14 @@ export function DaiTangReader({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialQuery, kinh.id]);
 
-  const buildSelectionPayload = (text: string, lb: string) => {
+  const buildSelectionPayload = (text: string, lb: string, endLb?: string) => {
+    const cleanEndLb = endLb && endLb !== lb ? endLb : undefined;
     const citationStyles = formatAllCbetaCitationStyles({
       text,
       vol: kinh.vol,
       workId: kinh.id,
       lb,
+      endLb: cleanEndLb,
       titleHan: kinh.han,
       titleVn: kinh.vn,
       juan: quyen,
@@ -508,31 +512,69 @@ export function DaiTangReader({
     return {
       text,
       lb,
+      endLb: cleanEndLb,
       citation: citationStyles.cbeta,
       citationStyles,
       lineUrl,
     };
   };
 
-  // Bôi đen đoạn kinh -> Hiện thanh Chép kèm trích dẫn (N3: CBETA / APA / Chicago + Chép đường dẫn tới dòng) + Đánh dấu + Tra từ điển
+  // Bôi đen đoạn kinh -> Hiện thanh Chép kèm trích dẫn (N3, S4: CBETA / APA / Chicago + Chép đường dẫn tới dòng) + Đánh dấu + Tra từ điển
   const handleTextSelection = () => {
     if (typeof window === "undefined") return;
     const selection = window.getSelection();
     const sel = selection?.toString().trim() || "";
     if (!sel) return;
 
-    // Tìm mã dòng (lb) từ node bắt đầu bôi đen
-    let lb = doan[0]?.s[0]?.[0] || "";
+    // S4: Tìm chính xác mã dòng đầu (startLb) và mã dòng cuối (endLb) chứa chữ thật sự được bôi chọn
+    let startLb = doan[0]?.s[0]?.[0] || "";
+    let endLb = startLb;
     if (selection && selection.rangeCount > 0) {
-      const startNode = selection.getRangeAt(0).startContainer;
-      const el = startNode.nodeType === 1 ? (startNode as Element) : startNode.parentElement;
-      const lbEl = el?.closest("[data-lb]");
-      if (lbEl) {
-        lb = lbEl.getAttribute("data-lb") || lb;
+      const range = selection.getRangeAt(0);
+      const matchedLbs: string[] = [];
+      const lbSpans = articleRef.current?.querySelectorAll<HTMLElement>("[data-lb]");
+      if (lbSpans && lbSpans.length > 0) {
+        lbSpans.forEach((span) => {
+          try {
+            if (!range.intersectsNode(span)) return;
+            const spanRange = document.createRange();
+            spanRange.selectNodeContents(span);
+            if (range.compareBoundaryPoints(Range.START_TO_START, spanRange) > 0) {
+              spanRange.setStart(range.startContainer, range.startOffset);
+            }
+            if (range.compareBoundaryPoints(Range.END_TO_END, spanRange) < 0) {
+              spanRange.setEnd(range.endContainer, range.endOffset);
+            }
+            if (spanRange.toString().trim().length > 0) {
+              const code = span.getAttribute("data-lb") || "";
+              if (code) matchedLbs.push(code);
+            }
+          } catch {
+            // Bỏ qua nếu range nằm ngoài span
+          }
+        });
+      }
+      if (matchedLbs.length > 0) {
+        startLb = matchedLbs[0];
+        endLb = matchedLbs[matchedLbs.length - 1];
+      } else {
+        const startNode = range.startContainer;
+        const startEl = startNode.nodeType === 1 ? (startNode as Element) : startNode.parentElement;
+        const startLbEl = startEl?.closest("[data-lb]");
+        if (startLbEl) {
+          startLb = startLbEl.getAttribute("data-lb") || startLb;
+          endLb = startLb;
+        }
+        const endNode = range.endContainer;
+        const endEl = endNode.nodeType === 1 ? (endNode as Element) : endNode.parentElement;
+        const endLbEl = endEl?.closest("[data-lb]");
+        if (endLbEl && range.endOffset > 0) {
+          endLb = endLbEl.getAttribute("data-lb") || endLb;
+        }
       }
     }
 
-    setSelectionState(buildSelectionPayload(sel, lb));
+    setSelectionState(buildSelectionPayload(sel, startLb, endLb));
 
     // Nếu bôi đen cụm ngắn (1-16 ký tự) và panel đang mở ở tab Từ điển thì cập nhật luôn từ cần tra
     if (sel.length >= 1 && sel.length <= 16 && panelOpen && panelTab === "dict") {
@@ -637,7 +679,7 @@ export function DaiTangReader({
     });
   };
 
-  /** N2: Gắn số hiệu chú [1], [2], [＊], [A1] và tô màu chữ CBETA đã sửa ngay tại đúng vị trí chữ. */
+  /** N2, S5: Gắn số hiệu chú [1], [2], [＊], [A1] và tô màu chữ CBETA đã sửa đúng từng chữ kể cả khi bật Giản thể có ký tự mở rộng (surrogate pair). */
   const renderLineWithNotes = (
     dong: string,
     rawChunk: string,
@@ -652,11 +694,22 @@ export function DaiTangReader({
     }
 
     const chunkLen = rawChunk.length;
-    const dispLen = displayChunk.length;
-    const mapPos = (rawPos: number) =>
-      chunkLen === dispLen
-        ? Math.max(0, Math.min(dispLen, rawPos))
-        : Math.max(0, Math.min(dispLen, Math.round((rawPos / Math.max(1, chunkLen)) * dispLen)));
+    const rawChars = Array.from(rawChunk);
+    const dispChars = Array.from(displayChunk);
+    const rawCpLen = rawChars.length;
+    const dispCpLen = dispChars.length;
+
+    const mapPos = (rawUtf16Pos: number) => {
+      const clamped = Math.max(0, Math.min(chunkLen, rawUtf16Pos));
+      const cp = Array.from(rawChunk.slice(0, clamped)).length;
+      if (rawCpLen === dispCpLen) {
+        return Math.max(0, Math.min(dispCpLen, cp));
+      }
+      return Math.max(
+        0,
+        Math.min(dispCpLen, Math.round((cp / Math.max(1, rawCpLen)) * dispCpLen))
+      );
+    };
 
     const placedAnchors: { pos: number; anchor: (typeof lineNotes.anchors)[number] }[] = [];
     for (const a of lineNotes.anchors) {
@@ -714,7 +767,7 @@ export function DaiTangReader({
       return renderHighlighted(displayChunk, counterRef);
     }
 
-    const cutSet = new Set<number>([0, dispLen]);
+    const cutSet = new Set<number>([0, dispCpLen]);
     placedAnchors.forEach((p) => cutSet.add(p.pos));
     placedEmends.forEach((p) => {
       cutSet.add(p.start);
@@ -759,7 +812,7 @@ export function DaiTangReader({
       if (i < cuts.length - 1) {
         const nextPos = cuts[i + 1];
         if (nextPos <= pos) continue;
-        const slice = displayChunk.slice(pos, nextPos);
+        const slice = dispChars.slice(pos, nextPos).join("");
         const activeEm = placedEmends.find((em) => em.start <= pos && em.end >= nextPos);
         if (activeEm) {
           const emNoteId = activeEm.emend.noteId;
@@ -1110,14 +1163,14 @@ export function DaiTangReader({
       )}
       </div>
 
-      {/* Thanh nổi Chép kèm trích dẫn chuẩn học thuật khi bôi đen (N3) */}
+      {/* Thanh nổi Chép kèm trích dẫn chuẩn học thuật khi bôi đen (N3, S1, S4) */}
       {selectionState && (
         <SelectionCiteBar
           selectedText={selectionState.text}
           citation={selectionState.citation}
           citationStyles={selectionState.citationStyles}
           lineUrl={selectionState.lineUrl}
-          anchorLabel={`${kinh.id} · tr. ${selectionState.lb}`}
+          anchorLabel={`${kinh.id} · ${formatCbetaPageRange(selectionState.lb, selectionState.endLb) || `tr. ${selectionState.lb}`}`}
           onCopyCitation={(cit) => handleCopyCitation(cit || selectionState.citation)}
           onSaveBookmark={(note, cit) =>
             handleSaveBookmark(selectionState.text, selectionState.lb, cit || selectionState.citation, note)
@@ -1151,10 +1204,11 @@ export function DaiTangReader({
           onMouseUp={handleTextSelection}
           onTouchEnd={handleTextSelection}
           style={{ fontSize: `${prefs.fontSize}px`, lineHeight: LINE_HEIGHT_VAL[prefs.lineHeight] }}
-          className={`${articleColSpan} ${themeClass} han-text space-y-3 p-4 sm:p-6 rounded-xl border transition-colors`}
+          className={`${articleColSpan} ${themeClass} han-text space-y-3 p-4 sm:p-6 ${selectionState ? "pb-60 md:pb-6" : ""} rounded-xl border transition-colors min-w-0`}
         >
           {doan.map((d, x) => {
             const firstLb = d.s[0][0];
+            const lastLb = d.s[d.s.length - 1][0];
             const isBookmarked = bookmarkedAnchors.has(firstLb);
             const fullParaText = d.s.map(([, c]) => c).join("");
             const displayChunks = (() => {
@@ -1211,7 +1265,9 @@ export function DaiTangReader({
                   <button
                     type="button"
                     onClick={() => {
-                      setSelectionState(buildSelectionPayload(fullParaText.slice(0, 160), firstLb));
+                      const snippet = fullParaText.slice(0, 160);
+                      const endCode = fullParaText.length <= 160 ? lastLb : undefined;
+                      setSelectionState(buildSelectionPayload(snippet, firstLb, endCode));
                     }}
                     className={`no-print absolute right-0 top-1 p-0.5 rounded transition cursor-pointer ${
                       isBookmarked

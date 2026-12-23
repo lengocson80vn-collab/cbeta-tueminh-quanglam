@@ -363,23 +363,23 @@ export function PaliReader({
         : "reader-surface-cream";
 
   return (
-    <div className="space-y-2.5 sm:space-y-3">
+    <div className="space-y-2.5 sm:space-y-3 min-w-0 max-w-full">
       {/* Thông tin kinh (gọn trên điện thoại để thấy ngay dòng kinh đầu tiên) */}
-      <div className="p-2.5 sm:p-3.5 rounded-xl border border-[#5F3D23] bg-[#2A170D] space-y-1">
-        <div className="flex flex-wrap items-baseline justify-between gap-1.5">
-          <div>
+      <div className="p-2.5 sm:p-3.5 rounded-xl border border-[#5F3D23] bg-[#2A170D] space-y-1 min-w-0">
+        <div className="flex flex-wrap items-baseline justify-between gap-1.5 min-w-0">
+          <div className="min-w-0 break-words [overflow-wrap:anywhere]">
             <span className="font-mono font-bold text-[#F2BE5C] text-sm">{acronym || uid.toUpperCase()}</span>{" "}
             <strong className="text-sm sm:text-base text-[#FFE7A8]">{translatedTitle || originalTitle}</strong>
             {originalTitle && translatedTitle && originalTitle !== translatedTitle && (
               <span className="text-[#CFB48E] pali-text"> · {originalTitle}</span>
             )}
           </div>
-          <span className="text-[11px] text-[#CFB48E]">
+          <span className="text-[11px] text-[#CFB48E] break-words">
             {author ? `${tx(uiLang, "Dịch giả:", "Translator:", "譯者：")} ${author} · ` : ""}
             {tx(uiLang, "Pāli gốc: Mahāsaṅgīti (CC0)", "Root Pāli: Mahāsaṅgīti (CC0)", "巴利原典：Mahāsaṅgīti (CC0)")}
           </span>
         </div>
-        {blurb && <p className={`text-[#CFB48E] text-xs italic ${mobileToolsOpen ? "block" : "hidden lg:block"}`}>{blurb}</p>}
+        {blurb && <p className={`text-[#CFB48E] text-xs italic break-words ${mobileToolsOpen ? "block" : "hidden lg:block"}`}>{blurb}</p>}
       </div>
 
       {/* Thanh rút gọn cho điện thoại (D3) */}
@@ -614,12 +614,13 @@ export function PaliReader({
       </p>
 
       {/* Nội dung bài kinh + Khung Từ điển / Đối chiếu Hán-Pāli / Ghi chú bên phải */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start min-w-0">
         <article
           ref={articleRef}
           onMouseUp={handleSelection}
+          onTouchEnd={handleSelection}
           style={{ fontSize: `${prefs.fontSize}px`, lineHeight: LINE_HEIGHT_VAL[prefs.lineHeight] }}
-          className={`${panelOpen ? "lg:col-span-8" : "lg:col-span-12"} ${themeClass} p-3 sm:p-4 rounded-xl border space-y-2.5 transition-colors`}
+          className={`${panelOpen ? "lg:col-span-8" : "lg:col-span-12"} ${themeClass} min-w-0 max-w-full p-3 sm:p-4 ${selectionState ? "pb-60 md:pb-4" : ""} rounded-xl border space-y-2.5 transition-colors`}
         >
           {segments.map((seg, segIdx) => {
             const segNum = seg.id.includes(":") ? seg.id.split(":")[1] : seg.id;
@@ -630,7 +631,7 @@ export function PaliReader({
                 key={seg.id}
                 id={segNum}
                 data-seg={segNum}
-                className={`group relative p-3 rounded-xl border reader-card ${
+                className={`group relative p-3 rounded-xl border reader-card min-w-0 ${
                   speakingIdx === segIdx
                     ? "para-highlight"
                     : isHeading
@@ -638,21 +639,21 @@ export function PaliReader({
                       : ""
                 } target:border-[#8E1B22] target:ring-2 target:ring-[#8E1B22]/40`}
               >
-                <div className="flex items-start gap-2.5 pr-6">
+                <div className="flex items-start gap-2.5 pr-6 min-w-0">
                   {prefs.showLineNumbers && (
                     <span className="line-anchor shrink-0 pt-1 select-none">{segNum}</span>
                   )}
-                  <div className={`flex-1 ${viewMode === "bilingual" && !isHeading ? "grid grid-cols-1 md:grid-cols-2 gap-3" : "space-y-1"}`}>
+                  <div className={`flex-1 min-w-0 ${viewMode === "bilingual" && !isHeading ? "grid grid-cols-1 md:grid-cols-2 gap-3" : "space-y-1"}`}>
                     {(viewMode === "bilingual" || viewMode === "pali") && seg.pali && (
-                      <div className={isHeading ? "font-bold reader-heading pali-text" : "reader-pali pali-text"}>
+                      <div className={`min-w-0 break-words [overflow-wrap:anywhere] ${isHeading ? "font-bold reader-heading pali-text" : "reader-pali pali-text"}`}>
                         {highlightNormalized(seg.pali, normQuery.length >= 2 ? normQuery : "", counterRef, activeMatchIdx)}
                         {showDeva && (
-                          <div className="text-xs reader-muted mt-1">{iastToDevanagari(seg.pali)}</div>
+                          <div className="text-xs reader-muted mt-1 break-words [overflow-wrap:anywhere]">{iastToDevanagari(seg.pali)}</div>
                         )}
                       </div>
                     )}
                     {(viewMode === "bilingual" || viewMode === "en") && seg.en && (
-                      <div className={isHeading ? "font-bold reader-en" : "reader-en"}>
+                      <div className={`min-w-0 break-words [overflow-wrap:anywhere] ${isHeading ? "font-bold reader-en" : "reader-en"}`}>
                         {highlightNormalized(seg.en, normQuery.length >= 2 ? normQuery : "", counterRef, activeMatchIdx)}
                       </div>
                     )}

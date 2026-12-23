@@ -5,19 +5,48 @@ import { GROUP_B_BLOCKED_CODES } from "@/lib/constants";
 import { sanitizeDoanGaiji } from "@/lib/cbeta-gaiji";
 import { docXmlCbeta } from "@/lib/cbeta-xml";
 import { docMucLuc, docQuyen, ghiQuyen, type Doan, type MucKinh } from "@/lib/daitang";
+import { convertTitleToHanViet } from "@/lib/han-viet";
 
 const XML_BASE = "https://raw.githubusercontent.com/cbeta-org/xml-p5/master";
 
+/**
+ * S8: Các bộ kinh chia nhiều tệp XML (như T0220) có tên lấy từ tệp đầu tiên dạng "(第1卷-第200卷)"
+ * dù thực tế đã có đủ 600 quyển. Chuẩn hóa hậu tố phạm vi quyển theo đúng danh sách juans thật.
+ */
+function normalizeMultiFileTitle(han: string, juans?: number[]): string {
+  if (!han || !juans || juans.length === 0) return han;
+  const match = han.match(/\(第(\d+)卷[-－]第(\d+)卷\)/);
+  if (!match) return han;
+  let minJ = juans[0];
+  let maxJ = juans[0];
+  for (let i = 1; i < juans.length; i++) {
+    if (juans[i] < minJ) minJ = juans[i];
+    if (juans[i] > maxJ) maxJ = juans[i];
+  }
+  if (Number(match[1]) === minJ && Number(match[2]) === maxJ) return han;
+  return han.replace(/\(第\d+卷[-－]第\d+卷\)/, `(第${minJ}卷-第${maxJ}卷)`);
+}
+
+function enrichCatalogEntry(m: MucKinh): MucKinh {
+  const han = normalizeMultiFileTitle(m.han, m.juans);
+  const hv = m.hv || convertTitleToHanViet(han);
+  return { ...m, han, hv };
+}
+
 /** Mục lục 4 tạng Nhóm B (Y, LC, TX, YP · 115 bộ) — đọc trực tiếp trên trang kèm ghi chú bản quyền. */
-export const CATALOG_GROUP_B_LIST: MucKinh[] = (catalogGroupBRaw as MucKinh[]).map((m) => ({
-  ...m,
-  trongKho: false,
-  chiMucLuc: false,
-}));
+export const CATALOG_GROUP_B_LIST: MucKinh[] = (catalogGroupBRaw as MucKinh[]).map((m) =>
+  enrichCatalogEntry({
+    ...m,
+    trongKho: false,
+    chiMucLuc: false,
+  })
+);
 export const CATALOG_GROUP_B_MAP = new Map<string, MucKinh>(CATALOG_GROUP_B_LIST.map((m) => [m.id, m]));
 
 export const CATALOG_LIST: MucKinh[] = [
-  ...(catalogRaw as MucKinh[]).filter((m) => !GROUP_B_BLOCKED_CODES.has(m.canon)),
+  ...(catalogRaw as MucKinh[])
+    .filter((m) => !GROUP_B_BLOCKED_CODES.has(m.canon))
+    .map((m) => enrichCatalogEntry(m)),
   ...CATALOG_GROUP_B_LIST,
 ];
 export const CATALOG_MAP = new Map<string, MucKinh>(CATALOG_LIST.map((m) => [m.id, m]));
@@ -44,13 +73,17 @@ export async function docMucLucDayDu(_opts?: { gomNhomB?: boolean }): Promise<Mu
   for (const cat of CATALOG_LIST) {
     const cu = r2Map.get(cat.id);
     if (cu) {
+      const juans = cu.juans?.length ? cu.juans : cat.juans;
+      const han = normalizeMultiFileTitle(cu.han || cat.han, juans);
       ketQua.push({
         ...cat,
         ...cu,
+        han,
         vn: cu.vn || cat.vn || "",
+        hv: cat.hv || convertTitleToHanViet(han),
         bo: cu.bo || cat.bo || "",
         tacGia: cu.tacGia || cat.tacGia || "",
-        juans: cu.juans?.length ? cu.juans : cat.juans,
+        juans,
         tep: cu.tep?.length ? cu.tep : cat.tep,
         phamVi: cat.phamVi,
         trongKho: true,
@@ -64,7 +97,7 @@ export async function docMucLucDayDu(_opts?: { gomNhomB?: boolean }): Promise<Mu
 
   for (const cu of r2Map.values()) {
     if (!daThem.has(cu.id)) {
-      ketQua.push({ ...cu, trongKho: true, chiMucLuc: false });
+      ketQua.push(enrichCatalogEntry({ ...cu, trongKho: true, chiMucLuc: false }));
     }
   }
 

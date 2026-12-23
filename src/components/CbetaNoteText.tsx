@@ -8,6 +8,8 @@ import { tx, useUiLang } from "@/lib/ui-i18n";
 interface CbetaNoteTextProps {
   /** Chuỗi nguyên văn hiệu chú CBETA (có thể chứa <mark>...</mark>, 【大】【宋】..., 〔－〕 và dấu câu). */
   text: string;
+  /** S6: Các từ khóa cần tô sáng dự phòng khi nguồn dữ liệu không trả về thẻ <mark> (VD: Tìm gần nhau). */
+  highlightTerms?: string[];
   className?: string;
   dark?: boolean;
 }
@@ -17,16 +19,22 @@ type Token =
   | { kind: "mark"; value: string }
   | { kind: "witness"; code: string };
 
-function tokenizeNoteText(raw: string): Token[] {
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function tokenizeNoteText(raw: string, highlightTerms?: string[]): Token[] {
   // Chỉ giữ lại thẻ <mark> / <em>, gỡ các thẻ HTML khác nhưng tuyệt đối không đụng 【...】 hay 〔...〕
   const safe = String(raw || "").replace(/<(?!\/?(?:mark|em)\b)[^>]+>/gi, "");
   const tokens: Token[] = [];
   const parts = safe.split(/(<(?:mark|em)>[\s\S]*?<\/(?:mark|em)>)/gi);
+  let hasServerMark = false;
 
   for (const part of parts) {
     if (!part) continue;
     const markMatch = part.match(/^<(?:mark|em)>([\s\S]*?)<\/(?:mark|em)>$/i);
     if (markMatch) {
+      hasServerMark = true;
       // Nếu trong <mark> cũng có kí hiệu 【...】 thì vẫn tách riêng để bấm được
       const inner = markMatch[1];
       const subParts = inner.split(/(【[^】]+】)/g);
@@ -47,6 +55,31 @@ function tokenizeNoteText(raw: string): Token[] {
       else tokens.push({ kind: "text", value: sp });
     }
   }
+
+  // S6: Nếu kết quả hiệu chú chưa có <mark> từ máy chủ (như truy vấn NEAR), tự tô sáng các từ khóa tìm kiếm
+  if (!hasServerMark && highlightTerms && highlightTerms.length > 0) {
+    const cleanTerms = Array.from(
+      new Set(highlightTerms.map((t) => t.trim()).filter((t) => t.length > 0))
+    ).sort((a, b) => b.length - a.length);
+    if (cleanTerms.length > 0) {
+      const re = new RegExp(`(${cleanTerms.map(escapeRegExp).join("|")})`, "g");
+      const out: Token[] = [];
+      for (const tok of tokens) {
+        if (tok.kind !== "text") {
+          out.push(tok);
+          continue;
+        }
+        const segs = tok.value.split(re);
+        for (const seg of segs) {
+          if (!seg) continue;
+          if (cleanTerms.includes(seg)) out.push({ kind: "mark", value: seg });
+          else out.push({ kind: "text", value: seg });
+        }
+      }
+      return out;
+    }
+  }
+
   return tokens;
 }
 
@@ -54,7 +87,7 @@ function tokenizeNoteText(raw: string): Token[] {
  * Hiển thị nguyên văn hiệu chú CBETA (giữ đủ 【大】【宋】【元】【明】【宮】, 〔－〕 và dấu câu).
  * Bấm vào kí hiệu 【...】 sẽ hiện tên bản in tương ứng bằng tiếng Việt / Hán / Anh.
  */
-export function CbetaNoteText({ text, className = "", dark = false }: CbetaNoteTextProps) {
+export function CbetaNoteText({ text, highlightTerms, className = "", dark = false }: CbetaNoteTextProps) {
   const [uiLang] = useUiLang();
   const [activeWitness, setActiveWitness] = useState<{ code: string; info: WitnessInfo | null } | null>(null);
   const boxRef = useRef<HTMLSpanElement | null>(null);
@@ -77,7 +110,7 @@ export function CbetaNoteText({ text, className = "", dark = false }: CbetaNoteT
     };
   }, [activeWitness]);
 
-  const tokens = tokenizeNoteText(text);
+  const tokens = tokenizeNoteText(text, highlightTerms);
 
   return (
     <span ref={boxRef} className={`relative inline ${className}`}>

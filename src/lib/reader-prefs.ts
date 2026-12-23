@@ -171,6 +171,8 @@ export interface CbetaCitationParams {
   vol: string;
   workId: string;
   lb: string;
+  /** S4: Mã dòng cuối khi bôi đoạn dài qua nhiều dòng / cột / trang. */
+  endLb?: string;
   titleHan?: string;
   titleVn?: string;
   juan?: number;
@@ -189,8 +191,48 @@ export function formatCbetaPageLine(lb: string): string {
   return raw.replace(/^0+(?=\d)/, "").replace(/([a-z])0+(\d+)/i, "$1$2");
 }
 
+function parseCbetaLb(lb: string): { page: string; col: string; line: string } | null {
+  const raw = String(lb || "").trim();
+  const m = raw.match(/^([a-zA-Z]?\d+)([a-zA-Z])(\d+)$/);
+  if (!m) return null;
+  return {
+    page: m[1].replace(/^0+(?=\d)/, ""),
+    col: m[2].toLowerCase(),
+    line: m[3].replace(/^0+(?=\d)/, ""),
+  };
+}
+
 /**
- * Định dạng trích dẫn đủ theo kiểu CBETA, APA, Chicago (N3).
+ * S4: Định dạng khoảng trang/cột/dòng chuẩn CBETA Online:
+ * - Cùng dòng: p. 848c6
+ * - Cùng trang, cùng cột, nhiều dòng: p. 848c11-12
+ * - Cùng trang, khác cột: p. 848b29-c2
+ * - Khác trang: pp. 848c28-849a2
+ */
+export function formatCbetaPageRange(startLb: string, endLb?: string): string {
+  const sClean = formatCbetaPageLine(startLb);
+  if (!sClean) return "";
+  const eRaw = String(endLb || "").trim();
+  const eClean = formatCbetaPageLine(eRaw);
+  if (!eClean || eClean === sClean) {
+    return `p. ${sClean}`;
+  }
+  const s = parseCbetaLb(startLb);
+  const e = parseCbetaLb(eRaw);
+  if (!s || !e) {
+    return `p. ${sClean}-${eClean}`;
+  }
+  if (s.page === e.page) {
+    if (s.col === e.col) {
+      return `p. ${s.page}${s.col}${s.line}-${e.line}`;
+    }
+    return `p. ${s.page}${s.col}${s.line}-${e.col}${e.line}`;
+  }
+  return `pp. ${s.page}${s.col}${s.line}-${e.page}${e.col}${e.line}`;
+}
+
+/**
+ * Định dạng trích dẫn đủ theo kiểu CBETA, APA, Chicago (N3, S4).
  * Mẫu CBETA: 《般若波羅蜜多心經》卷1：「般若」(CBETA 2026.R3, T08, no. 251, p. 848c6)
  */
 export function formatCbetaCitation(params: CbetaCitationParams): string {
@@ -198,14 +240,14 @@ export function formatCbetaCitation(params: CbetaCitationParams): string {
   const numMatch = params.workId.match(/^[A-Z]+0*(\d+[A-Za-z]?)$/);
   const workNo = numMatch ? numMatch[1] : params.workId;
   const vol = (params.vol || params.workId.slice(0, 3)).trim();
-  const cleanLb = formatCbetaPageLine(params.lb);
+  const pageRange = formatCbetaPageRange(params.lb, params.endLb);
   const version = params.version || CBETA_DATA_VERSION;
   const titleHan = (params.titleHan || "").trim();
   const juan = params.juan ?? 1;
   const bylineClean = (params.byline || "").replace(/[()（）]/g, " ").replace(/\s{2,}/g, " ").trim();
   const style: CitationStyle = params.style || "cbeta";
 
-  const locator = `CBETA ${version}, ${vol}, no. ${workNo}${cleanLb ? `, p. ${cleanLb}` : ""}`;
+  const locator = `CBETA ${version}, ${vol}, no. ${workNo}${pageRange ? `, ${pageRange}` : ""}`;
 
   if (style === "apa") {
     const titlePart = titleHan ? `《${titleHan}》` : params.titleVn || params.workId;

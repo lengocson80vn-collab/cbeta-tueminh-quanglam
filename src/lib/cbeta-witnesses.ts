@@ -85,22 +85,22 @@ const WITNESS_BASE_MAP: Record<string, Omit<WitnessInfo, "code">> = {
     en: "Shōgozō Manuscript B",
   },
   甲: {
-    vi: "Bản Giáp (bản đối chiếu thứ nhất theo mục lục từng kinh)",
+    vi: "Bản Giáp (bản đối chiếu thứ nhất theo phàm lệ của từng kinh)",
     zh: "甲本（依各經凡例所列對校本）",
     en: "Witness A (per text apparatus)",
   },
   乙: {
-    vi: "Bản Ất (bản đối chiếu thứ hai theo mục lục từng kinh)",
+    vi: "Bản Ất (bản đối chiếu thứ hai theo phàm lệ của từng kinh)",
     zh: "乙本（依各經凡例所列對校本）",
     en: "Witness B (per text apparatus)",
   },
   丙: {
-    vi: "Bản Bính (bản đối chiếu thứ ba theo mục lục từng kinh)",
+    vi: "Bản Bính (bản đối chiếu thứ ba theo phàm lệ của từng kinh)",
     zh: "丙本（依各經凡例所列對校本）",
     en: "Witness C (per text apparatus)",
   },
   丁: {
-    vi: "Bản Đinh (bản đối chiếu thứ tư theo mục lục từng kinh)",
+    vi: "Bản Đinh (bản đối chiếu thứ tư theo phàm lệ của từng kinh)",
     zh: "丁本（依各經凡例所列對校本）",
     en: "Witness D (per text apparatus)",
   },

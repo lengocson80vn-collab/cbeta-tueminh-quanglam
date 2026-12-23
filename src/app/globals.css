@@ -25,6 +25,18 @@
     color: #23150B;
     font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   }
+
+  /* S3: Màu bôi chọn chữ tương phản rõ (>= 4.5:1) trên cả nền kem, nền trắng và nền tối */
+  ::selection {
+    background-color: #8E1B22;
+    color: #FFFFFF;
+  }
+
+  .buddhist-banner-bg ::selection,
+  .reader-surface-dark ::selection {
+    background-color: #F5C663;
+    color: #181411;
+  }
 }
 
 /* ============================================================================
