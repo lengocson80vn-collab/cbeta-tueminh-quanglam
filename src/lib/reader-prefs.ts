@@ -4,14 +4,18 @@
  * và định dạng trích dẫn học thuật chuẩn CBETA / SuttaCentral.
  */
 
+import { CBETA_DATA_VERSION } from "@/lib/constants";
+
 export type ReaderTheme = "cream" | "white" | "dark";
 export type ReaderLineHeight = "compact" | "normal" | "relaxed";
 export type HanScript = "trad" | "simp";
+export type CitationStyle = "cbeta" | "apa" | "chicago";
 
 export interface ReaderPrefs {
   fontSize: number; // 14..28 px
   lineHeight: ReaderLineHeight;
   showLineNumbers: boolean;
+  showFootnotes: boolean;
   theme: ReaderTheme;
   hanScript: HanScript;
 }
@@ -20,6 +24,7 @@ export const DEFAULT_READER_PREFS: ReaderPrefs = {
   fontSize: 18,
   lineHeight: "normal",
   showLineNumbers: true,
+  showFootnotes: true,
   theme: "cream",
   hanScript: "trad",
 };
@@ -72,6 +77,7 @@ export function loadReaderPrefs(): ReaderPrefs {
       ? saved.lineHeight
       : DEFAULT_READER_PREFS.lineHeight,
     showLineNumbers: typeof saved.showLineNumbers === "boolean" ? saved.showLineNumbers : DEFAULT_READER_PREFS.showLineNumbers,
+    showFootnotes: typeof saved.showFootnotes === "boolean" ? saved.showFootnotes : DEFAULT_READER_PREFS.showFootnotes,
     theme: saved.theme === "cream" || saved.theme === "white" || saved.theme === "dark" ? saved.theme : DEFAULT_READER_PREFS.theme,
     hanScript: saved.hanScript === "trad" || saved.hanScript === "simp" ? saved.hanScript : DEFAULT_READER_PREFS.hanScript,
   };
@@ -160,24 +166,72 @@ export function deleteBookmark(id: string): BookmarkItem[] {
   return next;
 }
 
-/**
- * Định dạng trích dẫn chuẩn học thuật CBETA (引用複製).
- * Ví dụ: 「觀自在菩薩，行深般若波羅蜜多時」（CBETA, T08, no. 251, p. 848c06）
- */
-export function formatCbetaCitation(params: {
+export interface CbetaCitationParams {
   text: string;
   vol: string;
   workId: string;
   lb: string;
-}): string {
+  titleHan?: string;
+  titleVn?: string;
+  juan?: number;
+  byline?: string;
+  style?: CitationStyle;
+  version?: string;
+}
+
+/**
+ * Chuẩn hóa số trang, cột, dòng theo chuẩn CBETA (N3):
+ * 0848c06 -> 848c6, 0066c25 -> 66c25.
+ */
+export function formatCbetaPageLine(lb: string): string {
+  const raw = String(lb || "").trim();
+  if (!raw) return "";
+  return raw.replace(/^0+(?=\d)/, "").replace(/([a-z])0+(\d+)/i, "$1$2");
+}
+
+/**
+ * Định dạng trích dẫn đủ theo kiểu CBETA, APA, Chicago (N3).
+ * Mẫu CBETA: 《般若波羅蜜多心經》卷1：「般若」(CBETA 2026.R3, T08, no. 251, p. 848c6)
+ */
+export function formatCbetaCitation(params: CbetaCitationParams): string {
   const cleanText = params.text.replace(/\s+/g, "").trim();
-  // T0251 -> 251, T0220a -> 220a, X0001 -> 1
   const numMatch = params.workId.match(/^[A-Z]+0*(\d+[A-Za-z]?)$/);
   const workNo = numMatch ? numMatch[1] : params.workId;
-  // 0848c06 -> 848c06 (bỏ số 0 thừa ở đầu trang theo chuẩn CBETA)
-  const cleanLb = params.lb.replace(/^0+(?=\d)/, "");
-  const source = `CBETA, ${params.vol || params.workId.slice(0, 3)}, no. ${workNo}${cleanLb ? `, p. ${cleanLb}` : ""}`;
-  return `「${cleanText}」（${source}）`;
+  const vol = (params.vol || params.workId.slice(0, 3)).trim();
+  const cleanLb = formatCbetaPageLine(params.lb);
+  const version = params.version || CBETA_DATA_VERSION;
+  const titleHan = (params.titleHan || "").trim();
+  const juan = params.juan ?? 1;
+  const bylineClean = (params.byline || "").replace(/[()（）]/g, " ").replace(/\s{2,}/g, " ").trim();
+  const style: CitationStyle = params.style || "cbeta";
+
+  const locator = `CBETA ${version}, ${vol}, no. ${workNo}${cleanLb ? `, p. ${cleanLb}` : ""}`;
+
+  if (style === "apa") {
+    const titlePart = titleHan ? `《${titleHan}》` : params.titleVn || params.workId;
+    const authorPrefix = bylineClean ? `${bylineClean}, ` : "";
+    return `“${cleanText}” (${authorPrefix}${titlePart}, quyển ${juan}, ${locator}).`;
+  }
+
+  if (style === "chicago") {
+    const titlePart = titleHan ? `《${titleHan}》` : params.titleVn || params.workId;
+    const authorPrefix = bylineClean ? `${bylineClean}, ` : "";
+    return `“${cleanText}.” ${authorPrefix}${titlePart}, quyển ${juan}. ${locator}.`;
+  }
+
+  // Kiểu CBETA mặc định
+  const head = titleHan ? `《${titleHan}》卷${juan}：` : `卷${juan}：`;
+  return `${head}「${cleanText}」(${locator})`;
+}
+
+export function formatAllCbetaCitationStyles(
+  params: Omit<CbetaCitationParams, "style">
+): Record<CitationStyle, string> {
+  return {
+    cbeta: formatCbetaCitation({ ...params, style: "cbeta" }),
+    apa: formatCbetaCitation({ ...params, style: "apa" }),
+    chicago: formatCbetaCitation({ ...params, style: "chicago" }),
+  };
 }
 
 /**

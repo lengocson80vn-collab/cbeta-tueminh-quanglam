@@ -25,28 +25,32 @@ import {
   addOrUpdateBookmark,
   DEFAULT_READER_PREFS,
   deleteBookmark,
-  formatCbetaCitation,
+  formatAllCbetaCitationStyles,
   loadBookmarks,
   loadReaderPrefs,
   recordRecentRead,
   saveReaderPrefs,
   type BookmarkItem,
+  type CitationStyle,
   type ReaderPrefs,
 } from "@/lib/reader-prefs";
 import type { CbetaTocNode } from "@/app/api/cbeta-toc/route";
 import type { ParallelItem } from "@/app/api/parallels/route";
 import type { Doan, MucKinh } from "@/lib/daitang";
+import type { JuanNotesPayload } from "@/lib/cbeta-notes-server";
 import type { DictionaryEntry } from "@/types/tueminh";
 import { ReaderToolbar } from "./ReaderToolbar";
 import { SelectionCiteBar } from "./SelectionCiteBar";
 import { CbetaTocSidebar } from "./CbetaTocSidebar";
 import { ParallelsPanel } from "./ParallelsPanel";
 import { BookmarksPanel } from "./BookmarksPanel";
+import { CbetaNoteText } from "./CbetaNoteText";
 
 interface DaiTangReaderProps {
   kinh: MucKinh;
   quyen: number;
   doan: Doan[];
+  juanNotes?: JuanNotesPayload | null;
   initialQuery?: string;
   dictionary: DictionaryEntry[];
 }
@@ -130,6 +134,7 @@ export function DaiTangReader({
   kinh,
   quyen,
   doan,
+  juanNotes = null,
   initialQuery = "",
   dictionary,
 }: DaiTangReaderProps) {
@@ -149,12 +154,43 @@ export function DaiTangReader({
   const [tocLoading, setTocLoading] = useState(true);
   const [tocOpen, setTocOpen] = useState(false);
 
-  // Bôi đen để Chép kèm trích dẫn (引用複製) & Đánh dấu
+  // Bôi đen để Chép kèm trích dẫn (N3: CBETA / APA / Chicago + Chép đường dẫn tới dòng) & Đánh dấu
   const [selectionState, setSelectionState] = useState<{
     text: string;
     lb: string;
     citation: string;
+    citationStyles: Record<CitationStyle, string>;
+    lineUrl: string;
   } | null>(null);
+
+  // N2: Khung hiệu chú đang mở (khung nhỏ cạnh chữ trên máy tính, khung trượt từ dưới lên trên điện thoại)
+  const [activeFootnote, setActiveFootnote] = useState<{
+    noteId: string;
+    label: string;
+    lb: string;
+    starNo?: string;
+    emendText?: string;
+    rect: { top: number; bottom: number; left: number; right: number };
+  } | null>(null);
+  useEffect(() => {
+    if (!activeFootnote) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setActiveFootnote(null);
+    };
+    const onDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("[data-footnote-trigger]") || target?.closest("[data-footnote-popup]")) {
+        return;
+      }
+      setActiveFootnote(null);
+    };
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onDown);
+    };
+  }, [activeFootnote]);
 
   // Đánh dấu & Ghi chú cá nhân (localStorage)
   const [bookmarks, setBookmarks] = useState<BookmarkItem[]>([]);
@@ -456,7 +492,29 @@ export function DaiTangReader({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialQuery, kinh.id]);
 
-  // Bôi đen đoạn kinh -> Hiện thanh Chép kèm trích dẫn (引用複製) + Đánh dấu + Tra từ điển
+  const buildSelectionPayload = (text: string, lb: string) => {
+    const citationStyles = formatAllCbetaCitationStyles({
+      text,
+      vol: kinh.vol,
+      workId: kinh.id,
+      lb,
+      titleHan: kinh.han,
+      titleVn: kinh.vn,
+      juan: quyen,
+      byline: kinh.tacGia,
+    });
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://quanglam.net";
+    const lineUrl = `${origin}/dai-tang/${kinh.id}?quyen=${quyen}${lb ? `#${lb}` : ""}`;
+    return {
+      text,
+      lb,
+      citation: citationStyles.cbeta,
+      citationStyles,
+      lineUrl,
+    };
+  };
+
+  // Bôi đen đoạn kinh -> Hiện thanh Chép kèm trích dẫn (N3: CBETA / APA / Chicago + Chép đường dẫn tới dòng) + Đánh dấu + Tra từ điển
   const handleTextSelection = () => {
     if (typeof window === "undefined") return;
     const selection = window.getSelection();
@@ -474,13 +532,7 @@ export function DaiTangReader({
       }
     }
 
-    const citation = formatCbetaCitation({
-      text: sel,
-      vol: kinh.vol,
-      workId: kinh.id,
-      lb,
-    });
-    setSelectionState({ text: sel, lb, citation });
+    setSelectionState(buildSelectionPayload(sel, lb));
 
     // Nếu bôi đen cụm ngắn (1-16 ký tự) và panel đang mở ở tab Từ điển thì cập nhật luôn từ cần tra
     if (sel.length >= 1 && sel.length <= 16 && panelOpen && panelTab === "dict") {
@@ -509,10 +561,40 @@ export function DaiTangReader({
     setBookmarks(next);
   };
 
+  const openFootnotePopup = (
+    triggerEl: HTMLElement,
+    payload: { noteId: string; label: string; lb: string; starNo?: string; emendText?: string }
+  ) => {
+    const rect = triggerEl.getBoundingClientRect();
+    setActiveFootnote((cur) =>
+      cur &&
+      cur.noteId === payload.noteId &&
+      cur.lb === payload.lb &&
+      cur.label === payload.label &&
+      cur.emendText === payload.emendText
+        ? null
+        : {
+            ...payload,
+            rect: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right },
+          }
+    );
+  };
+
   const bookmarkedAnchors = useMemo(
     () => new Set(bookmarks.filter((b) => b.sutraId === kinh.id && b.juan === quyen).map((b) => b.anchor)),
     [bookmarks, kinh.id, quyen]
   );
+
+  // Tính tổng chiều dài mỗi mã dòng để căn chính xác hiệu chú khi một dòng chia qua 2 đoạn
+  const lbLastChunkIdx = useMemo(() => {
+    const last = new Map<string, string>();
+    doan.forEach((d, x) => {
+      d.s.forEach(([dong], y) => {
+        last.set(dong, `${x}:${y}`);
+      });
+    });
+    return last;
+  }, [doan]);
 
   // Tra cứu Đại Từ Điển 5 ngữ Tuệ Minh cho dictTerm
   const dictMatches = useMemo(() => {
@@ -555,7 +637,177 @@ export function DaiTangReader({
     });
   };
 
+  /** N2: Gắn số hiệu chú [1], [2], [＊], [A1] và tô màu chữ CBETA đã sửa ngay tại đúng vị trí chữ. */
+  const renderLineWithNotes = (
+    dong: string,
+    rawChunk: string,
+    displayChunk: string,
+    lineStart: number,
+    isLastChunk: boolean,
+    counterRef: { current: number }
+  ): React.ReactNode => {
+    const lineNotes = prefs.showFootnotes && juanNotes ? juanNotes.byLine[dong] : undefined;
+    if (!lineNotes || (!lineNotes.anchors.length && !lineNotes.emends.length)) {
+      return renderHighlighted(displayChunk, counterRef);
+    }
+
+    const chunkLen = rawChunk.length;
+    const dispLen = displayChunk.length;
+    const mapPos = (rawPos: number) =>
+      chunkLen === dispLen
+        ? Math.max(0, Math.min(dispLen, rawPos))
+        : Math.max(0, Math.min(dispLen, Math.round((rawPos / Math.max(1, chunkLen)) * dispLen)));
+
+    const placedAnchors: { pos: number; anchor: (typeof lineNotes.anchors)[number] }[] = [];
+    for (const a of lineNotes.anchors) {
+      let rel = a.offset - lineStart;
+      if (rel < 0 || rel > chunkLen || (rel === chunkLen && !isLastChunk)) {
+        // Thử đối chiếu ngữ cảnh nếu R2 và CBETA chênh nhẹ 1–2 ký tự trong cùng dòng
+        if (rel >= -2 && rel <= chunkLen + 2) {
+          const probeBefore = a.before.slice(-2);
+          const probeAfter = a.after.slice(0, 2);
+          const combo = probeBefore + probeAfter;
+          if (combo.length >= 2) {
+            const idx = rawChunk.indexOf(combo);
+            if (idx >= 0) {
+              rel = idx + probeBefore.length;
+            } else {
+              continue;
+            }
+          } else {
+            continue;
+          }
+        } else {
+          continue;
+        }
+      } else if (a.after) {
+        const probeAfter = a.after.slice(0, Math.min(2, a.after.length));
+        if (probeAfter && rawChunk.slice(rel, rel + probeAfter.length) !== probeAfter) {
+          const probeBefore = a.before.slice(-2);
+          const combo = probeBefore + probeAfter;
+          const idx = combo.length >= 2 ? rawChunk.indexOf(combo) : -1;
+          if (idx >= 0) rel = idx + probeBefore.length;
+        }
+      }
+      placedAnchors.push({ pos: mapPos(rel), anchor: a });
+    }
+
+    const placedEmends: { start: number; end: number; emend: (typeof lineNotes.emends)[number] }[] = [];
+    for (const em of lineNotes.emends) {
+      let s = em.start - lineStart;
+      let e = em.end - lineStart;
+      if (s < 0 || e > chunkLen || rawChunk.slice(s, e) !== em.text) {
+        const idx = em.text ? rawChunk.indexOf(em.text, Math.max(0, s - 3)) : -1;
+        if (idx >= 0) {
+          s = idx;
+          e = idx + em.text.length;
+        } else {
+          continue;
+        }
+      }
+      const ds = mapPos(s);
+      const de = mapPos(e);
+      if (de > ds) placedEmends.push({ start: ds, end: de, emend: em });
+    }
+
+    if (!placedAnchors.length && !placedEmends.length) {
+      return renderHighlighted(displayChunk, counterRef);
+    }
+
+    const cutSet = new Set<number>([0, dispLen]);
+    placedAnchors.forEach((p) => cutSet.add(p.pos));
+    placedEmends.forEach((p) => {
+      cutSet.add(p.start);
+      cutSet.add(p.end);
+    });
+    const cuts = Array.from(cutSet).sort((a, b) => a - b);
+
+    const out: React.ReactNode[] = [];
+    for (let i = 0; i < cuts.length; i++) {
+      const pos = cuts[i];
+      const anchorsHere = placedAnchors.filter((p) => p.pos === pos);
+      for (let ai = 0; ai < anchorsHere.length; ai++) {
+        const { anchor } = anchorsHere[ai];
+        const isExpanded =
+          activeFootnote?.noteId === anchor.noteId &&
+          activeFootnote?.lb === dong &&
+          activeFootnote?.label === anchor.label &&
+          !activeFootnote?.emendText;
+        out.push(
+          <button
+            key={`fn-${dong}-${pos}-${ai}`}
+            type="button"
+            data-footnote-trigger="1"
+            data-note-id={anchor.noteId}
+            data-note-label={`[${anchor.label}]`}
+            aria-label={tx(uiLang, `Hiệu chú ${anchor.label}`, `Footnote ${anchor.label}`, `校註 ${anchor.label}`)}
+            aria-expanded={isExpanded}
+            onClick={(e) => {
+              e.stopPropagation();
+              openFootnotePopup(e.currentTarget, {
+                noteId: anchor.noteId,
+                label: anchor.label,
+                lb: dong,
+                starNo: anchor.starNo,
+              });
+            }}
+            className={`cbeta-note-marker no-print ${anchor.isAdd ? "cbeta-note-marker-add" : ""}`}
+          />
+        );
+      }
+
+      if (i < cuts.length - 1) {
+        const nextPos = cuts[i + 1];
+        if (nextPos <= pos) continue;
+        const slice = displayChunk.slice(pos, nextPos);
+        const activeEm = placedEmends.find((em) => em.start <= pos && em.end >= nextPos);
+        if (activeEm) {
+          const emNoteId = activeEm.emend.noteId;
+          const linkedAnchor = lineNotes.anchors.find((x) => x.noteId === emNoteId);
+          out.push(
+            <span
+              key={`em-${dong}-${pos}-${nextPos}`}
+              role="button"
+              tabIndex={0}
+              data-footnote-trigger="1"
+              data-cbeta-emend="1"
+              title={tx(
+                uiLang,
+                "Chữ CBETA đã sửa so với bản in (bấm xem chữ bản in gốc)",
+                "CBETA emendation (click to see original print reading)",
+                "CBETA 修訂字（點選查看原刊本）"
+              )}
+              onClick={(e) => {
+                e.stopPropagation();
+                openFootnotePopup(e.currentTarget, {
+                  noteId: emNoteId,
+                  label: linkedAnchor?.label || "CB",
+                  lb: dong,
+                  emendText: slice,
+                });
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  e.currentTarget.click();
+                }
+              }}
+              className="cbeta-emend-text"
+            >
+              {renderHighlighted(slice, counterRef)}
+            </span>
+          );
+        } else {
+          out.push(<React.Fragment key={`tx-${dong}-${pos}-${nextPos}`}>{renderHighlighted(slice, counterRef)}</React.Fragment>);
+        }
+      }
+    }
+
+    return out;
+  };
+
   const matchCounter = { current: 0 };
+  const lbConsumed: Record<string, number> = {};
   const themeClass =
     prefs.theme === "white"
       ? "reader-surface-white"
@@ -753,7 +1005,13 @@ export function DaiTangReader({
 
       {/* Thanh Tùy biến đọc kinh (閱讀設定) */}
       <div className="no-print">
-        <ReaderToolbar prefs={prefs} onChange={handlePrefsChange} showHanScriptToggle />
+        <ReaderToolbar
+          prefs={prefs}
+          onChange={handlePrefsChange}
+          showHanScriptToggle
+          showFootnotesToggle
+          notesCount={juanNotes?.totalAnchors || 0}
+        />
       </div>
 
       {/* Thanh tiện ích đọc kinh: Hiện âm Hán Việt · Nghe đọc Audio · In / Lưu PDF */}
@@ -852,15 +1110,17 @@ export function DaiTangReader({
       )}
       </div>
 
-      {/* Thanh nổi Chép kèm trích dẫn chuẩn học thuật khi bôi đen */}
+      {/* Thanh nổi Chép kèm trích dẫn chuẩn học thuật khi bôi đen (N3) */}
       {selectionState && (
         <SelectionCiteBar
           selectedText={selectionState.text}
           citation={selectionState.citation}
+          citationStyles={selectionState.citationStyles}
+          lineUrl={selectionState.lineUrl}
           anchorLabel={`${kinh.id} · tr. ${selectionState.lb}`}
-          onCopyCitation={() => handleCopyCitation(selectionState.citation)}
-          onSaveBookmark={(note) =>
-            handleSaveBookmark(selectionState.text, selectionState.lb, selectionState.citation, note)
+          onCopyCitation={(cit) => handleCopyCitation(cit || selectionState.citation)}
+          onSaveBookmark={(note, cit) =>
+            handleSaveBookmark(selectionState.text, selectionState.lb, cit || selectionState.citation, note)
           }
           onLookupDict={() => {
             setDictTerm(selectionState.text);
@@ -889,6 +1149,7 @@ export function DaiTangReader({
         <article
           ref={articleRef}
           onMouseUp={handleTextSelection}
+          onTouchEnd={handleTextSelection}
           style={{ fontSize: `${prefs.fontSize}px`, lineHeight: LINE_HEIGHT_VAL[prefs.lineHeight] }}
           className={`${articleColSpan} ${themeClass} han-text space-y-3 p-4 sm:p-6 rounded-xl border transition-colors`}
         >
@@ -928,39 +1189,34 @@ export function DaiTangReader({
                   {prefs.showLineNumbers && (
                     <span className="line-anchor mr-2 select-none">{firstLb}</span>
                   )}
-                  {d.s.map(([dong], y) => (
-                    <span
-                      key={y}
-                      id={dong}
-                      data-lb={dong}
-                      title={`${kinh.id}, tr. ${dong}`}
-                      className="target:bg-[#8E1B22]/70 target:text-[#FFE7A8] target:px-0.5 rounded"
-                    >
-                      {renderHighlighted(displayChunks[y], matchCounter)}
-                    </span>
-                  ))}
+                  {d.s.map(([dong, rawChu], y) => {
+                    const lineStart = lbConsumed[dong] || 0;
+                    lbConsumed[dong] = lineStart + rawChu.length;
+                    const isLastChunk = lbLastChunkIdx.get(dong) === `${x}:${y}`;
+                    return (
+                      <span
+                        key={y}
+                        id={lineStart === 0 ? dong : undefined}
+                        data-lb={dong}
+                        title={`${kinh.id}, tr. ${dong}`}
+                        className="target:bg-[#8E1B22]/70 target:text-[#FFE7A8] target:px-0.5 rounded"
+                      >
+                        {renderLineWithNotes(dong, rawChu, displayChunks[y], lineStart, isLastChunk, matchCounter)}
+                      </span>
+                    );
+                  })}
                   <button
                     type="button"
                     onClick={() => {
-                      const cit = formatCbetaCitation({
-                        text: fullParaText.slice(0, 160),
-                        vol: kinh.vol,
-                        workId: kinh.id,
-                        lb: firstLb,
-                      });
-                      setSelectionState({
-                        text: fullParaText.slice(0, 160),
-                        lb: firstLb,
-                        citation: cit,
-                      });
+                      setSelectionState(buildSelectionPayload(fullParaText.slice(0, 160), firstLb));
                     }}
                     className={`no-print absolute right-0 top-1 p-0.5 rounded transition cursor-pointer ${
                       isBookmarked
                         ? "text-[#D97706] opacity-100"
                         : "opacity-0 group-hover:opacity-70 hover:!opacity-100 text-[#B45309]"
                     }`}
-                    title="Chép trích dẫn / Đánh dấu đoạn này"
-                    aria-label="Đánh dấu đoạn kinh"
+                    title={tx(uiLang, "Chép trích dẫn / Đánh dấu đoạn này", "Copy citation / Bookmark paragraph", "複製引用／書籤此段")}
+                    aria-label={tx(uiLang, "Đánh dấu đoạn kinh", "Bookmark paragraph", "書籤此段")}
                   >
                     <Star className={`w-3.5 h-3.5 ${isBookmarked ? "fill-[#D97706]" : ""}`} />
                   </button>
@@ -1194,6 +1450,133 @@ export function DaiTangReader({
           </aside>
         )}
       </div>
+
+      {/* N2: Khung hiệu chú khi bấm vào số [1], [2], [＊] hoặc chữ CBETA đã sửa */}
+      {activeFootnote && juanNotes?.notes[activeFootnote.noteId] && (() => {
+        const entry = juanNotes.notes[activeFootnote.noteId];
+        const isDark = prefs.theme === "dark";
+        const winW = typeof window !== "undefined" ? window.innerWidth : 1280;
+        const winH = typeof window !== "undefined" ? window.innerHeight : 800;
+        const popW = 340;
+        const desktopLeft = Math.max(12, Math.min(winW - popW - 12, activeFootnote.rect.left - 24));
+        const showAbove = activeFootnote.rect.bottom + 220 > winH && activeFootnote.rect.top > 200;
+        const desktopTop = showAbove
+          ? Math.max(12, activeFootnote.rect.top - 180)
+          : Math.min(winH - 180, activeFootnote.rect.bottom + 8);
+
+        const body = (
+          <div className="space-y-2.5 text-xs">
+            <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#D8C3A5]">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="px-2 py-0.5 rounded bg-[#8E1B22] text-[#FFE7A8] font-mono font-bold text-[11px]">
+                  [{activeFootnote.label}]
+                </span>
+                <span className={`font-bold ${isDark ? "text-[#F5C663]" : "text-[#8E1B22]"}`}>
+                  {entry.isAdd
+                    ? tx(uiLang, "Hiệu chú CBETA", "CBETA Note", "CBETA 校註")
+                    : tx(uiLang, "Hiệu chú bản in", "Critical Footnote", "校勘註釋")}
+                </span>
+                <span className={`font-mono text-[11px] ${isDark ? "text-[#B8A38A]" : "text-[#5C4028]"}`}>
+                  {kinh.id} · {activeFootnote.lb}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveFootnote(null)}
+                aria-label={tx(uiLang, "Đóng hiệu chú", "Close footnote", "關閉校註")}
+                className={`min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg cursor-pointer ${
+                  isDark ? "hover:bg-[#3F3126] text-[#EAE0D0]" : "hover:bg-[#EADAC0] text-[#5C4028]"
+                }`}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {(activeFootnote.emendText || entry.origReading) && (
+              <div
+                className={`p-2 rounded-lg border text-xs space-y-1 ${
+                  isDark
+                    ? "bg-[#1A1511] border-[#3F3126] text-[#EAE0D0]"
+                    : "bg-[#EFF6FF] border-[#93C5FD] text-[#1E3A8A]"
+                }`}
+              >
+                {activeFootnote.emendText && (
+                  <div>
+                    <span className="font-bold">
+                      {tx(uiLang, "Chữ bản CBETA:", "CBETA reading:", "CBETA 修訂：")}
+                    </span>{" "}
+                    <span className="han-text font-bold">{activeFootnote.emendText}</span>
+                  </div>
+                )}
+                {entry.origReading && (
+                  <div>
+                    <span className="font-bold">
+                      {tx(uiLang, "Chữ bản in gốc:", "Original print:", "原刊本：")}
+                    </span>{" "}
+                    <span className="han-text font-semibold">
+                      <CbetaNoteText text={entry.origReading} dark={isDark} />
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className={`han-text text-sm leading-relaxed ${isDark ? "text-[#EAE0D0]" : "text-[#23150B]"}`}>
+              <CbetaNoteText text={entry.text} dark={isDark} />
+            </div>
+
+            <div className={`text-[11px] ${isDark ? "text-[#B8A38A]" : "text-[#5C4028]"}`}>
+              {tx(
+                uiLang,
+                "Bấm vào kí hiệu 【大】【宋】【元】【明】【宮】... để xem tên bản in.",
+                "Click sigla like 【大】【宋】【元】【明】 to view edition names.",
+                "點選【大】【宋】【元】【明】等簡稱可查看版本名稱。"
+              )}
+            </div>
+          </div>
+        );
+
+        return (
+          <>
+            {/* Nền mờ chỉ hiện trên điện thoại */}
+            <div
+              className="fixed inset-0 z-40 bg-black/45 md:hidden no-print"
+              onClick={() => setActiveFootnote(null)}
+              aria-hidden="true"
+            />
+
+            {/* Điện thoại: khung trượt từ dưới lên */}
+            <div
+              data-footnote-popup="1"
+              role="dialog"
+              aria-label={tx(uiLang, `Hiệu chú ${activeFootnote.label}`, `Footnote ${activeFootnote.label}`, `校註 ${activeFootnote.label}`)}
+              className={`md:hidden fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border-t-2 p-4 pb-6 shadow-2xl max-h-[70vh] overflow-y-auto no-print ${
+                isDark
+                  ? "bg-[#211B16] border-[#E0A94A] text-[#EAE0D0]"
+                  : "bg-[#FFFDF9] border-[#8E1B22] text-[#23150B]"
+              }`}
+            >
+              <div className="w-10 h-1 rounded-full bg-[#C69B63] mx-auto mb-3" />
+              {body}
+            </div>
+
+            {/* Máy tính: khung nhỏ cạnh chữ */}
+            <div
+              data-footnote-popup="1"
+              role="dialog"
+              aria-label={tx(uiLang, `Hiệu chú ${activeFootnote.label}`, `Footnote ${activeFootnote.label}`, `校註 ${activeFootnote.label}`)}
+              style={{ top: `${desktopTop}px`, left: `${desktopLeft}px`, width: `${popW}px` }}
+              className={`hidden md:block fixed z-50 max-w-[92vw] rounded-xl border-2 p-3.5 shadow-2xl max-h-[60vh] overflow-y-auto no-print ${
+                isDark
+                  ? "bg-[#211B16] border-[#E0A94A] text-[#EAE0D0]"
+                  : "bg-[#FFFDF9] border-[#8E1B22] text-[#23150B]"
+              }`}
+            >
+              {body}
+            </div>
+          </>
+        );
+      })()}
     </div>
   );
 }

@@ -146,9 +146,9 @@ export function TrangKho({
         {footerText ||
           tx(
             uiLang,
-            "Kinh văn chữ Hán: CBETA 中華電子佛典協會, giấy phép CC BY-NC-SA 4.0, chỉ dùng phi thương mại.",
-            "Chinese scripture texts: CBETA (Chinese Buddhist Electronic Text Association), CC BY-NC-SA 4.0, non-commercial use only.",
-            "漢文經典來源：CBETA 中華電子佛典協會，採用 CC BY-NC-SA 4.0 授權，僅供非營利研究使用。"
+            "Kinh văn chữ Hán: CBETA 中華電子佛典協會 (bản dữ liệu CBETA 2026.R3), giấy phép CC BY-NC-SA 4.0, chỉ dùng phi thương mại.",
+            "Chinese scripture texts: CBETA (Chinese Buddhist Electronic Text Association, version 2026.R3), CC BY-NC-SA 4.0, non-commercial use only.",
+            "漢文經典來源：CBETA 中華電子佛典協會（版本 2026.R3），採用 CC BY-NC-SA 4.0 授權，僅供非營利研究使用。"
           )}
       </footer>
     </div>

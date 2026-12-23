@@ -1,15 +1,25 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
-import { Search, Globe, ExternalLink, SlidersHorizontal, Download, Filter, X } from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Search, Globe, ExternalLink, SlidersHorizontal, Download, Filter, X, Link2, Check, Layers } from "lucide-react";
 import { ALL_CANONS } from "@/lib/constants";
 import { formatBylineLabel, formatCanonLabel, formatCategoryLabel, formatCreatorLabel, formatDynastyLabel } from "@/lib/cbeta-labels";
 import { devanagariToIast, hasCjk, iastToDevanagari, normalizeSearchText, simpToTrad } from "@/lib/indic";
 import { resolveMultilingualQuery } from "@/lib/multilingual-search";
 import { tx, useUiLang } from "@/lib/ui-i18n";
+import {
+  countScopeSelection,
+  EMPTY_SCOPE_SELECTION,
+  loadSavedScopes,
+  normalizeScopeSelection,
+  type SavedSearchScope,
+  type SearchScopeSelection,
+} from "@/lib/search-scopes";
 import type { MucKinh } from "@/lib/daitang";
 import type { DictionaryEntry, SutraParagraph, SutraWork, TueMinhDatabase } from "@/types/tueminh";
 import { TermStatsChart } from "./TermStatsChart";
+import { CbetaNoteText } from "./CbetaNoteText";
+import { SearchScopeModal, type ScopeCreatorOption } from "./SearchScopeModal";
 
 interface SearchViewProps {
   db: TueMinhDatabase;
@@ -98,6 +108,124 @@ interface AppliedFacets {
 const EMPTY_FACETS: AppliedFacets = { canon: [], category: [], work: [], creator: [], dynasty: [] };
 
 let cachedCatalogMuc: MucKinh[] | null = null;
+let cachedScopeOptions: { categories: string[]; dynasties: string[]; creators: ScopeCreatorOption[] } | null = null;
+
+const VALID_MODES = new Set(["general", "advanced", "near"]);
+const VALID_TABS = new Set<ResTab>([
+  "text",
+  "cbeta",
+  "suttacentral",
+  "cbetaNotes",
+  "similar",
+  "title",
+  "dict",
+  "books",
+  "notes",
+]);
+const VALID_ORDERS = new Set<CbetaOrder>(["", "term_hits", "work", "canon_order", "time_from", "time_to"]);
+const VALID_LANG_SCOPES = new Set<LangScope>(["all", "vi", "zh", "pali", "sanskrit", "en"]);
+
+function splitCsvParam(raw: string | null): string[] {
+  if (!raw) return [];
+  return raw
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
+
+function parseAdvParam(raw: string | null): { op: string; term: string }[] | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      const cleaned = parsed
+        .filter((r) => r && typeof r.term === "string")
+        .map((r) => ({ op: typeof r.op === "string" ? r.op : "AND", term: r.term }));
+      if (cleaned.length >= 2) return cleaned;
+      if (cleaned.length === 1) return [cleaned[0], { op: "AND", term: "" }];
+    }
+  } catch {
+    // ignore invalid JSON
+  }
+  return null;
+}
+
+interface ParsedUrlSearchState {
+  mode: "general" | "advanced" | "near";
+  query: string;
+  advRows: { op: string; term: string }[];
+  near1: string;
+  near2: string;
+  nearDist: number;
+  resTab: ResTab;
+  cbetaOrder: CbetaOrder;
+  page: number;
+  facets: AppliedFacets;
+  scopeName: string;
+  langScope: LangScope;
+  scLang: "en" | "pli" | "vi";
+  crossLang: boolean;
+}
+
+function parseSearchUrl(searchStr: string, fallbackQuery: string): ParsedUrlSearchState {
+  const sp = new URLSearchParams(searchStr);
+  const rawMode = sp.get("mode") || "general";
+  const mode = (VALID_MODES.has(rawMode) ? rawMode : "general") as "general" | "advanced" | "near";
+
+  const hasQueryParam = sp.has("q");
+  const query = hasQueryParam ? sp.get("q") || "" : fallbackQuery || "Tứ Thánh đế";
+
+  const advRows = parseAdvParam(sp.get("adv")) || [
+    { op: "AND", term: "Bồ-tát" },
+    { op: "AND", term: "không" },
+  ];
+
+  const near1 = sp.has("n1") ? sp.get("n1") || "" : "sắc";
+  const near2 = sp.has("n2") ? sp.get("n2") || "" : "không";
+  const ndNum = Number(sp.get("nd"));
+  const nearDist = Number.isFinite(ndNum) && ndNum >= 1 && ndNum <= 30 ? ndNum : 15;
+
+  const rawTab = (sp.get("tab") || "cbeta") as ResTab;
+  const resTab: ResTab = VALID_TABS.has(rawTab) ? rawTab : "cbeta";
+
+  const rawOrder = (sp.get("order") || "") as CbetaOrder;
+  const cbetaOrder: CbetaOrder = VALID_ORDERS.has(rawOrder) ? rawOrder : "";
+
+  const pageNum = Number(sp.get("page"));
+  const page = Number.isFinite(pageNum) && pageNum >= 1 ? Math.floor(pageNum) : 1;
+
+  const facets: AppliedFacets = normalizeScopeSelection({
+    canon: splitCsvParam(sp.get("canon")),
+    category: splitCsvParam(sp.get("cat")),
+    work: splitCsvParam(sp.get("works")),
+    creator: splitCsvParam(sp.get("creator")),
+    dynasty: splitCsvParam(sp.get("dynasty")),
+  });
+
+  const scopeName = (sp.get("scopeName") || "").trim();
+  const rawLang = (sp.get("lang") || "all") as LangScope;
+  const langScope: LangScope = VALID_LANG_SCOPES.has(rawLang) ? rawLang : "all";
+  const rawScl = sp.get("scl");
+  const scLang: "en" | "pli" | "vi" = rawScl === "pli" || rawScl === "vi" ? rawScl : "en";
+  const crossLang = sp.get("cl") !== "0";
+
+  return {
+    mode,
+    query,
+    advRows,
+    near1,
+    near2,
+    nearDist,
+    resTab,
+    cbetaOrder,
+    page,
+    facets,
+    scopeName,
+    langScope,
+    scLang,
+    crossLang,
+  };
+}
 
 function RenderMarked({ s }: { s: string }) {
   const clean = String(s || "").replace(/<(?!\/?(?:mark|em)\b)[^>]+>/gi, "");
@@ -146,18 +274,21 @@ const QUICK_SAMPLES: { label: string; lang: string; q: string }[] = [
 
 export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
   const [uiLang] = useUiLang();
-  const [mode, setMode] = useState<"general" | "advanced" | "near">("general");
-  const [query, setQuery] = useState(initialQuery || "Tứ Thánh đế");
-  const [advRows, setAdvRows] = useState<{ op: string; term: string }[]>([
-    { op: "AND", term: "Bồ-tát" },
-    { op: "AND", term: "không" },
-  ]);
-  const [near1, setNear1] = useState("sắc");
-  const [near2, setNear2] = useState("không");
-  const [nearDist, setNearDist] = useState(15);
-  const [langScope, setLangScope] = useState<LangScope>("all");
-  const [crossLang, setCrossLang] = useState(true);
-  const [resTab, setResTab] = useState<ResTab>("cbeta");
+  const initialParsed = useMemo(
+    () => parseSearchUrl(typeof window !== "undefined" ? window.location.search : "", initialQuery),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+
+  const [mode, setMode] = useState<"general" | "advanced" | "near">(initialParsed.mode);
+  const [query, setQuery] = useState(initialParsed.query);
+  const [advRows, setAdvRows] = useState<{ op: string; term: string }[]>(initialParsed.advRows);
+  const [near1, setNear1] = useState(initialParsed.near1);
+  const [near2, setNear2] = useState(initialParsed.near2);
+  const [nearDist, setNearDist] = useState(initialParsed.nearDist);
+  const [langScope, setLangScope] = useState<LangScope>(initialParsed.langScope);
+  const [crossLang, setCrossLang] = useState(initialParsed.crossLang);
+  const [resTab, setResTab] = useState<ResTab>(initialParsed.resTab);
   const [catFacet, setCatFacet] = useState<string | null>(null);
 
   // Cài đặt tìm kiếm CBETA (搜尋設定)
@@ -166,14 +297,22 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
   const [showVariants, setShowVariants] = useState(true);
   const [showSynonyms, setShowSynonyms] = useState(true);
 
-  // Phạm vi & Sắp xếp CBETA
+  // Phạm vi & Sắp xếp CBETA (N5: hợp nhất vào appliedFacets + scopeModal + savedScopes)
   const [scopeCanon, setScopeCanon] = useState("");
   const [scopeWorksInput, setScopeWorksInput] = useState("");
-  const [cbetaOrder, setCbetaOrder] = useState<CbetaOrder>("");
+  const [cbetaOrder, setCbetaOrder] = useState<CbetaOrder>(initialParsed.cbetaOrder);
+  const [activeScopeName, setActiveScopeName] = useState(initialParsed.scopeName);
+  const [scopeModalOpen, setScopeModalOpen] = useState(false);
+  const [savedScopes, setSavedScopes] = useState<SavedSearchScope[]>([]);
+  const [scopeOptions, setScopeOptions] = useState<{
+    categories: string[];
+    dynasties: string[];
+    creators: ScopeCreatorOption[];
+  }>(cachedScopeOptions || { categories: [], dynasties: [], creators: [] });
 
   // Facet CBETA (nháp vs đã áp dụng, giống CBETA Online)
-  const [appliedFacets, setAppliedFacets] = useState<AppliedFacets>(EMPTY_FACETS);
-  const [draftFacets, setDraftFacets] = useState<AppliedFacets>(EMPTY_FACETS);
+  const [appliedFacets, setAppliedFacets] = useState<AppliedFacets>(initialParsed.facets);
+  const [draftFacets, setDraftFacets] = useState<AppliedFacets>(initialParsed.facets);
   const [openFacetGroup, setOpenFacetGroup] = useState<Record<string, boolean>>({
     canon: true,
     category: true,
@@ -188,18 +327,28 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
   // Dữ liệu CBETA: Toàn văn, Hiệu chú, Câu tương đồng
   const [cbetaData, setCbetaData] = useState<CbetaSearchResponse | null>(null);
   const [cbetaLoading, setCbetaLoading] = useState(true);
-  const [cbetaPage, setCbetaPage] = useState(1);
+  const [cbetaPage, setCbetaPage] = useState(initialParsed.resTab === "cbeta" ? initialParsed.page : 1);
 
   const [cbetaNotesData, setCbetaNotesData] = useState<CbetaSearchResponse | null>(null);
   const [cbetaNotesLoading, setCbetaNotesLoading] = useState(false);
-  const [cbetaNotesPage, setCbetaNotesPage] = useState(1);
+  const [cbetaNotesPage, setCbetaNotesPage] = useState(initialParsed.resTab === "cbetaNotes" ? initialParsed.page : 1);
 
   const [similarData, setSimilarData] = useState<CbetaSearchResponse | null>(null);
   const [similarLoading, setSimilarLoading] = useState(false);
-  const [similarPage, setSimilarPage] = useState(1);
+  const [similarPage, setSimilarPage] = useState(initialParsed.resTab === "similar" ? initialParsed.page : 1);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [mobileExtrasOpen, setMobileExtrasOpen] = useState(false);
   const [searchTick, setSearchTick] = useState(0);
+  const [copiedResultLink, setCopiedResultLink] = useState(false);
+
+  const prevInitialQueryRef = useRef(initialQuery);
+  const isPoppingRef = useRef(false);
+  const lastPushedSearchRef = useRef(typeof window !== "undefined" ? window.location.search : "");
+  const queryResetMountedRef = useRef(false);
+
+  useEffect(() => {
+    setSavedScopes(loadSavedScopes());
+  }, []);
 
   useEffect(() => {
     if (!showSettings && !mobileFilterOpen) return;
@@ -213,8 +362,14 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
     return () => window.removeEventListener("keydown", onKey);
   }, [showSettings, mobileFilterOpen]);
 
+  // Chỉ ghi đè từ khóa nếu người dùng bấm tìm từ thanh trên khi đang mở SearchView
   useEffect(() => {
-    if (initialQuery) setQuery(initialQuery);
+    if (initialQuery && initialQuery !== prevInitialQueryRef.current) {
+      prevInitialQueryRef.current = initialQuery;
+      setMode("general");
+      setQuery(initialQuery);
+      setCbetaPage(1);
+    }
   }, [initialQuery]);
 
   useEffect(() => {
@@ -230,6 +385,24 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
       .catch(() => {});
   }, []);
 
+  useEffect(() => {
+    if (cachedScopeOptions) return;
+    fetch("/api/cbeta-scope-options")
+      .then((r) => r.json())
+      .then((d) => {
+        if (Array.isArray(d.categories)) {
+          const next = {
+            categories: d.categories as string[],
+            dynasties: Array.isArray(d.dynasties) ? (d.dynasties as string[]) : [],
+            creators: Array.isArray(d.creators) ? (d.creators as ScopeCreatorOption[]) : [],
+          };
+          cachedScopeOptions = next;
+          setScopeOptions(next);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const sutras = useMemo(() => Object.values(db.sutras), [db.sutras]);
 
   const resolved = useMemo(
@@ -238,10 +411,11 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
   );
 
   // Dữ liệu Kinh Pāli & Nikāya (SuttaCentral) chạy song song với CBETA
-  const [scLang, setScLang] = useState<"en" | "pli" | "vi">("en");
+  const [scLang, setScLang] = useState<"en" | "pli" | "vi">(initialParsed.scLang);
   const [scData, setScData] = useState<SuttaCentralResponse | null>(null);
   const [scLoading, setScLoading] = useState(true);
-  const [scPage, setScPage] = useState(1);
+  const [scPage, setScPage] = useState(initialParsed.resTab === "suttacentral" ? initialParsed.page : 1);
+  const scResetMountedRef = useRef(false);
 
   const scQuery = useMemo(() => {
     const raw = query.trim();
@@ -273,6 +447,10 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
   }, [query, scLang, resolved.equivalents, crossLang]);
 
   useEffect(() => {
+    if (!scResetMountedRef.current) {
+      scResetMountedRef.current = true;
+      return;
+    }
     setScPage(1);
   }, [scQuery, scLang]);
 
@@ -344,35 +522,32 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
     return { kieu: hasOr ? "hoac" : "va", q: positive.join(" "), q2: "", n: 10 };
   }, [mode, query, resolved.cjkQuery, crossLang, near1, near2, nearDist, advRows, db.dictionary]);
 
-  // Hợp nhất phạm vi thanh trên + Facet đã áp dụng
-  const effectiveCanon = useMemo(() => {
-    const set = new Set<string>(appliedFacets.canon);
-    if (scopeCanon) set.add(scopeCanon);
-    return Array.from(set).join(",");
-  }, [appliedFacets.canon, scopeCanon]);
-
-  const effectiveWorks = useMemo(() => {
-    const set = new Set<string>(appliedFacets.work);
+  // Hợp nhất phạm vi thanh trên + Facet đã áp dụng + Phạm vi tự chọn (N5)
+  const currentScopeSelection = useMemo<SearchScopeSelection>(() => {
+    const canonSet = new Set<string>(appliedFacets.canon);
+    if (scopeCanon) canonSet.add(scopeCanon);
+    const workSet = new Set<string>(appliedFacets.work);
     scopeWorksInput
       .split(/[\s,;]+/)
       .map((s) => s.trim().toUpperCase())
       .filter(Boolean)
-      .forEach((w) => set.add(w));
-    return Array.from(set).join(",");
-  }, [appliedFacets.work, scopeWorksInput]);
+      .forEach((w) => workSet.add(w));
+    return {
+      canon: Array.from(canonSet),
+      category: [...appliedFacets.category],
+      work: Array.from(workSet),
+      creator: [...appliedFacets.creator],
+      dynasty: [...appliedFacets.dynasty],
+    };
+  }, [appliedFacets, scopeCanon, scopeWorksInput]);
 
-  const effectiveCategory = appliedFacets.category.join(",");
-  const effectiveCreator = appliedFacets.creator.join(",");
-  const effectiveDynasty = appliedFacets.dynasty.join(",");
+  const effectiveCanon = currentScopeSelection.canon.join(",");
+  const effectiveWorks = currentScopeSelection.work.join(",");
+  const effectiveCategory = currentScopeSelection.category.join(",");
+  const effectiveCreator = currentScopeSelection.creator.join(",");
+  const effectiveDynasty = currentScopeSelection.dynasty.join(",");
 
-  const activeFilterCount =
-    appliedFacets.canon.length +
-    appliedFacets.category.length +
-    appliedFacets.work.length +
-    appliedFacets.creator.length +
-    appliedFacets.dynasty.length +
-    (scopeCanon ? 1 : 0) +
-    (scopeWorksInput.trim() ? 1 : 0);
+  const activeFilterCount = countScopeSelection(currentScopeSelection);
 
   const hasDraftChanges = JSON.stringify(draftFacets) !== JSON.stringify(appliedFacets);
 
@@ -386,8 +561,22 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
 
   const applyFacetFilters = () => {
     setAppliedFacets(draftFacets);
+    setActiveScopeName("");
     setCbetaPage(1);
     setCbetaNotesPage(1);
+    setSimilarPage(1);
+  };
+
+  const applyCustomScope = (selection: SearchScopeSelection, scopeName?: string) => {
+    const clean = normalizeScopeSelection(selection);
+    setScopeCanon("");
+    setScopeWorksInput("");
+    setAppliedFacets(clean);
+    setDraftFacets(clean);
+    setActiveScopeName(scopeName || "");
+    setCbetaPage(1);
+    setCbetaNotesPage(1);
+    setSimilarPage(1);
   };
 
   const clearAllCbetaFilters = () => {
@@ -395,12 +584,208 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
     setScopeWorksInput("");
     setAppliedFacets(EMPTY_FACETS);
     setDraftFacets(EMPTY_FACETS);
+    setActiveScopeName("");
     setCbetaPage(1);
     setCbetaNotesPage(1);
+    setSimilarPage(1);
   };
 
-  // Reset trang & tab phụ khi từ khóa chính thay đổi (B15 & M4)
+  const activePageForTab =
+    resTab === "cbeta"
+      ? cbetaPage
+      : resTab === "cbetaNotes"
+        ? cbetaNotesPage
+        : resTab === "similar"
+          ? similarPage
+          : resTab === "suttacentral"
+            ? scPage
+            : 1;
+
+  // N4: Xây dựng tham số URL đầy đủ (kiểu tìm, từ khóa, phạm vi, bộ lọc, sắp xếp, thẻ, trang)
+  const buildCurrentSearchParams = useCallback(() => {
+    const sp = new URLSearchParams();
+    sp.set("view", "search");
+    if (mode !== "general") sp.set("mode", mode);
+    if (mode === "general") {
+      if (query.trim()) sp.set("q", query.trim());
+    } else if (mode === "near") {
+      if (near1.trim()) sp.set("n1", near1.trim());
+      if (near2.trim()) sp.set("n2", near2.trim());
+      sp.set("nd", String(nearDist));
+    } else if (mode === "advanced") {
+      sp.set("adv", JSON.stringify(advRows));
+    }
+    if (resTab !== "cbeta") sp.set("tab", resTab);
+    if (cbetaOrder) sp.set("order", cbetaOrder);
+    if (activePageForTab > 1) sp.set("page", String(activePageForTab));
+    if (effectiveCanon) sp.set("canon", effectiveCanon);
+    if (effectiveCategory) sp.set("cat", effectiveCategory);
+    if (effectiveWorks) sp.set("works", effectiveWorks);
+    if (effectiveCreator) sp.set("creator", effectiveCreator);
+    if (effectiveDynasty) sp.set("dynasty", effectiveDynasty);
+    if (activeScopeName) sp.set("scopeName", activeScopeName);
+    if (langScope !== "all") sp.set("lang", langScope);
+    if (scLang !== "en") sp.set("scl", scLang);
+    if (!crossLang) sp.set("cl", "0");
+    return sp;
+  }, [
+    mode,
+    query,
+    near1,
+    near2,
+    nearDist,
+    advRows,
+    resTab,
+    cbetaOrder,
+    activePageForTab,
+    effectiveCanon,
+    effectiveCategory,
+    effectiveWorks,
+    effectiveCreator,
+    effectiveDynasty,
+    activeScopeName,
+    langScope,
+    scLang,
+    crossLang,
+  ]);
+
+  // N4: Đồng bộ trạng thái tìm kiếm lên thanh địa chỉ (pushState) để nút Quay lại trả về đúng kết quả cũ
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (isPoppingRef.current) {
+      isPoppingRef.current = false;
+      return;
+    }
+    const nextSearch = `?${buildCurrentSearchParams().toString()}`;
+    if (nextSearch === lastPushedSearchRef.current) return;
+    const timer = setTimeout(() => {
+      if (typeof window === "undefined") return;
+      const cur = window.location.search;
+      if (nextSearch === cur) {
+        lastPushedSearchRef.current = cur;
+        return;
+      }
+      // Lần đồng bộ đầu tiên dùng replaceState để tránh tạo mục lịch sử thừa khi mới mở trang
+      if (!lastPushedSearchRef.current || lastPushedSearchRef.current === "?view=search") {
+        window.history.replaceState({ searchView: true }, "", `${window.location.pathname}${nextSearch}`);
+      } else {
+        window.history.pushState({ searchView: true }, "", `${window.location.pathname}${nextSearch}`);
+      }
+      lastPushedSearchRef.current = nextSearch;
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [buildCurrentSearchParams]);
+
+  // N4: Phục hồi đúng trạng thái tìm kiếm khi bấm nút Quay lại / Đi tới của trình duyệt
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onPopState = () => {
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get("view") !== "search") return;
+      isPoppingRef.current = true;
+      lastPushedSearchRef.current = window.location.search;
+      const p = parseSearchUrl(window.location.search, initialQuery);
+      setMode(p.mode);
+      setQuery(p.query);
+      setAdvRows(p.advRows);
+      setNear1(p.near1);
+      setNear2(p.near2);
+      setNearDist(p.nearDist);
+      setResTab(p.resTab);
+      setCbetaOrder(p.cbetaOrder);
+      setAppliedFacets(p.facets);
+      setDraftFacets(p.facets);
+      setScopeCanon("");
+      setScopeWorksInput("");
+      setActiveScopeName(p.scopeName);
+      setLangScope(p.langScope);
+      setScLang(p.scLang);
+      setCrossLang(p.crossLang);
+      setCbetaPage(p.resTab === "cbeta" ? p.page : 1);
+      setCbetaNotesPage(p.resTab === "cbetaNotes" ? p.page : 1);
+      setSimilarPage(p.resTab === "similar" ? p.page : 1);
+      setScPage(p.resTab === "suttacentral" ? p.page : 1);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [initialQuery]);
+
+  // N4: Nút Chép đường dẫn kết quả
+  const handleCopyResultUrl = () => {
+    if (typeof window === "undefined") return;
+    const sp = buildCurrentSearchParams();
+    const nextSearch = `?${sp.toString()}`;
+    if (window.location.search !== nextSearch) {
+      window.history.replaceState({ searchView: true }, "", `${window.location.pathname}${nextSearch}`);
+      lastPushedSearchRef.current = nextSearch;
+    }
+    const fullUrl = `${window.location.origin}${window.location.pathname}${nextSearch}`;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(fullUrl).catch(() => {});
+    }
+    setCopiedResultLink(true);
+    setTimeout(() => setCopiedResultLink(false), 2200);
+  };
+
+  // Bản đồ tra tên nhanh cho dòng hiển thị phạm vi đang tìm (N5)
+  const catalogById = useMemo(() => new Map(catalogMuc.map((m) => [m.id.toUpperCase(), m])), [catalogMuc]);
+  const creatorById = useMemo(
+    () => new Map(scopeOptions.creators.map((c) => [c.id, c.name])),
+    [scopeOptions.creators]
+  );
+
+  const activeScopeSummaryParts = useMemo(() => {
+    const parts: string[] = [];
+    if (currentScopeSelection.work.length > 0) {
+      const labels = currentScopeSelection.work.slice(0, 4).map((w) => {
+        const hit = catalogById.get(w);
+        return hit ? `${w} (${hit.vn || hit.han})` : w;
+      });
+      const extra = currentScopeSelection.work.length > 4 ? ` +${currentScopeSelection.work.length - 4}` : "";
+      parts.push(`${tx(uiLang, "Kinh:", "Sutras:", "經典：")} ${labels.join(", ")}${extra}`);
+    }
+    if (currentScopeSelection.category.length > 0) {
+      parts.push(
+        `${tx(uiLang, "Bộ loại:", "Categories:", "部類：")} ${currentScopeSelection.category
+          .slice(0, 3)
+          .map((c) => formatCategoryLabel(c))
+          .join(", ")}${currentScopeSelection.category.length > 3 ? ` +${currentScopeSelection.category.length - 3}` : ""}`
+      );
+    }
+    if (currentScopeSelection.canon.length > 0) {
+      parts.push(
+        `${tx(uiLang, "Tạng:", "Canons:", "藏別：")} ${currentScopeSelection.canon
+          .slice(0, 4)
+          .map((c) => formatCanonLabel(c))
+          .join(", ")}${currentScopeSelection.canon.length > 4 ? ` +${currentScopeSelection.canon.length - 4}` : ""}`
+      );
+    }
+    if (currentScopeSelection.creator.length > 0) {
+      const labels = currentScopeSelection.creator.slice(0, 3).map((id) => {
+        const name = creatorById.get(id) || cbetaData?.facets?.creator?.find((x) => x.creator_id === id)?.creator_name;
+        return name ? formatCreatorLabel(name) : id;
+      });
+      parts.push(
+        `${tx(uiLang, "Dịch giả:", "Translators:", "作譯者：")} ${labels.join(", ")}${currentScopeSelection.creator.length > 3 ? ` +${currentScopeSelection.creator.length - 3}` : ""}`
+      );
+    }
+    if (currentScopeSelection.dynasty.length > 0) {
+      parts.push(
+        `${tx(uiLang, "Triều đại:", "Dynasties:", "朝代：")} ${currentScopeSelection.dynasty
+          .slice(0, 3)
+          .map((d) => formatDynastyLabel(d))
+          .join(", ")}${currentScopeSelection.dynasty.length > 3 ? ` +${currentScopeSelection.dynasty.length - 3}` : ""}`
+      );
+    }
+    return parts;
+  }, [currentScopeSelection, catalogById, creatorById, cbetaData?.facets?.creator, uiLang]);
+
+  // Reset trang & tab phụ khi từ khóa chính thay đổi (B15 & M4; giữ nguyên trang khi mới mở từ đường dẫn N4)
+  useEffect(() => {
+    if (!queryResetMountedRef.current) {
+      queryResetMountedRef.current = true;
+      return;
+    }
     setCbetaPage(1);
     setCbetaNotesPage(1);
     setSimilarPage(1);
@@ -429,7 +814,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
         rows: "10",
         start: String((cbetaPage - 1) * 10),
         around: String(around),
-        withMeta: cbetaPage === 1 ? "1" : "0",
+        withMeta: cbetaPage === 1 || !cbetaData?.facets ? "1" : "0",
       });
       if (cbetaOrder) sp.set("order", cbetaOrder);
       if (effectiveCanon) sp.set("canon", effectiveCanon);
@@ -443,7 +828,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
         .then((d: CbetaSearchResponse) => {
           setCbetaData((prev) => ({
             ...d,
-            facets: cbetaPage === 1 ? d.facets : d.facets || prev?.facets,
+            facets: d.facets || prev?.facets,
             variants: cbetaPage === 1 ? (d.variants || []) : (d.variants ?? prev?.variants),
             synonyms: cbetaPage === 1 ? (d.synonyms || []) : (d.synonyms ?? prev?.synonyms),
           }));
@@ -522,6 +907,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
     effectiveCreator,
     effectiveDynasty,
     effectiveWorks,
+    searchTick,
   ]);
 
   // 3. Gọi CBETA Câu tương đồng (khi mở tab similar)
@@ -740,6 +1126,18 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
             </label>
             <button
               type="button"
+              onClick={handleCopyResultUrl}
+              className="px-3 min-h-[36px] rounded-lg border border-[#5F3D23] bg-[#2A170D] hover:bg-[#8E1B22] hover:text-white text-[#F2BE5C] font-bold inline-flex items-center gap-1 cursor-pointer"
+            >
+              {copiedResultLink ? <Check className="w-3.5 h-3.5" /> : <Link2 className="w-3.5 h-3.5" />}
+              <span>
+                {copiedResultLink
+                  ? tx(uiLang, "Đã chép đường dẫn!", "Link copied!", "已複製連結！")
+                  : tx(uiLang, "Chép đường dẫn kết quả", "Copy result link", "複製檢索連結")}
+              </span>
+            </button>
+            <button
+              type="button"
               onClick={() => setShowSettings((s) => !s)}
               className={`px-3 min-h-[36px] rounded-lg border font-bold inline-flex items-center gap-1 cursor-pointer ${
                 showSettings ? "bg-[#8E1B22] border-[#F5C663] text-white" : "bg-[#2A170D] border-[#5F3D23] text-[#F2BE5C]"
@@ -890,27 +1288,50 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
           </div>
         )}
 
-        {/* D4: Nút thu gọn sẵn Gợi ý & Tùy chọn lọc ở khổ dưới 768px để kết quả hiện trong ~900px */}
-        <div className="md:hidden flex flex-wrap items-center gap-2">
+        {/* D4 & N4 & N5: Nút nhanh trên điện thoại (<768px) luôn cao >= 44px, không tràn ngang */}
+        <div className="md:hidden grid grid-cols-2 gap-1.5">
           <button
             type="button"
-            onClick={() => setMobileExtrasOpen((v) => !v)}
-            className="flex-1 min-h-[44px] px-3 rounded-lg border border-[#5F3D23] bg-[#2A170D] text-[#F2BE5C] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            onClick={() => setScopeModalOpen(true)}
+            className="min-h-[44px] px-2.5 rounded-lg border border-[#8E1B22] bg-[#FAF4E8] text-[#8E1B22] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <SlidersHorizontal className="w-4 h-4" />
-            <span>
-              {mobileExtrasOpen
-                ? tx(uiLang, "Thu gọn gợi ý & phạm vi", "Hide suggestions & scope", "收合建議與範圍")
-                : tx(uiLang, "Gợi ý 5 ngữ, Ngôn ngữ & Phạm vi", "Suggestions, Languages & Scope", "五語建議、語言與範圍")}
+            <Layers className="w-4 h-4 shrink-0" />
+            <span className="truncate">
+              {tx(uiLang, "Phạm vi tự chọn", "Custom scope", "自訂範圍")}
+              {activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
             </span>
           </button>
           <button
             type="button"
             onClick={() => setMobileFilterOpen(true)}
-            className="px-4 min-h-[44px] rounded-lg bg-[#8E1B22] text-white font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="min-h-[44px] px-2.5 rounded-lg bg-[#8E1B22] text-white font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <Filter className="w-4 h-4" />
-            <span>{tx(uiLang, "Lọc", "Filter", "篩選")}{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}</span>
+            <Filter className="w-4 h-4 shrink-0" />
+            <span className="truncate">{tx(uiLang, "Bộ lọc", "Filter", "篩選")}{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleCopyResultUrl}
+            className="min-h-[44px] px-2.5 rounded-lg border border-[#5F3D23] bg-[#2A170D] text-[#F2BE5C] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            {copiedResultLink ? <Check className="w-4 h-4 shrink-0" /> : <Link2 className="w-4 h-4 shrink-0" />}
+            <span className="truncate">
+              {copiedResultLink
+                ? tx(uiLang, "Đã chép!", "Copied!", "已複製！")
+                : tx(uiLang, "Chép đường dẫn", "Copy link", "複製連結")}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileExtrasOpen((v) => !v)}
+            className="min-h-[44px] px-2.5 rounded-lg border border-[#5F3D23] bg-[#2A170D] text-[#F2BE5C] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <SlidersHorizontal className="w-4 h-4 shrink-0" />
+            <span className="truncate">
+              {mobileExtrasOpen
+                ? tx(uiLang, "Thu gọn gợi ý", "Hide options", "收合選項")
+                : tx(uiLang, "Gợi ý 5 ngữ", "5-lang & options", "五語選項")}
+            </span>
           </button>
         </div>
 
@@ -942,7 +1363,7 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
             </div>
           )}
 
-          {/* Bộ lọc ngôn ngữ + Phạm vi nhanh */}
+          {/* Bộ lọc ngôn ngữ + Phạm vi tự chọn (N5) */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="inline-flex items-center gap-1 font-bold text-[#CFB48E] mr-1">
@@ -977,10 +1398,22 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
               <span className="inline-flex items-center gap-1 font-bold text-[#CFB48E]">
                 <Filter className="w-3.5 h-3.5 text-[#F2BE5C]" /> {tx(uiLang, "Phạm vi:", "Scope:", "範圍：")}
               </span>
+              <button
+                type="button"
+                onClick={() => setScopeModalOpen(true)}
+                className="px-3 min-h-[44px] sm:min-h-[32px] rounded-lg border border-[#8E1B22] bg-[#FAF4E8] hover:bg-[#8E1B22] hover:text-white text-[#8E1B22] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>
+                  {tx(uiLang, "Chọn phạm vi tự chọn", "Custom scope", "自訂範圍")}
+                  {activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+                </span>
+              </button>
               <select
                 value={scopeCanon}
                 onChange={(e) => {
                   setScopeCanon(e.target.value);
+                  setActiveScopeName("");
                   setCbetaPage(1);
                   setCbetaNotesPage(1);
                 }}
@@ -997,9 +1430,10 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                 value={scopeWorksInput}
                 onChange={(e) => {
                   setScopeWorksInput(e.target.value);
+                  setActiveScopeName("");
                   setCbetaPage(1);
                 }}
-                placeholder={tx(uiLang, "Mã kinh (VD: T0251)", "Sutra ID (e.g. T0251)", "經號（例：T0251）")}
+                placeholder={tx(uiLang, "Mã kinh (VD: T0099, T0220)", "Sutra IDs (e.g. T0099, T0220)", "經號（例：T0099, T0220）")}
                 className="w-full sm:w-44 px-2.5 min-h-[44px] sm:min-h-[32px] py-1 rounded border border-[#5F3D23] bg-[#1F120A] text-[#F3E6CC] text-[11px] font-mono"
               />
               {activeFilterCount > 0 && (
@@ -1008,11 +1442,37 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                   onClick={clearAllCbetaFilters}
                   className="px-3 min-h-[44px] sm:min-h-[32px] rounded bg-[#4A1C1C] text-[#FFE7A8] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                 >
-                  <X className="w-3 h-3" /> {tx(uiLang, "Xóa phạm vi", "Clear scope", "清除範圍")} ({activeFilterCount})
+                  <X className="w-3 h-3" /> {tx(uiLang, "Bỏ phạm vi", "Clear scope", "清除範圍")} ({activeFilterCount})
                 </button>
               )}
             </div>
           </div>
+
+          {/* N5: Nút chọn nhanh các Phạm vi đã lưu trên máy người dùng */}
+          {savedScopes.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span className="text-[#CFB48E] font-semibold">
+                {tx(uiLang, "Phạm vi đã lưu:", "Saved scopes:", "已儲存範圍：")}
+              </span>
+              {savedScopes.map((sc) => {
+                const isSelected = activeScopeName === sc.name && activeFilterCount > 0;
+                return (
+                  <button
+                    key={sc.id}
+                    type="button"
+                    onClick={() => applyCustomScope(sc.selection, sc.name)}
+                    className={`px-2.5 min-h-[36px] sm:min-h-[28px] rounded-full border font-bold cursor-pointer ${
+                      isSelected
+                        ? "bg-[#8E1B22] border-[#8E1B22] text-white"
+                        : "bg-[#FAF4E8] border-[#C69B63] text-[#23150B] hover:bg-[#EADAC0]"
+                    }`}
+                  >
+                    {sc.name} ({countScopeSelection(sc.selection)})
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* Gợi ý tra cứu 5 ngôn ngữ */}
           <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -1329,6 +1789,45 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
         </aside>
 
         <div className="lg:col-span-9 space-y-3 min-w-0">
+          {/* N5: Dòng trên kết quả ghi rõ đang tìm trong phạm vi nào, có nút Sửa và Bỏ phạm vi */}
+          {activeFilterCount > 0 && (
+            <div
+              role="status"
+              data-active-scope-banner="1"
+              className="p-3 rounded-xl border-2 border-[#8E1B22] bg-[#FFF8EB] text-[#23150B] flex flex-wrap items-center justify-between gap-2"
+            >
+              <div className="min-w-0 flex-1 leading-relaxed">
+                <span className="font-bold text-[#8E1B22]">
+                  {tx(uiLang, "Đang tìm trong phạm vi:", "Searching within scope:", "目前檢索範圍：")}
+                </span>{" "}
+                {activeScopeName && (
+                  <strong className="px-1.5 py-0.5 mr-1.5 rounded bg-[#8E1B22] text-white text-[11px]">
+                    {activeScopeName}
+                  </strong>
+                )}
+                <span className="han-text font-medium">
+                  {activeScopeSummaryParts.join(" · ")}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setScopeModalOpen(true)}
+                  className="px-3 min-h-[44px] sm:min-h-[34px] rounded-lg border border-[#C69B63] bg-white hover:bg-[#EADAC0] text-[#23150B] font-bold cursor-pointer"
+                >
+                  {tx(uiLang, "Đổi phạm vi", "Edit scope", "修改範圍")}
+                </button>
+                <button
+                  type="button"
+                  onClick={clearAllCbetaFilters}
+                  className="px-3 min-h-[44px] sm:min-h-[34px] rounded-lg bg-[#8E1B22] hover:bg-[#70141A] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" /> {tx(uiLang, "Bỏ phạm vi", "Clear scope", "清除範圍")}
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="flex flex-nowrap overflow-x-auto md:flex-wrap gap-1.5 bg-white p-1.5 rounded-xl border border-[#5F3D23]">
             {(
               [
@@ -1356,7 +1855,18 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                 [
                   "cbetaNotes",
                   `${tx(uiLang, "Hiệu chú CBETA", "CBETA Notes", "CBETA 校勘")} (${
-                    cbetaNotesLoading ? tx(uiLang, "Đang tìm...", "Searching...", "檢索中...") : cbetaNotesData?.num_found ?? "▸"
+                    cbetaNotesLoading
+                      ? tx(uiLang, "Đang tìm...", "Searching...", "檢索中...")
+                      : cbetaNotesData
+                        ? cbetaNotesData.total_term_hits
+                          ? tx(
+                              uiLang,
+                              `${(cbetaNotesData.num_found ?? 0).toLocaleString("vi-VN")} mục · ${cbetaNotesData.total_term_hits.toLocaleString("vi-VN")} lần`,
+                              `${(cbetaNotesData.num_found ?? 0).toLocaleString("en-US")} notes · ${cbetaNotesData.total_term_hits.toLocaleString("en-US")} hits`,
+                              `${(cbetaNotesData.num_found ?? 0).toLocaleString("zh-TW")} 條 · ${cbetaNotesData.total_term_hits.toLocaleString("zh-TW")} 次`
+                            )
+                          : (cbetaNotesData.num_found ?? 0).toLocaleString("vi-VN")
+                        : "▸"
                   })`,
                 ],
                 [
@@ -1558,8 +2068,15 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
                   {tx(uiLang, `Đang tìm trong toàn tạng CBETA cho “${cbetaRequestParams.q}”...`, `Searching CBETA Canon for “${cbetaRequestParams.q}”...`, `正在 CBETA 全藏檢索「${cbetaRequestParams.q}」...`)}
                 </div>
               ) : cbetaData?.error ? (
-                <div className="p-4 bg-white rounded-xl border border-[#8E1B22] text-[#F0A94B]">
-                  {cbetaData.error}
+                <div className="p-4 bg-white rounded-xl border border-[#8E1B22] text-[#F0A94B] flex flex-wrap items-center justify-between gap-2">
+                  <span>{cbetaData.error}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSearchTick((t) => t + 1)}
+                    className="px-3 min-h-[44px] sm:min-h-[34px] rounded-lg bg-[#8E1B22] text-white font-bold cursor-pointer"
+                  >
+                    {tx(uiLang, "Thử lại", "Retry", "重試")}
+                  </button>
                 </div>
               ) : cbetaData && (cbetaData.results?.length || 0) > 0 ? (
                 <>
@@ -1682,42 +2199,83 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
             </div>
           )}
 
-          {/* TAB: HIỆU CHÚ & GIÁP CHÚ CBETA (校注與夾注) */}
+          {/* TAB: HIỆU CHÚ & GIÁP CHÚ CBETA (校注與夾注, N1) */}
           {resTab === "cbetaNotes" && (
             <div className="space-y-3">
               {!cbetaRequestParams ? (
                 <div className="p-6 text-center bg-white rounded-xl border border-[#5F3D23] text-[#CFB48E]">
                   {tx(uiLang, "Nhập từ khóa để tìm trong phần Hiệu chú và Giáp chú của toàn tạng CBETA.", "Enter keywords to search CBETA critical notes and inline annotations.", "輸入關鍵字以檢索 CBETA 校註與夾註。")}
                 </div>
-              ) : cbetaNotesLoading ? (
+              ) : cbetaNotesLoading || cbetaNotesData === null ? (
                 <div className="p-6 text-center bg-white rounded-xl border border-[#5F3D23] text-[#F2BE5C] font-semibold">
-                  {tx(uiLang, "Đang tìm trong Hiệu chú & Giáp chú CBETA...", "Searching CBETA notes...", "正在檢索 CBETA 校註...")}
+                  {tx(uiLang, "Đang tìm trong Hiệu chú CBETA...", "Searching CBETA notes...", "正在檢索 CBETA 校註...")}
                 </div>
               ) : cbetaNotesData?.error ? (
-                <div className="p-4 bg-white rounded-xl border border-[#8E1B22] text-[#F0A94B]">{cbetaNotesData.error}</div>
+                <div className="p-4 bg-white rounded-xl border border-[#8E1B22] text-[#F0A94B] flex flex-wrap items-center justify-between gap-2">
+                  <span>{cbetaNotesData.error}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSearchTick((t) => t + 1)}
+                    className="px-3 min-h-[44px] sm:min-h-[34px] rounded-lg bg-[#8E1B22] text-white font-bold cursor-pointer"
+                  >
+                    {tx(uiLang, "Thử lại", "Retry", "重試")}
+                  </button>
+                </div>
               ) : cbetaNotesData?.results?.length ? (
                 <>
-                  <div className="p-2.5 rounded-xl bg-[#432817] border border-[#E0A94A]/30 text-[#F2BE5C] font-bold">
-                    {tx(uiLang, "Tìm thấy", "Found", "共找到")} {(cbetaNotesData.num_found || 0).toLocaleString("vi-VN")} {tx(uiLang, "mục hiệu chú / giáp chú CBETA", "CBETA notes", "筆 CBETA 校註")}
+                  <div className="p-3 rounded-xl bg-[#432817] border border-[#E0A94A]/30 flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-[#F2BE5C] font-bold">
+                      {tx(
+                        uiLang,
+                        `Tìm thấy ${(cbetaNotesData.num_found || 0).toLocaleString("vi-VN")} mục hiệu chú · ${(cbetaNotesData.total_term_hits || 0).toLocaleString("vi-VN")} lần xuất hiện`,
+                        `Found ${(cbetaNotesData.num_found || 0).toLocaleString("en-US")} critical notes · ${(cbetaNotesData.total_term_hits || 0).toLocaleString("en-US")} occurrences`,
+                        `共找到 ${(cbetaNotesData.num_found || 0).toLocaleString("zh-TW")} 條校註 · ${(cbetaNotesData.total_term_hits || 0).toLocaleString("zh-TW")} 次`
+                      )}
+                    </div>
+                    <div className="text-[11px] text-[#CFB48E]">
+                      {tx(
+                        uiLang,
+                        "Bấm vào kí hiệu 【大】【宋】【元】【明】【宮】... để xem tên bản in",
+                        "Click edition sigla like 【大】【宋】【元】【明】 to view edition names",
+                        "點選【大】【宋】【元】【明】等簡稱可查看版本名稱"
+                      )}
+                    </div>
                   </div>
                   {cbetaNotesData.results.map((r, i) => (
-                    <a
+                    <div
                       key={`${r.work}-${r.lb}-${i}`}
-                      href={r.href}
-                      target={r.isExternal ? "_blank" : undefined}
-                      rel={r.isExternal ? "noopener noreferrer" : undefined}
-                      className="block p-3.5 rounded-xl bg-white border border-[#5F3D23] hover:border-[#E0A94A] space-y-1"
+                      className="p-3.5 rounded-xl bg-white border border-[#5F3D23] hover:border-[#E0A94A] space-y-1.5"
                     >
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono font-bold text-[#F2BE5C]">{r.work}</span>
-                        <span className="han-text font-bold">{r.title}</span>
-                        <span className="text-[#CFB48E]">Q.{r.juan} · {r.lb}</span>
-                        <span className="px-1.5 py-0.5 rounded bg-[#4A1A0C] text-[#FFE7A8] text-[10px] font-bold">
-                          {r.notePlace === "inline" ? tx(uiLang, "Giáp chú", "Inline note", "夾註") : tx(uiLang, "Cước chú", "Footnote", "校註")}
-                        </span>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <a
+                          href={r.href}
+                          target={r.isExternal ? "_blank" : undefined}
+                          rel={r.isExternal ? "noopener noreferrer" : undefined}
+                          className="flex flex-wrap items-center gap-2 hover:underline"
+                        >
+                          <span className="font-mono font-bold text-[#F2BE5C]">{r.work}</span>
+                          <span className="han-text font-bold text-[#F3E6CC]">{r.title}</span>
+                          <span className="text-[#CFB48E]">
+                            {tx(uiLang, `Quyển ${r.juan}`, `Fasc. ${r.juan}`, `卷${r.juan}`)} · {r.lb}
+                          </span>
+                          <span className="px-1.5 py-0.5 rounded bg-[#4A1A0C] text-[#FFE7A8] text-[10px] font-bold">
+                            {r.notePlace === "inline" ? tx(uiLang, "Giáp chú", "Inline note", "夾註") : tx(uiLang, "Cước chú", "Footnote", "校註")}
+                          </span>
+                          {r.isExternal && <ExternalLink className="w-3 h-3 text-[#F2BE5C]" />}
+                        </a>
+                        <a
+                          href={r.href}
+                          target={r.isExternal ? "_blank" : undefined}
+                          rel={r.isExternal ? "noopener noreferrer" : undefined}
+                          className="px-2.5 min-h-[36px] inline-flex items-center rounded-lg border border-[#5F3D23] bg-[#2A170D] hover:bg-[#8E1B22] hover:text-white text-[#F2BE5C] font-bold text-[11px] shrink-0"
+                        >
+                          {tx(uiLang, "Mở dòng kinh ▸", "Open line ▸", "開啟經行 ▸")}
+                        </a>
                       </div>
-                      <p className="han-text text-sm text-[#F3E6CC] leading-relaxed">{r.content}</p>
-                    </a>
+                      <div className="han-text text-sm text-[#F3E6CC] leading-relaxed">
+                        <CbetaNoteText text={r.highlight || r.content || ""} />
+                      </div>
+                    </div>
                   ))}
                   <div className="flex items-center gap-3">
                     {cbetaNotesPage > 1 && (
@@ -2005,6 +2563,20 @@ export function SearchView({ db, initialQuery, onOpenSutra }: SearchViewProps) {
             ))}
         </div>
       </div>
+
+      <SearchScopeModal
+        open={scopeModalOpen}
+        initialSelection={currentScopeSelection}
+        activeScopeName={activeScopeName}
+        catalogMuc={catalogMuc}
+        categories={scopeOptions.categories}
+        dynasties={scopeOptions.dynasties}
+        creators={scopeOptions.creators}
+        savedScopes={savedScopes}
+        onSavedScopesChange={setSavedScopes}
+        onApply={applyCustomScope}
+        onClose={() => setScopeModalOpen(false)}
+      />
     </div>
   );
 }

@@ -186,14 +186,30 @@ export function simpToTrad(input: string): string {
   return openccSimpToTrad(s);
 }
 
-/** Quy đổi chữ Hán Phồn thể sang Giản thể bằng trọn bảng OpenCC (t -> cn, B12, T4). */
+const QIAN_PLACEHOLDER = "\uE000";
+
+/**
+ * T4 (N0): Bảo vệ chữ 乾 (qián) trong tên phiên âm Phạn/Pāli (目乾連, 乾陀訶提, 乾闥婆, 乾陀羅, 乾度, 乾陟, 尼乾...)
+ * trước khi chuyển Giản thể bằng OpenCC, trong khi chữ 乾 nghĩa là khô (乾燥, 乾枯, 水乾, 乾慧...) vẫn đổi thành 干.
+ */
+const QIAN_TRANSLIT_PATTERNS: [RegExp, string][] = [
+  [/目乾(?=連|蓮|连|莲|尊|比|沙|長|大|等|、|，|。|\s|$)/g, `目${QIAN_PLACEHOLDER}`],
+  [/尼乾/g, `尼${QIAN_PLACEHOLDER}`],
+  [/乾(?=陀|闥|達婆|沓|度|栗陀|栗多|陟|竺|毒|藍婆|婆羅|伽|迦|缽|鉢|吒|闍|訶|呵|羅婆|羅尼|囉|諦|闥婆)/g, QIAN_PLACEHOLDER],
+];
+
+/** Quy đổi chữ Hán Phồn thể sang Giản thể bằng trọn bảng OpenCC (t -> cn, B12, T4, N0). */
 export function tradToSimp(input: string): string {
   const s = String(input || "");
   if (!/[\u3400-\u9fff]/.test(s)) return s;
-  return openccTradToSimp(s)
-    .replace(/目干连/g, "目乾连")
-    .replace(/干闼婆/g, "乾闼婆")
-    .replace(/干陀罗/g, "乾陀罗");
+  let prepared = s;
+  if (prepared.includes("乾")) {
+    for (const [re, rep] of QIAN_TRANSLIT_PATTERNS) {
+      prepared = prepared.replace(re, rep);
+    }
+  }
+  const converted = openccTradToSimp(prepared);
+  return converted.includes(QIAN_PLACEHOLDER) ? converted.replaceAll(QIAN_PLACEHOLDER, "乾") : converted;
 }
 
 /** Chuẩn hoá văn bản tìm kiếm đa ngữ: Devanāgarī -> IAST, Hán Giản thể -> Phồn thể, bỏ dấu Việt/Pāli/Phạn. */

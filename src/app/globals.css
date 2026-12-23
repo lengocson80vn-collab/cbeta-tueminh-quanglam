@@ -242,6 +242,89 @@ mark.bg-\[\#8E1B22\] {
   color: #ffffff;
 }
 
+/* N2: Số hiệu chú nhỏ cạnh chữ dùng ::after + user-select: none để không bao giờ lẫn khi bôi chọn chép chữ */
+.cbeta-note-marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: super;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.68em;
+  line-height: 1;
+  font-weight: 700;
+  color: #8E1B22;
+  background: rgba(142, 27, 34, 0.1);
+  border: 1px solid rgba(142, 27, 34, 0.25);
+  border-radius: 0.25rem;
+  padding: 0.1em 0.28em;
+  margin: 0 0.12em;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.cbeta-note-marker::after {
+  content: attr(data-note-label);
+}
+.cbeta-note-marker:hover,
+.cbeta-note-marker:focus-visible,
+.cbeta-note-marker[aria-expanded="true"] {
+  background: #8E1B22;
+  color: #FFE7A8;
+  outline: none;
+}
+.cbeta-note-marker-add {
+  color: #1D4ED8;
+  background: rgba(29, 78, 216, 0.1);
+  border-color: rgba(29, 78, 216, 0.3);
+}
+.cbeta-note-marker-add:hover,
+.cbeta-note-marker-add:focus-visible,
+.cbeta-note-marker-add[aria-expanded="true"] {
+  background: #1D4ED8;
+  color: #FFFFFF;
+}
+.reader-surface-dark .cbeta-note-marker {
+  color: #F5C663;
+  background: rgba(245, 198, 99, 0.15);
+  border-color: rgba(245, 198, 99, 0.35);
+}
+.reader-surface-dark .cbeta-note-marker:hover,
+.reader-surface-dark .cbeta-note-marker:focus-visible,
+.reader-surface-dark .cbeta-note-marker[aria-expanded="true"] {
+  background: #F5C663;
+  color: #181411;
+}
+.reader-surface-dark .cbeta-note-marker-add {
+  color: #93C5FD;
+  background: rgba(147, 197, 253, 0.16);
+  border-color: rgba(147, 197, 253, 0.4);
+}
+
+/* N2: Chữ CBETA đã sửa so với bản in có màu riêng, bấm vào thấy chữ bản in gốc */
+.cbeta-emend-text {
+  color: #1D4ED8;
+  background: rgba(29, 78, 216, 0.09);
+  border-bottom: 1.5px dotted #1D4ED8;
+  border-radius: 0.2rem;
+  padding: 0 0.08em;
+  cursor: pointer;
+}
+.cbeta-emend-text:hover,
+.cbeta-emend-text:focus-visible {
+  background: rgba(29, 78, 216, 0.2);
+  outline: none;
+}
+.reader-surface-dark .cbeta-emend-text {
+  color: #93C5FD;
+  background: rgba(147, 197, 253, 0.14);
+  border-bottom-color: #93C5FD;
+}
+.reader-surface-dark .cbeta-emend-text:hover,
+.reader-surface-dark .cbeta-emend-text:focus-visible {
+  background: rgba(147, 197, 253, 0.28);
+}
+
 .gaiji-chip {
   display: inline-block;
   font-family: ui-monospace, monospace;

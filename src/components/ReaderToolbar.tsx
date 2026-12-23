@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Minus, Plus, Eye, EyeOff, Sun, Moon, FileText, AlignJustify, Languages } from "lucide-react";
+import { Minus, Plus, Eye, EyeOff, Sun, Moon, FileText, AlignJustify, Languages, MessageSquareText } from "lucide-react";
 import type { ReaderLineHeight, ReaderPrefs, ReaderTheme } from "@/lib/reader-prefs";
 import { tx, useUiLang } from "@/lib/ui-i18n";
 
@@ -9,6 +9,8 @@ interface ReaderToolbarProps {
   prefs: ReaderPrefs;
   onChange: (next: ReaderPrefs) => void;
   showHanScriptToggle?: boolean;
+  showFootnotesToggle?: boolean;
+  notesCount?: number;
   lineNumberLabel?: string;
 }
 
@@ -16,6 +18,8 @@ export function ReaderToolbar({
   prefs,
   onChange,
   showHanScriptToggle = false,
+  showFootnotesToggle = false,
+  notesCount,
   lineNumberLabel,
 }: ReaderToolbarProps) {
   const [uiLang] = useUiLang();
@@ -119,6 +123,27 @@ export function ReaderToolbar({
         {prefs.showLineNumbers ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
         <span>{resolvedLineLabel}</span>
       </button>
+
+      {/* N2: Bật/tắt Hiệu chú CBETA và nhớ lựa chọn */}
+      {showFootnotesToggle && (
+        <button
+          type="button"
+          onClick={() => update({ showFootnotes: !prefs.showFootnotes })}
+          aria-pressed={prefs.showFootnotes}
+          className={`px-3 min-h-[44px] rounded-lg border font-semibold inline-flex items-center gap-1 cursor-pointer ${
+            prefs.showFootnotes
+              ? "bg-[#8E1B22] border-[#8E1B22] text-white"
+              : "bg-[#1F120A] border-[#5F3D23] text-[#CFB48E]"
+          }`}
+          title={tx(uiLang, "Bật hoặc tắt số hiệu chú CBETA cạnh chữ", "Toggle CBETA critical footnotes", "顯示或隱藏 CBETA 校註")}
+        >
+          <MessageSquareText className="w-3.5 h-3.5" />
+          <span>
+            {tx(uiLang, "Hiệu chú", "Footnotes", "校註")}
+            {typeof notesCount === "number" && notesCount > 0 ? ` (${notesCount})` : ""}
+          </span>
+        </button>
+      )}
 
       {/* 3 Chế độ màu nền */}
       <div className="inline-flex flex-wrap items-center gap-1">

@@ -51,6 +51,8 @@ export function TueMinhApp({ initialDb, initialUser, adminArea = false, otpEnabl
   const [audioTrack, setAudioTrack] = useState<AudioTrackPayload | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
+  const [urlHydrated, setUrlHydrated] = useState(false);
+
   // B4: Khôi phục & ghi nhớ ngôn ngữ giao diện sau khi tải lại trang
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -63,8 +65,9 @@ export function TueMinhApp({ initialDb, initialUser, adminArea = false, otpEnabl
     } catch {
       // ignore
     }
-    // B13 & D2: Đọc đường dẫn riêng của kinh / trang / ngăn Chọn Kinh nếu có trên URL
-    if (!adminArea) {
+
+    const applyFromLocation = () => {
+      if (adminArea) return;
       const sp = new URLSearchParams(window.location.search);
       const qKinh = sp.get("kinh");
       const qView = sp.get("view") as ActiveView | null;
@@ -81,8 +84,17 @@ export function TueMinhApp({ initialDb, initialUser, adminArea = false, otpEnabl
         setView(qView);
         if (qView === "search" && qSearch) setSearchQuery(qSearch);
         if (qView === "dict" && qSearch) setDictQuery(qSearch);
+      } else {
+        setView("home");
       }
-    }
+    };
+
+    applyFromLocation();
+    setUrlHydrated(true);
+
+    const onPopState = () => applyFromLocation();
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
   }, [adminArea, initialDb.sutras]);
 
   const setUiLang = useCallback((next: UILang) => {
@@ -90,22 +102,52 @@ export function TueMinhApp({ initialDb, initialUser, adminArea = false, otpEnabl
     setStoredUiLang(next);
   }, []);
 
-  // B13: Đồng bộ đường dẫn riêng cho từng bộ kinh trong Đọc Kinh
+  // B13 & N4: Đồng bộ đường dẫn (giữ trọn tham số tìm kiếm khi ở view=search, chỉ dọn khi rời khỏi search)
   useEffect(() => {
-    if (adminArea || typeof window === "undefined") return;
+    if (!urlHydrated || adminArea || typeof window === "undefined") return;
+    const SEARCH_ONLY_PARAMS = [
+      "q",
+      "mode",
+      "n1",
+      "n2",
+      "nd",
+      "adv",
+      "tab",
+      "order",
+      "page",
+      "canon",
+      "cat",
+      "works",
+      "creator",
+      "dynasty",
+      "scopeName",
+      "lang",
+      "scl",
+      "cl",
+    ];
     const url = new URL(window.location.href);
-    if (view === "reader") {
-      url.searchParams.set("view", "reader");
-      url.searchParams.set("kinh", activeSutraId);
-    } else if (view === "home") {
-      url.searchParams.delete("view");
+    if (view === "search") {
+      url.searchParams.set("view", "search");
       url.searchParams.delete("kinh");
     } else {
-      url.searchParams.set("view", view);
-      url.searchParams.delete("kinh");
+      SEARCH_ONLY_PARAMS.forEach((k) => url.searchParams.delete(k));
+      if (view === "reader") {
+        url.searchParams.set("view", "reader");
+        url.searchParams.set("kinh", activeSutraId);
+      } else if (view === "home") {
+        url.searchParams.delete("view");
+        url.searchParams.delete("kinh");
+      } else {
+        url.searchParams.set("view", view);
+        url.searchParams.delete("kinh");
+      }
     }
-    window.history.replaceState({}, "", url.pathname + (url.search ? url.search : ""));
-  }, [view, activeSutraId, adminArea]);
+    const nextHref = url.pathname + (url.search ? url.search : "");
+    const curHref = window.location.pathname + window.location.search;
+    if (nextHref !== curHref) {
+      window.history.replaceState({}, "", nextHref);
+    }
+  }, [view, activeSutraId, adminArea, urlHydrated]);
 
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);

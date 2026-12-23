@@ -4,6 +4,7 @@ import React from "react";
 import { CANONS_GROUP_B } from "@/lib/constants";
 import { formatBylineLabel } from "@/lib/cbeta-labels";
 import { docMucLucDayDu, docQuyenDayDu } from "@/lib/cbeta-server";
+import { fetchJuanNotes } from "@/lib/cbeta-notes-server";
 import { loadDb } from "@/lib/store";
 import { TrangKho } from "@/components/TrangKho";
 import { DaiTangReader } from "@/components/DaiTangReader";
@@ -31,8 +32,9 @@ export default async function KinhPage({ params, searchParams }: Props) {
   const initialQuery = (sp.q || "").trim();
   const thongTinNhomB = CANONS_GROUP_B.find((c) => c.code === m.canon);
 
-  const [doan, db] = await Promise.all([
+  const [doan, juanNotes, db] = await Promise.all([
     m.juans.includes(quyen) ? docQuyenDayDu(m, quyen) : Promise.resolve(null),
+    m.juans.includes(quyen) ? fetchJuanNotes(m.id, quyen) : Promise.resolve(null),
     loadDb(),
   ]);
   const formattedAuthor = m.tacGia ? formatBylineLabel(m.tacGia) : "";
@@ -80,6 +82,7 @@ export default async function KinhPage({ params, searchParams }: Props) {
           kinh={m}
           quyen={quyen}
           doan={doan}
+          juanNotes={juanNotes}
           initialQuery={initialQuery}
           dictionary={db.dictionary}
         />

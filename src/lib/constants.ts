@@ -25,6 +25,7 @@ export const CATEGORIES_22 = [
   { id: "22", name: "22. Nam Truyền (Tạng N, Pāli)", han: "南傳大藏經", works: 70 },
 ];
 
+export const CBETA_DATA_VERSION = "2026.R3";
 export const CBETA_TOTAL_WORKS = 4921;
 export const CBETA_TOTAL_CANONS = 26;
 export const CBETA_GROUP_A_WORKS = 4806;
